@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const { parseLargeHoldingCover } = await import("../../lib/edinet.ts");
-const { excludeReason, signalReasons, isNoProposal, isInvestmentPurpose, RULES } = await import("../../lib/edinet-signals.ts");
+const { excludeReason, signalReasons, isNoProposal, flagWords, RULES } = await import("../../lib/edinet-signals.ts");
 const { classifyDay, latestBusinessDay, signalOut } = await import("../../lib/edinet-signals-day.ts");
 
 // The FSA's 2026 sample 大量保有報告書 (政策投資, 該当事項はありません。, 法第27条の23第１項, 5.13%).
@@ -59,7 +59,11 @@ test("signals: special regime (description or 根拠条文 27条の26) and deale
   const inv = holding({}, [{ name: "野村證券", ratio_pct: 5, shares_held: 1, purpose: "証券業務に係る商品在庫として保有", important_proposal: "該当事項なし" }]);
   assert.equal(excludeReason({ kind: "change", doc_description: "変更報告書", clause: "法第27条の25第１項", holding: inv }), "dealer_inventory");
   assert.equal(excludeReason({ kind: "initial", doc_description: "大量保有報告書", clause: "法第27条の23第１項", holding: holding() }), null);
-  assert.deepEqual(RULES.inventory_purpose, ["商品在庫", "証券業務"]);
+  for (const purpose of ["ディーリング目的", "貸株（レンディング）取引に係る保有"]) {
+    const h = holding({}, [{ name: "証券会社", ratio_pct: 5, shares_held: 1, purpose, important_proposal: null }]);
+    assert.equal(excludeReason({ kind: "change", doc_description: "変更報告書", clause: "法第27条の25第１項", holding: h }), "dealer_inventory", purpose);
+  }
+  assert.deepEqual(RULES.inventory_purpose, ["商品在庫", "証券業務", "ディーリング", "レンディング"]);
 });
 
 test("signals: new_5pct, purpose_flag, big_increase and crossed_10pct", () => {
@@ -75,7 +79,18 @@ test("signals: new_5pct, purpose_flag, big_increase and crossed_10pct", () => {
   assert.deepEqual(signalReasons({ ...base, kind: "change", holding: activist }), ["purpose_flag"]);
   const proposal = holding({}, [{ name: "Fund", ratio_pct: 5.5, shares_held: 1, purpose: "純投資", important_proposal: "取締役の選任を提案する予定" }]);
   assert.deepEqual(signalReasons({ ...base, kind: "initial", holding: proposal }), ["new_5pct", "purpose_flag"]);
-  assert.ok(isInvestmentPurpose("政策投資"));
+  // Not news: an asset manager, a founder's 安定株主, 純投資 / 政策投資 (option A: only the flag words count).
+  for (const purpose of ["純投資", "政策投資", "顧客の資産運用のため", "投資一任契約に基づく顧客の資産運用", "安定株主として長期保有"]) {
+    const h = holding({ ratio_pct: 6, ratio_last_report_pct: 5.5, change_pt: 0.5 }, [{ name: "X", ratio_pct: 6, shares_held: 1, purpose, important_proposal: null }]);
+    assert.deepEqual(signalReasons({ ...base, kind: "change", holding: h }), [], purpose);
+  }
+  // 経営参加 next to 安定株主 is a founder's holding company: not flagged. Alone it is.
+  assert.deepEqual(flagWords("発行会社の創業者の資産管理会社として経営参加を助成し、安定株主として長期保有"), []);
+  assert.deepEqual(flagWords("経営参加"), ["経営参加"]);
+  assert.deepEqual(flagWords("発行者の非公開化を目的として公開買付けを実施"), ["非公開化", "公開買付"]);
+  assert.deepEqual(flagWords("ＭＢＯによる非公開化"), ["非公開化"], "full-width text is normalized");
+  // 「上記（２）保有目的に記載のとおり」 in 重要提案行為 is filled in, so it counts (Oasis, S100Z2D9).
+  assert.ok(!isNoProposal("詳細については、上記「（２）保有目的」に記載のとおりである。"));
 });
 
 test("signals: a day — special read from the list without XBRL, the FSA sample kept as new_5pct, an unreadable report counted apart", async () => {

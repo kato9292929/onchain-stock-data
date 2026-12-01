@@ -58,13 +58,17 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
     ...counts(day),
     rules: rulesOut(),
     signals: day.filings.filter((f) => f.reasons.length).map(signalOut),
+    // What was left out or could not be read, so each can be checked against its PDF.
+    left_out: day.filings
+      .filter((f) => f.excluded || f.read_error)
+      .map((f) => ({ doc_id: f.doc_id, holder_name: f.holder_name, doc_description: f.doc_description, excluded: f.excluded, read_error: f.read_error ?? null })),
   });
 }
 
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
   units: THEME_CALL_PRICE.base_units,
   description:
-    "Of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose other than pure / policy investment or an important proposal, up 2 points or more, or crossing 10%. Each with its reasons, the ratio before → after, and the purpose and important proposal in full. Settled per call in USDC on Solana (exact-svm).",
+    "Of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%. Each with its reasons, the ratio before → after, and the purpose and important proposal in full. Settled per call in USDC on Solana (exact-svm).",
   // The payment names the day it buys.
   resourceOf: (req) => {
     const q = new URL(req.url).searchParams.get("date");

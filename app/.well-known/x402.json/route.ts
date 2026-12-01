@@ -141,7 +141,7 @@ export function GET(): NextResponse {
         path: "/api/edinet/signals?date=YYYY-MM-DD",
         method: "GET",
         description:
-          "Of one day's 大量保有報告書 / 変更報告書 / 訂正 on EDINET (350 / 360), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose other than pure / policy investment or an important proposal, up 2 points or more, or crossing 10% — each with its reasons, the ratio before → after, shares held, and the purpose and important proposal in full. The unpaid 402 carries the day's total and kept counts; a day with none kept is 200 and free. 0.01 USDC.",
+          "Of one day's 大量保有報告書 / 変更報告書 / 訂正 on EDINET (350 / 360), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10% — each with its reasons, the ratio before → after, shares held, and the purpose and important proposal in full. The unpaid 402 carries the day's total and kept counts; a day with none kept is 200 and free. 0.01 USDC.",
         accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
       },
       {

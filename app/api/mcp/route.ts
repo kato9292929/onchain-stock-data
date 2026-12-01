@@ -294,7 +294,7 @@ const handler = createMcpHandler(
       {
         title: "Japan large-holding signals of a day (EDINET), counts",
         description:
-          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose other than pure / policy investment or an important proposal, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
+          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
         inputSchema: z.object({
           date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD; omit for the latest business day"),
         }),
