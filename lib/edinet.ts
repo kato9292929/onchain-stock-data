@@ -876,8 +876,20 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
   };
 }
 
+/**
+ * The cover page of a large-holding XBRL instance: 根拠条文 (ClauseOfStipulationCoverPage, e.g. 法第27条の23第１項, or
+ * 法第27条の26 for the special regime) and the document title. Pure; null when absent.
+ */
+export function parseLargeHoldingCover(xml: string): { clause: string | null; title: string | null } {
+  const one = (name: string) => {
+    const m = new RegExp(`<${LVH}${name}\\s[^>]*?contextRef="FilingDateInstant"[^>]*>([\\s\\S]*?)</${LVH}${name}>`).exec(xml);
+    return plain(m?.[1] ?? null);
+  };
+  return { clause: one("ClauseOfStipulationCoverPage"), title: one("DocumentTitleCoverPage") };
+}
+
 /** The XBRL instance of one EDINET document (type=1 ZIP → XBRL/PublicDoc/*.xbrl), cached weekly. */
-async function fetchXbrlInstance(docId: string): Promise<string> {
+export async function fetchXbrlInstance(docId: string): Promise<string> {
   const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=1&Subscription-Key=${encodeURIComponent(apiKey())}`;
   const res = await fetch(url, { next: { revalidate: WEEK_SECONDS } });
   if (!res.ok) throw new Error(`EDINET type=1 fetch failed (${res.status}) for ${docId}`);

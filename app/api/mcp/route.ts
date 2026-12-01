@@ -22,7 +22,8 @@ import { issuerShort } from "@/lib/solana-stocks-load";
 import { filingIndexUrl, getSecRecord } from "@/lib/edgar";
 import { selectionRows } from "@/lib/selection";
 import { hitRateOf, tally } from "@/lib/hit-rate";
-import { getLargeHoldings, LARGE_HOLDING_WINDOW_DAYS } from "@/lib/edinet";
+import { getDocumentsForDate, getLargeHoldings, LARGE_HOLDING_WINDOW_DAYS } from "@/lib/edinet";
+import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
 
 /**
  * Remote MCP server for Onchain Stock Data.
@@ -282,6 +283,30 @@ const handler = createMcpHandler(
         try {
           const lh = await getLargeHoldings(code.toUpperCase(), days);
           return text({ source: "出典：金融庁 EDINET", code: code.toUpperCase(), window_days: days, ...lh });
+        } catch (e) {
+          return text({ error: "edinet_unavailable", message: e instanceof Error ? e.message : String(e) });
+        }
+      },
+    );
+
+    server.registerTool(
+      "large_holding_signals",
+      {
+        title: "Japan large-holding signals of a day (EDINET), counts",
+        description:
+          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose other than pure / policy investment or an important proposal, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
+        inputSchema: z.object({
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD; omit for the latest business day"),
+        }),
+        annotations: { title: "Japan large-holding signals (EDINET)", ...LIVE },
+      },
+      async ({ date }) => {
+        try {
+          const d = date ?? (await latestBusinessDay());
+          if (!d) return text({ error: "no_business_day", source: "出典：金融庁 EDINET" });
+          const day = await classifyDay(d, await getDocumentsForDate(d));
+          const hits = day.filings.filter((f) => f.reasons.length).length;
+          return text({ source: "出典：金融庁 EDINET", date: d, total: day.total, excluded: day.excluded, unreadable: day.unreadable, hits, buy: `/api/edinet/signals?date=${d}` });
         } catch (e) {
           return text({ error: "edinet_unavailable", message: e instanceof Error ? e.message : String(e) });
         }
