@@ -89,8 +89,11 @@ test("signals: new_5pct, purpose_flag, big_increase and crossed_10pct", () => {
   assert.deepEqual(flagWords("経営参加"), ["経営参加"]);
   assert.deepEqual(flagWords("発行者の非公開化を目的として公開買付けを実施"), ["非公開化", "公開買付"]);
   assert.deepEqual(flagWords("ＭＢＯによる非公開化"), ["非公開化"], "full-width text is normalized");
-  // 「上記（２）保有目的に記載のとおり」 in 重要提案行為 is filled in, so it counts (Oasis, S100Z2D9).
-  assert.ok(!isNoProposal("詳細については、上記「（２）保有目的」に記載のとおりである。"));
+  // "None" as real filings write it, and a pointer to the purpose: not a proposal by itself.
+  for (const v of ["該当なし", "該当事項無", "該当事項無し", "該当ありません。", "該当無し。", "該当事項ありません", "特にありません。", "該等事項はありません。", "上記（2）保有目的に記載のとおり。", "詳細については、上記「（２）保有目的」に記載のとおりである。"]) {
+    assert.ok(isNoProposal(v), v);
+  }
+  assert.ok(!isNoProposal("提出者は、2026年4月21日付書面により、発行者に対し、株主総会の議題に関する提案を行った"));
 });
 
 test("signals: a day — special read from the list without XBRL, the FSA sample kept as new_5pct, an unreadable report counted apart", async () => {

@@ -55,3 +55,18 @@ test("large holdings: the kind comes from the EDINET code and description (350 c
   assert.equal(largeHoldingKind("350", "変更報告書（特例対象株券等）"), "change");
   assert.equal(largeHoldingKind("360", "訂正報告書（大量保有報告書・変更報告書）"), "correction");
 });
+
+test("large holdings: a report with one holder has no 総括表 — the ratio is read from that holder", () => {
+  // The FSA sample cut to one holder: holder 2's facts and the total's ratio / shares removed (a single filer's form).
+  const drop = (xml, re) => xml.replace(re, "");
+  let one = drop(SAMPLE, /<jplvh_cor:\w+ [^>]*contextRef="[^"]*FilerLargeVolumeHolder2Member"[^>]*?(?:\/>|>[\s\S]*?<\/jplvh_cor:\w+>)/g);
+  one = drop(one, /<jplvh_cor:(HoldingRatioOfShareCertificatesEtc|TotalNumberOfStocksEtcHeld) [^>]*contextRef="FilingDateInstant"[^>]*?(?:\/>|>[\s\S]*?<\/jplvh_cor:\1>)/g);
+  const d = parseLargeHoldingXbrl(one);
+  assert.equal(d.holders.length, 1);
+  assert.equal(d.ratio_pct, 4.26);
+  assert.equal(d.shares_held, 980000);
+  assert.equal(d.issuer_code, "8888", "the cover page still comes from the total");
+  // With two holders and no total, nothing is inferred.
+  const two = drop(SAMPLE, /<jplvh_cor:HoldingRatioOfShareCertificatesEtc [^>]*contextRef="FilingDateInstant"[^>]*?(?:\/>|>[\s\S]*?<\/jplvh_cor:HoldingRatioOfShareCertificatesEtc>)/g);
+  assert.equal(parseLargeHoldingXbrl(two).ratio_pct, null);
+});
