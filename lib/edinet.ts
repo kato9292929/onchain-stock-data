@@ -23,12 +23,11 @@ export const SOURCE_LABEL = "出典：金融庁 EDINET";
  * (sales / operating income / net income) from the official type=5 CSV; the
  * original filings themselves are not altered. */
 export const PROCESSED_BY =
-  "onchain-stock-data — EDINET API v2 で当該証券コードの最新の有価証券報告書／" +
-  "四半期・半期報告書を特定し、書類メタデータと会計期間を再整形して供給" +
-  "（原本の開示書類は改変していない）。売上高・営業利益・純利益の数値抽出は、" +
-  "連結／個別・タクソノミ差（JGAAP／IFRS／会社拡張要素）の取り扱いで信頼性を" +
-  "確保できていないため現在は提供を停止（financials_available:false）。" +
-  "決算短信はTDnet管轄のためEDINETの対象外。";
+  "onchain-stock-data — EDINET API v2 の書類一覧から、当該証券コードの会社を発行者とする" +
+  "大量保有報告書（350）・変更報告書（360）を特定し、新しい順に一覧化。新しい 5 件は" +
+  "各報告書の XBRL（EDINET 大量保有タクソノミ）から株券等保有割合・直前の保有割合・" +
+  "保有株数・発行済株式数・保有目的・重要提案行為などを読み取り、割合は % に換算して供給" +
+  "（原本の開示書類は改変していない。書類に無い値は null で、推計しない）。";
 
 /**
  * Financial-figure extraction is DISABLED.
@@ -742,7 +741,136 @@ export interface LargeHoldingFiling {
   doc_description: string | null;
   /** The report itself as PDF via the official EDINET API v2 (an EDINET key is required to fetch it). */
   pdf_api_url: string;
+  /**
+   * What the report says, read from its XBRL (set for the newest reports only;
+   * null when the report could not be read). See parseLargeHoldingXbrl.
+   */
+  holding?: LargeHoldingDetail | null;
 }
+
+/** One holder in a report (a joint filing lists several). Ratios are percentages, e.g. 5.13. */
+export interface LargeHoldingHolder {
+  name: string | null;
+  ratio_pct: number | null;
+  shares_held: number | null;
+  purpose: string | null;
+  important_proposal: string | null;
+}
+
+/** A 大量保有報告書 / 変更報告書 as filed, from its XBRL (jplvh_cor elements of the EDINET taxonomy). */
+export interface LargeHoldingDetail {
+  /** 株券等保有割合, all holders together (joint holders summed), as a percentage. */
+  ratio_pct: number | null;
+  /** The ratio in the previous report (変更報告書); null on an initial report. */
+  ratio_last_report_pct: number | null;
+  /** ratio_pct − ratio_last_report_pct, in percentage points. */
+  change_pt: number | null;
+  shares_held: number | null;
+  shares_outstanding: number | null;
+  base_date: string | null;
+  /** 報告義務発生日 */
+  filing_requirement_date: string | null;
+  /** 提出理由 on a change report (e.g. 株券等保有割合の1%以上の増減). */
+  reason: string | null;
+  issuer_code: string | null;
+  issuer_name: string | null;
+  holders: LargeHoldingHolder[];
+}
+
+const LVH = "jplvh_cor:";
+
+/** XBRL text value → plain text (tags dropped, entities decoded, spaces folded); "" and nil → null. */
+function plain(v: string | null | undefined): string | null {
+  if (v == null) return null;
+  const t = v
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // A lone dash is how a form says "not applicable" (e.g. 提出理由 on an initial report).
+  return t && !/^[-－‐―ー]+$/.test(t) ? t : null;
+}
+
+/**
+ * Read a 大量保有報告書 / 変更報告書 XBRL instance. Element IDs are those of the
+ * EDINET 大量保有 taxonomy, checked against the FSA's own 2026 sample instance
+ * (scripts/__tests__/fixtures): the total sits in the context with no member
+ * (FilingDateInstant), each holder in a …FilerLargeVolumeHolderNMember context.
+ * Ratios are filed as decimals (0.0513) and returned as percentages (5.13). A
+ * value that is absent or nil stays null — nothing is inferred. Pure.
+ */
+export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
+  // element local name → contextRef → raw value (null for xsi:nil)
+  const facts = new Map<string, Map<string, string | null>>();
+  const rx = new RegExp(`<${LVH}([A-Za-z0-9]+)\\s([^>]*?)(?:/>|>([\\s\\S]*?)</${LVH}\\1>)`, "g");
+  for (const m of xml.matchAll(rx)) {
+    const [, name, attrs, body] = m;
+    const ctx = /contextRef="([^"]+)"/.exec(attrs)?.[1];
+    if (!ctx) continue;
+    const nil = /xsi:nil="true"/.test(attrs);
+    if (!facts.has(name)) facts.set(name, new Map());
+    facts.get(name)!.set(ctx, nil ? null : (body ?? null));
+  }
+  const get = (name: string, ctx: string) => facts.get(name)?.get(ctx) ?? null;
+  const num = (v: string | null) => {
+    if (v == null || v.trim() === "") return null;
+    const n = Number(v.trim());
+    return Number.isFinite(n) ? n : null;
+  };
+  const pct = (v: string | null) => {
+    const n = num(v);
+    return n == null ? null : Number((n * 100).toFixed(4));
+  };
+  // The total: the instant context with no member. Holders: …FilerLargeVolumeHolder<N>Member.
+  const contexts = new Set<string>();
+  for (const m of facts.values()) for (const c of m.keys()) contexts.add(c);
+  const total = [...contexts].find((c) => !/Member$/.test(c) && /^FilingDateInstant/.test(c)) ?? "FilingDateInstant";
+  const holderCtx = [...contexts]
+    .filter((c) => /FilerLargeVolumeHolder\d+Member$/.test(c))
+    .sort((a, b) => Number(/(\d+)Member$/.exec(a)![1]) - Number(/(\d+)Member$/.exec(b)![1]));
+
+  const ratio = pct(get("HoldingRatioOfShareCertificatesEtc", total));
+  const last = pct(get("HoldingRatioOfShareCertificatesEtcPerLastReport", total));
+  return {
+    ratio_pct: ratio,
+    ratio_last_report_pct: last,
+    change_pt: ratio != null && last != null ? Number((ratio - last).toFixed(4)) : null,
+    shares_held: num(get("TotalNumberOfStocksEtcHeld", total)),
+    shares_outstanding: num(get("TotalNumberOfOutstandingStocksEtc", total)),
+    base_date: plain(get("BaseDate", total)),
+    filing_requirement_date: plain(get("DateWhenFilingRequirementAroseCoverPage", total)),
+    reason: plain(get("ReasonForFilingChangeReportCoverPage", total)),
+    issuer_code: plain(get("SecurityCodeOfIssuer", total)),
+    issuer_name: plain(get("NameOfIssuer", total)),
+    holders: holderCtx.map((c) => ({
+      name: plain(get("Name", c)),
+      ratio_pct: pct(get("HoldingRatioOfShareCertificatesEtc", c)),
+      shares_held: num(get("TotalNumberOfStocksEtcHeld", c)),
+      purpose: plain(get("PurposeOfHolding", c)),
+      important_proposal: plain(get("ActOfMakingImportantProposalEtc", c)),
+    })),
+  };
+}
+
+/** The XBRL instance of one EDINET document (type=1 ZIP → XBRL/PublicDoc/*.xbrl), cached weekly. */
+async function fetchXbrlInstance(docId: string): Promise<string> {
+  const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=1&Subscription-Key=${encodeURIComponent(apiKey())}`;
+  const res = await fetch(url, { next: { revalidate: WEEK_SECONDS } });
+  if (!res.ok) throw new Error(`EDINET type=1 fetch failed (${res.status}) for ${docId}`);
+  const { unzipSync, strFromU8 } = await import("fflate");
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+  const name = Object.keys(files).find((n) => /PublicDoc\/[^/]+\.xbrl$/.test(n));
+  if (!name) throw new Error(`no XBRL instance in ${docId}`);
+  return strFromU8(files[name]);
+}
+
+/** How many of the newest reports get their XBRL read per call (each is one EDINET request, cached weekly). */
+export const LARGE_HOLDING_DETAIL_LIMIT = 5;
 
 export interface LargeHoldings {
   sec_code: string;
@@ -799,5 +927,16 @@ export async function getLargeHoldings(
     d.setUTCDate(today.getUTCDate() - i);
     dates.push(ymd(d));
   }
-  return largeHoldingsFromDocs(await fetchDateLists(dates), ticker);
+  const lh = largeHoldingsFromDocs(await fetchDateLists(dates), ticker);
+  // Read what the newest reports say. A report that cannot be read keeps holding: null.
+  await Promise.all(
+    lh.filings.slice(0, LARGE_HOLDING_DETAIL_LIMIT).map(async (f) => {
+      try {
+        f.holding = parseLargeHoldingXbrl(await fetchXbrlInstance(f.doc_id));
+      } catch {
+        f.holding = null;
+      }
+    }),
+  );
+  return lh;
 }
