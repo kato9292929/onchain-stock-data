@@ -84,12 +84,30 @@ export interface SignalInput {
   doc_description: string | null;
   /** 根拠条文 from the XBRL cover page; null when the report could not be read. */
   clause: string | null;
+  /**
+   * On a 訂正報告書: 根拠条文 of the report it corrects (read through parentDocID). A correction's own cover cites
+   * 法第27条の25第3項 whichever regime it corrects, so a correction is judged by its original.
+   */
+  original_clause?: string | null;
   holding: LargeHoldingDetail | null;
+}
+
+export type SpecialBasis = "description" | "clause" | "original_clause";
+
+/**
+ * What marks a filing as a 特例報告, or null. A correction is judged by the report it corrects when that one could
+ * be read; otherwise by its own XBRL 根拠条文 (only 27条の26 counts, never the correction's own 27条の25第3項). Pure.
+ */
+export function specialBasis(f: SignalInput): SpecialBasis | null {
+  if (hasAny(f.doc_description, RULES.special_description)) return "description";
+  if (f.kind === "correction" && f.original_clause != null) return hasAny(f.original_clause, RULES.special_clause) ? "original_clause" : null;
+  if (hasAny(f.clause, RULES.special_clause)) return "clause";
+  return null;
 }
 
 /** Why a filing is left out, or null when it is evaluated. Pure. */
 export function excludeReason(f: SignalInput): ExcludeReason | null {
-  if (hasAny(f.doc_description, RULES.special_description) || hasAny(f.clause, RULES.special_clause)) return "special_exemption";
+  if (specialBasis(f)) return "special_exemption";
   if (f.holding?.holders.some((h) => hasAny(h.purpose, RULES.inventory_purpose))) return "dealer_inventory";
   return null;
 }
@@ -111,7 +129,7 @@ export function signalReasons(f: SignalInput): SignalReason[] {
 export function rulesOut() {
   return {
     excluded: {
-      special_exemption: `document list description contains ${RULES.special_description.join(" / ")}, or 根拠条文 contains ${RULES.special_clause.join(" / ")} (特例報告, 金商法 27 条の 26)`,
+      special_exemption: `document list description contains ${RULES.special_description.join(" / ")}, or 根拠条文 contains ${RULES.special_clause.join(" / ")} (特例報告, 金商法 27 条の 26); a 訂正報告書 by the 根拠条文 of the report it corrects (parentDocID) when that can be read`,
       dealer_inventory: `a holder's 保有目的 contains ${RULES.inventory_purpose.join(" / ")}`,
     },
     kept: {

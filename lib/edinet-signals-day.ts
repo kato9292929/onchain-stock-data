@@ -13,7 +13,7 @@ import {
   type LargeHoldingDetail,
   type LargeHoldingKind,
 } from "./edinet";
-import { excludeReason, signalReasons, type ExcludeReason, type SignalReason } from "./edinet-signals";
+import { excludeReason, signalReasons, specialBasis, type ExcludeReason, type SignalReason, type SpecialBasis } from "./edinet-signals";
 
 export interface DayFiling {
   doc_id: string;
@@ -23,6 +23,10 @@ export interface DayFiling {
   holder_name: string | null;
   submit_datetime: string | null;
   clause: string | null;
+  /** On a correction: the report it corrects and that report's 根拠条文 (null when not set or not readable). */
+  parent_doc_id: string | null;
+  original_clause: string | null;
+  special_basis: SpecialBasis | null;
   holding: LargeHoldingDetail | null;
   /** Set when the XBRL could not be read. */
   read_error?: string;
@@ -61,6 +65,9 @@ export async function classifyDay(
     holder_name: d.filer_name,
     submit_datetime: d.submit_datetime,
     clause: null,
+    parent_doc_id: d.parent_doc_id ?? null,
+    original_clause: null,
+    special_basis: null,
     holding: null,
     excluded: null,
     reasons: [],
@@ -78,9 +85,18 @@ export async function classifyDay(
         } catch (e) {
           f.read_error = e instanceof Error ? e.message : String(e);
         }
+        // A correction is judged by the report it corrects. Its failure to read leaves the correction's own clause.
+        if (f.kind === "correction" && f.parent_doc_id) {
+          try {
+            f.original_clause = parseLargeHoldingCover(await readXbrl(f.parent_doc_id)).clause;
+          } catch {
+            f.original_clause = null;
+          }
+        }
       }),
     );
   }
+  for (const f of filings) f.special_basis = specialBasis(f);
   for (const f of toRead) {
     f.excluded = excludeReason(f);
     // An unreadable report is never a signal (nothing is inferred); it is counted apart.
@@ -120,6 +136,7 @@ export function signalOut(f: DayFiling) {
     doc_id: f.doc_id,
     pdf_api_url: `https://api.edinet-fsa.go.jp/api/v2/documents/${encodeURIComponent(f.doc_id)}?type=2`,
     kind: f.kind,
+    parent_doc_id: f.parent_doc_id,
     reasons: f.reasons,
     ratio_pct: h.ratio_pct,
     ratio_last_report_pct: h.ratio_last_report_pct,

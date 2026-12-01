@@ -88,6 +88,8 @@ export interface EdinetDoc {
   submit_datetime: string | null;
   period_start: string | null;
   period_end: string | null;
+  /** 親書類管理番号: on a 訂正報告書, the report it corrects (set only when the filer set it, EDINET API spec 3-1). */
+  parent_doc_id?: string | null;
 }
 
 /** Raw EDINET v2 documents.json result row (subset we use). */
@@ -103,6 +105,7 @@ interface RawResult {
   submitDateTime?: string | null;
   periodStart?: string | null;
   periodEnd?: string | null;
+  parentDocID?: string | null;
 }
 
 function apiKey(): string {
@@ -132,6 +135,7 @@ export function reshape(r: RawResult): EdinetDoc {
     submit_datetime: r.submitDateTime ?? null,
     period_start: r.periodStart ?? null,
     period_end: r.periodEnd ?? null,
+    parent_doc_id: r.parentDocID ?? null,
   };
 }
 
