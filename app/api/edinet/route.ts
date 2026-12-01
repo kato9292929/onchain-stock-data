@@ -23,7 +23,7 @@ async function handler(_req: NextRequest): Promise<NextResponse> {
     param: "code = 4-digit TSE ticker (→ 5-digit securities code) or a 5-digit securities code",
     query: { days: `report scan window, 1–400 (default ${LARGE_HOLDING_WINDOW_DAYS})` },
     returns:
-      "the 大量保有報告書 time series on the company's shares, newest first: every 大量保有報告書 (350) and 変更報告書 (360) — holder_name, holder_edinet_code, kind (initial / change), submit_datetime, doc_id and the PDF's EDINET API URL. Withdrawn reports are left out. The five newest carry `holding`, read from each report's XBRL (EDINET 大量保有 taxonomy): ratio_pct, ratio_last_report_pct, change_pt, shares_held, shares_outstanding, base_date, filing_requirement_date, reason, and holders[] (name, ratio_pct, shares_held, purpose, important_proposal); `latest` summarises the newest. A value missing from the filing is null. No report in the window → 404, not charged.",
+      "the 大量保有報告書 time series on the company's shares, newest first: every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) — holder_name, holder_edinet_code, kind (initial / change / correction), special_exemption (特例対象株券等), submit_datetime, doc_id and the PDF's EDINET API URL. Withdrawn reports are left out. The five newest carry `holding`, read from each report's XBRL (EDINET 大量保有 taxonomy): ratio_pct, ratio_last_report_pct, change_pt, shares_held, shares_outstanding, base_date, filing_requirement_date, reason, and holders[] (name, ratio_pct, shares_held, purpose, important_proposal); `latest` summarises the newest. A value missing from the filing is null. No report in the window → 404, not charged.",
     price: {
       amount_base_units: PER_CALL_PRICE.base_units,
       amount_usdc: PER_CALL_PRICE.usdc,

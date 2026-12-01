@@ -19,7 +19,7 @@ export const maxDuration = 60;
 /**
  * PAID (x402 per-call, 0.001 USDC, Solana mainnet exact-svm): one company's
  * 大量保有報告書 time series from EDINET — every 大量保有報告書 (350) and
- * 変更報告書 (360) filed on its shares in the window, newest first: who holds
+ * 変更報告書 (code 350) and 訂正 (360) filed on its shares in the window, newest first: who holds
  * (filer), which report, when, the document id and the PDF's API URL.
  *
  * The five newest reports also carry `holding`, read from each report's XBRL
@@ -134,7 +134,7 @@ const paidGet = withSolanaUsdcMicroPaywall(handler, {
   units: PER_CALL_PRICE.base_units,
   // What the 402 challenge shows a buyer: keep it in step with the response.
   description:
-    "One company's 大量保有報告書 time series from EDINET (出典：金融庁 EDINET): every 大量保有報告書 (350) and 変更報告書 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
+    "One company's 大量保有報告書 time series from EDINET (出典：金融庁 EDINET): every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
   resourcePath: "/api/edinet/:code",
 });
 

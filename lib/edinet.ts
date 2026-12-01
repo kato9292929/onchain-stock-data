@@ -724,15 +724,34 @@ async function finCacheSet(
 
 // ── 大量保有報告書 (large-holding reports) ─────────────────────────────────────
 
-/** 350 大量保有報告書 (a holder crossed 5%), 360 変更報告書 (a ±1pt change, etc.). */
+/**
+ * EDINET 書類種別コード (EDINET API 仕様書 Version 2, 2025-10, 4-1): 350 大量保有報告書 —
+ * which covers the 変更報告書 too (told apart by the document description) —
+ * and 360 訂正大量保有報告書 (a correction).
+ */
 export const LARGE_HOLDING_DOC_TYPES = ["350", "360"];
 /** Default scan window for the large-holding time series. */
 export const LARGE_HOLDING_WINDOW_DAYS = 180;
 
+export type LargeHoldingKind = "initial" | "change" | "correction";
+
+/** The kind of a large-holding report from its EDINET code and description. Pure. */
+export function largeHoldingKind(code: string | null | undefined, description: string | null | undefined): LargeHoldingKind {
+  const d = description ?? "";
+  if (code === "360" || /訂正/.test(d)) return "correction";
+  if (/変更報告書/.test(d)) return "change";
+  return "initial";
+}
+
 export interface LargeHoldingFiling {
   doc_id: string;
-  /** initial = 大量保有報告書 (350), change = 変更報告書 (360) */
-  kind: "initial" | "change";
+  /**
+   * initial = 大量保有報告書, change = 変更報告書 (both code 350, told apart by the
+   * description), correction = 訂正大量保有報告書 (code 360).
+   */
+  kind: LargeHoldingKind;
+  /** 特例対象株券等: the special (lighter, periodic) reporting regime for institutional investors. */
+  special_exemption: boolean;
   doc_type_code: string;
   /** The filer: who holds the shares. */
   holder_name: string | null;
@@ -901,7 +920,8 @@ export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string): LargeH
       seen.add(d.doc_id);
       filings.push({
         doc_id: d.doc_id,
-        kind: d.doc_type_code === "350" ? "initial" : "change",
+        kind: largeHoldingKind(d.doc_type_code, d.doc_description),
+        special_exemption: /特例対象株券等/.test(d.doc_description ?? ""),
         doc_type_code: d.doc_type_code,
         holder_name: d.filer_name,
         holder_edinet_code: d.edinet_code,

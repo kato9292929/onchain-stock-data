@@ -134,7 +134,7 @@ export function GET(): NextResponse {
         path: "/api/edinet/:code",
         method: "GET",
         description:
-          "大量保有報告書 time series for a TSE ticker from EDINET: every 大量保有報告書 (350) and 変更報告書 (360) on its shares in the last 180 days — holder, report type, submit datetime, doc id — and for the newest five the holding ratio (%), previous ratio, change, shares held and purpose, read from each report's XBRL. Settled per call in USDC on Solana.",
+          "大量保有報告書 time series for a TSE ticker from EDINET: every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submit datetime, doc id — and for the newest five the holding ratio (%), previous ratio, change, shares held and purpose, read from each report's XBRL. Settled per call in USDC on Solana.",
         accepts: solanaOnlyLeg("/api/edinet/:code", PER_CALL_PRICE.base_units),
       },
       {
