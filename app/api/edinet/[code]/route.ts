@@ -5,6 +5,7 @@ import {
   getLargeHoldings,
   dumpDocElements,
   LARGE_HOLDING_WINDOW_DAYS,
+  LARGE_HOLDING_DETAIL_LIMIT,
   SOURCE_LABEL,
   PROCESSED_BY,
 } from "@/lib/edinet";
@@ -21,10 +22,10 @@ export const maxDuration = 60;
  * 変更報告書 (360) filed on its shares in the window, newest first: who holds
  * (filer), which report, when, the document id and the PDF's API URL.
  *
- * Only EDINET list fields are served. The holding ratio and share count live in
- * each report's XBRL; they are NOT served until their element IDs are confirmed
- * on real reports (`?debug=elements` dumps the newest report's rows for that).
- * Values are never guessed.
+ * The five newest reports also carry `holding`, read from each report's XBRL
+ * (type=1) with the element IDs of the EDINET 大量保有 taxonomy, checked against
+ * the FSA's 2026 sample instance (lib/edinet.ts parseLargeHoldingXbrl). A value
+ * not in the filing is null; values are never guessed.
  *
  * Terms compliance: every payload carries `source` = "出典：金融庁 EDINET" and
  * `processed_by`. Data is fetched only via the official EDINET API v2; date
@@ -68,7 +69,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         period_start: null,
         period_end: null,
       });
-      return NextResponse.json({ source: SOURCE_LABEL, pipeline: "edinet-large-holdings-v1", debug: true, code, ...dump });
+      return NextResponse.json({ source: SOURCE_LABEL, pipeline: "edinet-large-holdings-v2", debug: true, code, ...dump });
     }
 
     // Nothing to deliver (unknown code, no own filing in the window, or no
@@ -91,8 +92,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({
       source: SOURCE_LABEL,
       processed_by: PROCESSED_BY,
-      pipeline: "edinet-large-holdings-v1",
-      fetched_via: "EDINET API v2 (documents.json type=2)",
+      pipeline: "edinet-large-holdings-v2",
+      fetched_via: "EDINET API v2 (documents.json type=2, and type=1 XBRL for the newest reports)",
       cache: "weekly",
       code,
       sec_code: lh.sec_code,
@@ -100,9 +101,25 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       issuer_name: lh.issuer_name,
       window_days: days,
       count: lh.filings.length,
+      // The newest report that could be read: who, what share, and how it moved.
+      latest: (() => {
+        const f = lh.filings.find((x) => x.holding);
+        return f && f.holding
+          ? {
+              submit_datetime: f.submit_datetime,
+              kind: f.kind,
+              holder_name: f.holder_name,
+              ratio_pct: f.holding.ratio_pct,
+              ratio_last_report_pct: f.holding.ratio_last_report_pct,
+              change_pt: f.holding.change_pt,
+              purpose: f.holding.holders[0]?.purpose ?? null,
+              doc_id: f.doc_id,
+            }
+          : null;
+      })(),
       filings: lh.filings,
-      holding_ratio_available: false,
-      note: "Holding ratio and share count are not served yet: they are read from each report's XBRL only once the element IDs are confirmed on real reports.",
+      holding_read: lh.filings.filter((x) => x.holding).length,
+      note: `The ${LARGE_HOLDING_DETAIL_LIMIT} newest reports carry \`holding\`, read from the report's XBRL (EDINET 大量保有 taxonomy): ratio and the previous report's ratio in %, change in points, shares held / outstanding, base date, reason, and each holder's ratio, shares, purpose and important proposals. A value not in the filing is null; nothing is inferred.`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "edinet error";
@@ -117,7 +134,7 @@ const paidGet = withSolanaUsdcMicroPaywall(handler, {
   units: PER_CALL_PRICE.base_units,
   // What the 402 challenge shows a buyer: keep it in step with the response.
   description:
-    "One company's 大量保有報告書 time series from EDINET (出典：金融庁 EDINET): every 大量保有報告書 (350) and 変更報告書 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id. Holding ratio is not served yet. Settled per call in USDC on Solana (exact-svm).",
+    "One company's 大量保有報告書 time series from EDINET (出典：金融庁 EDINET): every 大量保有報告書 (350) and 変更報告書 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
   resourcePath: "/api/edinet/:code",
 });
 

@@ -271,7 +271,7 @@ const handler = createMcpHandler(
       {
         title: "Japan large-holding reports (EDINET)",
         description:
-          "Every 大量保有報告書 (initial, 5% crossed) and 変更報告書 (change) filed on a Japanese company's shares in the window, newest first: holder, report type, submission time and document id (出典：金融庁 EDINET). Holding ratios are not served yet.",
+          "Every 大量保有報告書 (initial, 5% crossed) and 変更報告書 (change) filed on a Japanese company's shares in the window, newest first: holder, report type, submission time and document id (出典：金融庁 EDINET). The newest five also carry `holding`, read from each report's XBRL: holding ratio %, the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share; `latest` summarises the newest one.",
         inputSchema: z.object({
           code: z.string().describe("TSE code, e.g. 6871 or 285A"),
           days: z.number().int().min(1).max(400).default(LARGE_HOLDING_WINDOW_DAYS),
