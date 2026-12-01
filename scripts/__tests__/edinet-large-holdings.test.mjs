@@ -46,3 +46,12 @@ test("large holdings: nothing is inferred from a document without the elements",
   assert.equal(d.ratio_pct, null);
   assert.deepEqual(d.holders, []);
 });
+
+test("large holdings: the kind comes from the EDINET code and description (350 covers change reports, 360 is a correction)", async () => {
+  const { largeHoldingKind } = await import("../../lib/edinet.ts");
+  // EDINET API 仕様書 v2 (2025-10) 4-1: 350 大量保有報告書, 360 訂正大量保有報告書.
+  assert.equal(largeHoldingKind("350", "大量保有報告書"), "initial");
+  assert.equal(largeHoldingKind("350", "変更報告書"), "change");
+  assert.equal(largeHoldingKind("350", "変更報告書（特例対象株券等）"), "change");
+  assert.equal(largeHoldingKind("360", "訂正報告書（大量保有報告書・変更報告書）"), "correction");
+});
