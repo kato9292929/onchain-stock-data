@@ -24,7 +24,7 @@ export const SOURCE_LABEL = "出典：金融庁 EDINET";
  * original filings themselves are not altered. */
 export const PROCESSED_BY =
   "onchain-stock-data — EDINET API v2 の書類一覧から、当該証券コードの会社を発行者とする" +
-  "大量保有報告書（350）・変更報告書（360）を特定し、新しい順に一覧化。新しい 5 件は" +
+  "大量保有報告書・変更報告書（350）と訂正報告書（360）を特定し、新しい順に一覧化。新しい 5 件は" +
   "各報告書の XBRL（EDINET 大量保有タクソノミ）から株券等保有割合・直前の保有割合・" +
   "保有株数・発行済株式数・保有目的・重要提案行為などを読み取り、割合は % に換算して供給" +
   "（原本の開示書類は改変していない。書類に無い値は null で、推計しない）。";

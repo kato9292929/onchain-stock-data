@@ -255,7 +255,8 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
 
     // A payer whose earlier payment did not match is refused before verify / settle.
     if (paymentHeader) {
-      for (const a of solanaSignerAddresses(paymentHeader)) {
+      // Our own receiving address is never refused (a self-payment nets 0 and once blocked it, 2026-12-02).
+      for (const a of solanaSignerAddresses(paymentHeader).filter((x) => x !== opts.requirement.payTo)) {
         let blocked = false;
         try {
           blocked = await deps.blocklist.has(a);
@@ -309,7 +310,8 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
       log(`[x402 chain-check] ${r.status} tx=${tx || "-"} resource=${opts.resource} payer=${r.payer ?? settledPayer ?? "-"}: ${r.detail}`);
       if (paymentId) await markRecord(seller, paymentId, check).catch((e) => log(`[x402 chain-check] could not mark record: ${e}`));
       if (r.status === "mismatch") {
-        const who = [...new Set([r.payer, settledPayer, ...solanaSignerAddresses(paymentHeader)].filter((x): x is string => Boolean(x)))];
+        // A payment from payTo to itself nets 0: logged and marked, but our own address is never blocked.
+        const who = [...new Set([r.payer, settledPayer, ...solanaSignerAddresses(paymentHeader)].filter((x): x is string => Boolean(x) && x !== opts.requirement.payTo))];
         for (const a of who) await deps.blocklist.add(a, `${r.detail} (tx ${tx})`).catch((e) => log(`[x402 chain-check] could not block ${a}: ${e}`));
       }
     });
