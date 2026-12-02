@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const { parseLargeHoldingCover } = await import("../../lib/edinet.ts");
-const { excludeReason, signalReasons, isNoProposal, flagWords, RULES } = await import("../../lib/edinet-signals.ts");
+const { excludeReason, specialBasis, signalReasons, isNoProposal, flagWords, RULES } = await import("../../lib/edinet-signals.ts");
 const { classifyDay, latestBusinessDay, signalOut } = await import("../../lib/edinet-signals-day.ts");
 
 // The FSA's 2026 sample 大量保有報告書 (政策投資, 該当事項はありません。, 法第27条の23第１項, 5.13%).
@@ -89,8 +89,11 @@ test("signals: new_5pct, purpose_flag, big_increase and crossed_10pct", () => {
   assert.deepEqual(flagWords("経営参加"), ["経営参加"]);
   assert.deepEqual(flagWords("発行者の非公開化を目的として公開買付けを実施"), ["非公開化", "公開買付"]);
   assert.deepEqual(flagWords("ＭＢＯによる非公開化"), ["非公開化"], "full-width text is normalized");
-  // 「上記（２）保有目的に記載のとおり」 in 重要提案行為 is filled in, so it counts (Oasis, S100Z2D9).
-  assert.ok(!isNoProposal("詳細については、上記「（２）保有目的」に記載のとおりである。"));
+  // "None" as real filings write it, and a pointer to the purpose: not a proposal by itself.
+  for (const v of ["該当なし", "該当事項無", "該当事項無し", "該当ありません。", "該当無し。", "該当事項ありません", "特にありません。", "該等事項はありません。", "上記（2）保有目的に記載のとおり。", "詳細については、上記「（２）保有目的」に記載のとおりである。"]) {
+    assert.ok(isNoProposal(v), v);
+  }
+  assert.ok(!isNoProposal("提出者は、2026年4月21日付書面により、発行者に対し、株主総会の議題に関する提案を行った"));
 });
 
 test("signals: a day — special read from the list without XBRL, the FSA sample kept as new_5pct, an unreadable report counted apart", async () => {
@@ -135,4 +138,34 @@ test("signals: the latest business day is the newest JST date with documents", a
   const lists = { "2026-11-27": [doc("X")] };
   const d = await latestBusinessDay(new Date("2026-11-29T03:00:00Z"), async (ymd) => lists[ymd] ?? []);
   assert.equal(d, "2026-11-27");
+});
+
+test("signals: a correction is judged by the report it corrects, never by its own 法第27条の25第3項", () => {
+  const corr = { kind: "correction", doc_description: "訂正報告書（大量保有報告書・変更報告書）", holding: null };
+  // Its own cover: 27条の25第3項 is the clause of every correction, general or special.
+  assert.equal(excludeReason({ ...corr, clause: "法第27条の25第3項" }), null);
+  // The corrected report was general (e.g. an activist's 変更報告書): kept for evaluation, whatever the correction's XBRL says.
+  assert.equal(excludeReason({ ...corr, clause: "法第27条の26第2項", original_clause: "法第27条の25第1項" }), null);
+  // The corrected report was special.
+  assert.equal(specialBasis({ ...corr, clause: "法第27条の25第3項", original_clause: "法第27条の26第2項第3号" }), "original_clause");
+  // The original could not be read: only a 27条の26 in the correction's own XBRL counts.
+  assert.equal(specialBasis({ ...corr, clause: "法第27条の26第1項", original_clause: null }), "clause");
+});
+
+test("signals: a day reads the corrected report through parentDocID", async () => {
+  const general = SAMPLE; // 法第27条の23第１項
+  const special = edit(SAMPLE, { "法第27条の23第１項": "法第27条の26第１項" });
+  const corrDoc = (id, parent) => doc(id, { doc_type_code: "360", doc_description: "訂正報告書（大量保有報告書・変更報告書）", parent_doc_id: parent });
+  const xbrl = { C1: edit(SAMPLE, { "法第27条の23第１項": "法第27条の25第3項" }), C2: edit(SAMPLE, { "法第27条の23第１項": "法第27条の25第3項" }), C3: special, PG: general, PS: special };
+  const day = await classifyDay("2026-11-27", [corrDoc("C1", "PG"), corrDoc("C2", "PS"), corrDoc("C3", null)], async (id) => {
+    if (!xbrl[id]) throw new Error("not found");
+    return xbrl[id];
+  });
+  const byId = Object.fromEntries(day.filings.map((f) => [f.doc_id, f]));
+  assert.equal(byId.C1.excluded, null, "corrects a general report");
+  assert.equal(byId.C1.original_clause, "法第27条の23第１項");
+  assert.equal(byId.C2.excluded, "special_exemption");
+  assert.equal(byId.C2.special_basis, "original_clause");
+  assert.equal(byId.C3.special_basis, "clause", "no parent: its own XBRL 根拠条文");
+  assert.equal(signalOut(byId.C1).parent_doc_id, "PG");
 });

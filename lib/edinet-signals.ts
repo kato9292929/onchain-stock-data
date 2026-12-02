@@ -45,6 +45,13 @@ export const RULES = {
    * 2026 sample instance's 「該当事項はありません」. Extended only from real filings.
    */
   no_proposal: ["該当事項なし", "該当事項はありません"],
+  /**
+   * Other ways real filings write "none" (5 days bought 2026-12-01, holder rows): 該当なし 16, 該当事項無し 4,
+   * 該当事項無 3, 該当ありません 3, 該当無し 2, 該当事項ありません 1, 特にありません 1, and the typo 該等事項はありません 1.
+   * 「上記（２）保有目的に記載のとおり」 only points at the purpose, which is judged on its own words.
+   */
+  no_proposal_pattern: /^(?:(?:該当|該等)(?:事項)?(?:は)?(?:なし|無し|無|ありません|有りません|ございません)|特に(?:なし|ありません)|なし|無し)$/,
+  see_purpose_pattern: /保有目的.*記載の(?:とおり|通り)/,
   big_increase_pt: 2,
   crossed_pct: 10,
 } as const;
@@ -56,7 +63,13 @@ const hasAny = (s: string | null | undefined, words: readonly string[]) => !!s &
 export function isNoProposal(v: string | null | undefined): boolean {
   if (v == null) return true;
   const t = squash(v);
-  return t === "" || /^[-－‐―ー]+$/.test(t) || RULES.no_proposal.some((w) => t === squash(w));
+  return (
+    t === "" ||
+    /^[-－‐―ー]+$/.test(t) ||
+    RULES.no_proposal.some((w) => t === squash(w)) ||
+    RULES.no_proposal_pattern.test(t) ||
+    RULES.see_purpose_pattern.test(t)
+  );
 }
 
 /** The flag words a purpose of holding names (RULES.flag_purpose, minus each word's exceptions). Pure. */
@@ -71,12 +84,30 @@ export interface SignalInput {
   doc_description: string | null;
   /** 根拠条文 from the XBRL cover page; null when the report could not be read. */
   clause: string | null;
+  /**
+   * On a 訂正報告書: 根拠条文 of the report it corrects (read through parentDocID). A correction's own cover cites
+   * 法第27条の25第3項 whichever regime it corrects, so a correction is judged by its original.
+   */
+  original_clause?: string | null;
   holding: LargeHoldingDetail | null;
+}
+
+export type SpecialBasis = "description" | "clause" | "original_clause";
+
+/**
+ * What marks a filing as a 特例報告, or null. A correction is judged by the report it corrects when that one could
+ * be read; otherwise by its own XBRL 根拠条文 (only 27条の26 counts, never the correction's own 27条の25第3項). Pure.
+ */
+export function specialBasis(f: SignalInput): SpecialBasis | null {
+  if (hasAny(f.doc_description, RULES.special_description)) return "description";
+  if (f.kind === "correction" && f.original_clause != null) return hasAny(f.original_clause, RULES.special_clause) ? "original_clause" : null;
+  if (hasAny(f.clause, RULES.special_clause)) return "clause";
+  return null;
 }
 
 /** Why a filing is left out, or null when it is evaluated. Pure. */
 export function excludeReason(f: SignalInput): ExcludeReason | null {
-  if (hasAny(f.doc_description, RULES.special_description) || hasAny(f.clause, RULES.special_clause)) return "special_exemption";
+  if (specialBasis(f)) return "special_exemption";
   if (f.holding?.holders.some((h) => hasAny(h.purpose, RULES.inventory_purpose))) return "dealer_inventory";
   return null;
 }
@@ -98,12 +129,12 @@ export function signalReasons(f: SignalInput): SignalReason[] {
 export function rulesOut() {
   return {
     excluded: {
-      special_exemption: `document list description contains ${RULES.special_description.join(" / ")}, or 根拠条文 contains ${RULES.special_clause.join(" / ")} (特例報告, 金商法 27 条の 26)`,
+      special_exemption: `document list description contains ${RULES.special_description.join(" / ")}, or 根拠条文 contains ${RULES.special_clause.join(" / ")} (特例報告, 金商法 27 条の 26); a 訂正報告書 by the 根拠条文 of the report it corrects (parentDocID) when that can be read`,
       dealer_inventory: `a holder's 保有目的 contains ${RULES.inventory_purpose.join(" / ")}`,
     },
     kept: {
       new_5pct: "大量保有報告書 (initial: first time over 5%)",
-      purpose_flag: `a holder's 保有目的 names any of ${RULES.flag_purpose.join(" / ")} (経営参加 not when next to 安定株主), or its 重要提案行為 is filled in with something other than ${RULES.no_proposal.map((w) => `「${w}」`).join(" ")} (blank counts as none)`,
+      purpose_flag: `a holder's 保有目的 names any of ${RULES.flag_purpose.join(" / ")} (経営参加 not when next to 安定株主), or its 重要提案行為 is filled in with something other than "none" (${RULES.no_proposal.map((w) => `「${w}」`).join(" ")}, 該当なし / 該当事項無し / 該当ありません / 特にありません and the like; blank, and 「上記（２）保有目的に記載のとおり」, count as none)`,
       big_increase: `変更報告書 with the ratio up ${RULES.big_increase_pt} points or more`,
       crossed_10pct: `under ${RULES.crossed_pct}% at the last report, ${RULES.crossed_pct}% or more now`,
     },

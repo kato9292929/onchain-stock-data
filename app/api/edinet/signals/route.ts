@@ -61,7 +61,19 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
     // What was left out or could not be read, so each can be checked against its PDF.
     left_out: day.filings
       .filter((f) => f.excluded || f.read_error)
-      .map((f) => ({ doc_id: f.doc_id, holder_name: f.holder_name, doc_description: f.doc_description, excluded: f.excluded, read_error: f.read_error ?? null })),
+      .map((f) => ({
+        doc_id: f.doc_id,
+        holder_name: f.holder_name,
+        doc_description: f.doc_description,
+        kind: f.kind,
+        excluded: f.excluded,
+        // What marked it special: the list's description, its own 根拠条文, or (a correction) the corrected report's.
+        special_basis: f.special_basis,
+        clause: f.clause,
+        parent_doc_id: f.parent_doc_id,
+        original_clause: f.original_clause,
+        read_error: f.read_error ?? null,
+      })),
   });
 }
 

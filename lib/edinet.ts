@@ -88,6 +88,8 @@ export interface EdinetDoc {
   submit_datetime: string | null;
   period_start: string | null;
   period_end: string | null;
+  /** 親書類管理番号: on a 訂正報告書, the report it corrects (set only when the filer set it, EDINET API spec 3-1). */
+  parent_doc_id?: string | null;
 }
 
 /** Raw EDINET v2 documents.json result row (subset we use). */
@@ -103,6 +105,7 @@ interface RawResult {
   submitDateTime?: string | null;
   periodStart?: string | null;
   periodEnd?: string | null;
+  parentDocID?: string | null;
 }
 
 function apiKey(): string {
@@ -132,6 +135,7 @@ export function reshape(r: RawResult): EdinetDoc {
     submit_datetime: r.submitDateTime ?? null,
     period_start: r.periodStart ?? null,
     period_end: r.periodEnd ?? null,
+    parent_doc_id: r.parentDocID ?? null,
   };
 }
 
@@ -853,15 +857,18 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
     .filter((c) => /FilerLargeVolumeHolder\d+Member$/.test(c))
     .sort((a, b) => Number(/(\d+)Member$/.exec(a)![1]) - Number(/(\d+)Member$/.exec(b)![1]));
 
-  const ratio = pct(get("HoldingRatioOfShareCertificatesEtc", total));
-  const last = pct(get("HoldingRatioOfShareCertificatesEtcPerLastReport", total));
+  // A report with one holder has no 総括表: its ratio and shares are only in that holder's context.
+  const sole = holderCtx.length === 1 ? holderCtx[0] : null;
+  const tot = (name: string) => get(name, total) ?? (sole ? get(name, sole) : null);
+  const ratio = pct(tot("HoldingRatioOfShareCertificatesEtc"));
+  const last = pct(tot("HoldingRatioOfShareCertificatesEtcPerLastReport"));
   return {
     ratio_pct: ratio,
     ratio_last_report_pct: last,
     change_pt: ratio != null && last != null ? Number((ratio - last).toFixed(4)) : null,
-    shares_held: num(get("TotalNumberOfStocksEtcHeld", total)),
-    shares_outstanding: num(get("TotalNumberOfOutstandingStocksEtc", total)),
-    base_date: plain(get("BaseDate", total)),
+    shares_held: num(tot("TotalNumberOfStocksEtcHeld")),
+    shares_outstanding: num(tot("TotalNumberOfOutstandingStocksEtc")),
+    base_date: plain(tot("BaseDate")),
     filing_requirement_date: plain(get("DateWhenFilingRequirementAroseCoverPage", total)),
     reason: plain(get("ReasonForFilingChangeReportCoverPage", total)),
     issuer_code: plain(get("SecurityCodeOfIssuer", total)),
