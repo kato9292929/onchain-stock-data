@@ -30,8 +30,8 @@ const { verifyReceipt } = await import("@x402jp/delivery-receipt-verify");
 
 const TX = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
 
-async function paymentHeader(rc) {
-  const payer = await generateKeyPairSigner();
+async function paymentHeader(rc, signer) {
+  const payer = signer ?? (await generateKeyPairSigner());
   const msg = pipe(
     createTransactionMessage({ version: 0 }),
     (m) => setTransactionMessageFeePayer("11111111111111111111111111111111", m),
@@ -108,4 +108,24 @@ test("without RECEIPT_SIGNING_KEY the server does not start", async () => {
   } finally {
     process.env.RECEIPT_SIGNING_KEY = keep;
   }
+});
+
+test("a blocked payer is refused, but our own payTo address never is (a self-payment once blocked it)", async () => {
+  const self = await generateKeyPairSigner();
+  const base = buildSolanaOnlyRouteConfig("$0.01", "d", "/api/edinet/signals");
+  const rc = { ...base, accepts: base.accepts.map((a) => ({ ...a, payTo: self.address })) };
+  const added = [];
+  const deps = () => ({
+    seller: receiptSeller(), storeKind: "none",
+    verify: async () => ({ status: "mismatch", detail: "payTo received 0", payer: self.address, received: "0" }),
+    defer: (fn) => fn(), blocklist: { has: async () => true, add: async (a) => { added.push(a); } },
+  });
+  const route = withX402AndInternal(async () => Response.json({ ok: true }), rc, x402Server, { receiptDeps: deps });
+  const url = "https://osd.x402jp.com/api/edinet/signals";
+  const other = await route(new NextRequest(url, { headers: { "PAYMENT-SIGNATURE": await paymentHeader(rc) } }));
+  assert.equal(other.status, 402);
+  assert.equal((await other.json()).error, "payer_blocked", "another blocked wallet is still refused");
+  const mine = await route(new NextRequest(url, { headers: { "PAYMENT-SIGNATURE": await paymentHeader(rc, self) } }));
+  assert.notEqual((await mine.clone().json().catch(() => ({}))).error, "payer_blocked", "payTo itself is not refused");
+  assert.ok(!added.includes(self.address), "payTo is never added to the blocklist");
 });
