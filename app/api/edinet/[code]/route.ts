@@ -1,4 +1,5 @@
 import { getCodeList, nameEn, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
+import { firstFilerEn } from "@/lib/edinet-signals-day";
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { PER_CALL_PRICE } from "@/lib/x402";
@@ -8,6 +9,7 @@ import {
   LARGE_HOLDING_WINDOW_DAYS,
   LARGE_HOLDING_DETAIL_LIMIT,
   SOURCE_LABEL,
+  EDITED_LABEL,
   PROCESSED_BY,
 } from "@/lib/edinet";
 
@@ -28,7 +30,7 @@ export const maxDuration = 60;
  * the FSA's 2026 sample instance (lib/edinet.ts parseLargeHoldingXbrl). A value
  * not in the filing is null; values are never guessed.
  *
- * Terms compliance: every payload carries `source` = "出典：金融庁 EDINET" and
+ * Terms compliance: every payload carries `source` (SOURCE_LABEL, PDL1.0) and
  * `processed_by`. Data is fetched only via the official EDINET API v2; date
  * lists are cached weekly.
  */
@@ -93,11 +95,12 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     const names = await getCodeList();
     const filings = lh.filings.map((f) => ({
       ...f,
-      holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
+      holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code) ?? firstFilerEn(names, f.holding ?? null),
       ...(f.holding ? { holding: { ...f.holding, holders: f.holding.holders.map((x) => ({ ...x, name_en: nameEn(names, x.name) })) } } : {}),
     }));
     return NextResponse.json({
       source: SOURCE_LABEL,
+      edited: EDITED_LABEL,
       processed_by: PROCESSED_BY,
       pipeline: "edinet-large-holdings-v2",
       fetched_via: "EDINET API v2 (documents.json type=2, and type=1 XBRL for the newest reports)",
@@ -144,7 +147,7 @@ const paidGet = withSolanaUsdcMicroPaywall(handler, {
   units: PER_CALL_PRICE.base_units,
   // What the 402 challenge shows a buyer: keep it in step with the response.
   description:
-    "One company's 大量保有報告書 time series from EDINET (出典：金融庁 EDINET): every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
+    "One company's 大量保有報告書 time series from EDINET (source: EDINET, PDL1.0): every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
   resourcePath: "/api/edinet/:code",
 });
 

@@ -2,7 +2,7 @@
  * EDINET (金融庁) API v2 client — live disclosure metadata for JP companies.
  *
  * Terms compliance (baked into every response that uses this):
- *  - 出典明記: SOURCE_LABEL = "出典：金融庁 EDINET" is attached to every payload.
+ *  - 出典明記: SOURCE_LABEL (PDL1.0 の記載例どおり) and EDITED_LABEL are attached to every payload.
  *  - 加工の明示: PROCESSED_BY states that we filter/reshape the API's
  *    documents.json (type=2) — the original filings themselves are unchanged.
  *  - API経由・週次・キャッシュ: fetched only through the official v2 API, and each
@@ -17,7 +17,12 @@ import { specialBasis } from "./edinet-signals";
 const BASE = "https://api.edinet-fsa.go.jp/api/v2";
 
 /** 規約: 出典表示。Attach verbatim to every response built from EDINET data. */
-export const SOURCE_LABEL = "出典：金融庁 EDINET";
+/** 出典 (EDINET 利用規約 PDL1.0 1.1 ア, its 記載例). */
+export const EDINET_SITE_URL = "https://disclosure2.edinet-fsa.go.jp/";
+export const PDL_URL = "https://disclosure2dl.edinet-fsa.go.jp/guide/static/disclosure/WZEK0030.html";
+export const SOURCE_LABEL = `出典：EDINET閲覧（提出）サイト（${EDINET_SITE_URL}）、PDL1.0（${PDL_URL}）`;
+/** 編集・加工の明示 (PDL1.0 1.1 イ, its 記載例): what was edited and by whom, apart from 出典. */
+export const EDITED_LABEL = `EDINET閲覧（提出）サイト（${EDINET_SITE_URL}）をもとに onchain-stock-data（osd.x402jp.com）作成`;
 
 /** 規約: 加工の明示。We locate the company's latest annual/quarterly/half-year
  * report by securities code and extract the standard XBRL financial elements
@@ -793,6 +798,8 @@ export interface LargeHoldingFiling {
 /** One holder in a report (a joint filing lists several). Ratios are percentages, e.g. 5.13. */
 export interface LargeHoldingHolder {
   name: string | null;
+  /** 提出者 (filer) or 共同保有者 (joint_holder), from the XBRL context. */
+  role?: "filer" | "joint_holder" | "other";
   ratio_pct: number | null;
   shares_held: number | null;
   purpose: string | null;
@@ -872,12 +879,18 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
   const contexts = new Set<string>();
   for (const m of facts.values()) for (const c of m.keys()) contexts.add(c);
   const total = [...contexts].find((c) => !/Member$/.test(c) && /^FilingDateInstant/.test(c)) ?? "FilingDateInstant";
+  // Every holder: 提出者 (…FilerLargeVolumeHolder<N>Member) first, then 共同保有者 (…JointHolder<N>Member) — any
+  // member context that names a holder. Reading only the filers dropped the joint holders (川上塗料, マブチモーター).
+  const roleOf = (c: string): "filer" | "joint_holder" | "other" =>
+    /FilerLargeVolumeHolder\d*Member$/.test(c) ? "filer" : /JointHolder\d*Member$/.test(c) ? "joint_holder" : "other";
+  const rank = { filer: 0, joint_holder: 1, other: 2 } as const;
+  const numOf = (c: string) => Number(/(\d+)Member$/.exec(c)?.[1] ?? 0);
   const holderCtx = [...contexts]
-    .filter((c) => /FilerLargeVolumeHolder\d+Member$/.test(c))
-    .sort((a, b) => Number(/(\d+)Member$/.exec(a)![1]) - Number(/(\d+)Member$/.exec(b)![1]));
+    .filter((c) => c !== total && /Member$/.test(c) && get("Name", c) != null)
+    .sort((a, b) => rank[roleOf(a)] - rank[roleOf(b)] || numOf(a) - numOf(b) || a.localeCompare(b));
 
   // A report with one holder has no 総括表: its ratio and shares are only in that holder's context.
-  const sole = holderCtx.length === 1 ? holderCtx[0] : null;
+  const sole = holderCtx.length === 1 ? holderCtx[0] : null; // one holder and no 総括表
   const tot = (name: string) => get(name, total) ?? (sole ? get(name, sole) : null);
   const ratio = pct(tot("HoldingRatioOfShareCertificatesEtc"));
   const last = pct(tot("HoldingRatioOfShareCertificatesEtcPerLastReport"));
@@ -894,6 +907,7 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
     issuer_name: plain(get("NameOfIssuer", total)),
     holders: holderCtx.map((c) => ({
       name: plain(get("Name", c)),
+      role: roleOf(c),
       ratio_pct: pct(get("HoldingRatioOfShareCertificatesEtc", c)),
       shares_held: num(get("TotalNumberOfStocksEtcHeld", c)),
       purpose: plain(get("PurposeOfHolding", c)),

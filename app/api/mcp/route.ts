@@ -22,7 +22,7 @@ import { issuerShort } from "@/lib/solana-stocks-load";
 import { filingIndexUrl, getSecRecord } from "@/lib/edgar";
 import { selectionRows } from "@/lib/selection";
 import { hitRateOf, tally } from "@/lib/hit-rate";
-import { getDocumentsForDate, getLargeHoldings, LARGE_HOLDING_WINDOW_DAYS } from "@/lib/edinet";
+import { getDocumentsForDate, getLargeHoldings, LARGE_HOLDING_WINDOW_DAYS, SOURCE_LABEL } from "@/lib/edinet";
 import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
 
 /**
@@ -272,7 +272,7 @@ const handler = createMcpHandler(
       {
         title: "Japan large-holding reports (EDINET)",
         description:
-          "Every 大量保有報告書 (initial, 5% crossed) and 変更報告書 (change) filed on a Japanese company's shares in the window, newest first: holder, report type, submission time and document id (出典：金融庁 EDINET). The newest five also carry `holding`, read from each report's XBRL: holding ratio %, the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share; `latest` summarises the newest one.",
+          "Every 大量保有報告書 (initial, 5% crossed) and 変更報告書 (change) filed on a Japanese company's shares in the window, newest first: holder, report type, submission time and document id (source: EDINET, PDL1.0). The newest five also carry `holding`, read from each report's XBRL: holding ratio %, the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share; `latest` summarises the newest one.",
         inputSchema: z.object({
           code: z.string().describe("TSE code, e.g. 6871 or 285A"),
           days: z.number().int().min(1).max(400).default(LARGE_HOLDING_WINDOW_DAYS),
@@ -282,7 +282,7 @@ const handler = createMcpHandler(
       async ({ code, days }) => {
         try {
           const lh = await getLargeHoldings(code.toUpperCase(), days);
-          return text({ source: "出典：金融庁 EDINET", code: code.toUpperCase(), window_days: days, ...lh });
+          return text({ source: SOURCE_LABEL, code: code.toUpperCase(), window_days: days, ...lh });
         } catch (e) {
           return text({ error: "edinet_unavailable", message: e instanceof Error ? e.message : String(e) });
         }
@@ -294,7 +294,7 @@ const handler = createMcpHandler(
       {
         title: "Japan large-holding signals of a day (EDINET), counts",
         description:
-          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (出典：金融庁 EDINET) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
+          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (source: EDINET, PDL1.0) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
         inputSchema: z.object({
           date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD; omit for the latest business day"),
         }),
@@ -303,10 +303,10 @@ const handler = createMcpHandler(
       async ({ date }) => {
         try {
           const d = date ?? (await latestBusinessDay());
-          if (!d) return text({ error: "no_business_day", source: "出典：金融庁 EDINET" });
+          if (!d) return text({ error: "no_business_day", source: SOURCE_LABEL });
           const day = await classifyDay(d, await getDocumentsForDate(d));
           const hits = day.filings.filter((f) => f.reasons.length).length;
-          return text({ source: "出典：金融庁 EDINET", date: d, total: day.total, excluded: day.excluded, unreadable: day.unreadable, hits, buy: `/api/edinet/signals?date=${d}` });
+          return text({ source: SOURCE_LABEL, date: d, total: day.total, excluded: day.excluded, unreadable: day.unreadable, hits, buy: `/api/edinet/signals?date=${d}` });
         } catch (e) {
           return text({ error: "edinet_unavailable", message: e instanceof Error ? e.message : String(e) });
         }
