@@ -1,5 +1,4 @@
 import { getCodeList, nameEn, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
-import { EN_NOTE, withEnglish } from "@/lib/edinet-translate";
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { PER_CALL_PRICE } from "@/lib/x402";
@@ -92,16 +91,11 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       );
     }
     const names = await getCodeList();
-    const read = lh.filings.filter((f) => f.holding);
-    const { groups: holdersEn, status: enStatus } = await withEnglish(read.map((f) => f.holding!.holders));
-    const filings = lh.filings.map((f) => {
-      const k = read.indexOf(f);
-      return {
-        ...f,
-        holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
-        ...(f.holding ? { holding: { ...f.holding, holders: holdersEn[k].map((x) => ({ ...x, name_en: nameEn(names, x.name) })) } } : {}),
-      };
-    });
+    const filings = lh.filings.map((f) => ({
+      ...f,
+      holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
+      ...(f.holding ? { holding: { ...f.holding, holders: f.holding.holders.map((x) => ({ ...x, name_en: nameEn(names, x.name) })) } } : {}),
+    }));
     return NextResponse.json({
       source: SOURCE_LABEL,
       processed_by: PROCESSED_BY,
@@ -114,8 +108,6 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       issuer_name: lh.issuer_name,
       issuer_name_en: nameEn(names, lh.issuer_name, lh.issuer_edinet_code),
       names_en_source: NAMES_EN_SOURCE,
-      en_note: EN_NOTE,
-    en_status: enStatus,
       window_days: days,
       count: lh.filings.length,
       // The newest report that could be read: who, what share, and how it moved.
