@@ -54,8 +54,24 @@ export interface TranslateDeps {
 
 const keyOf = (t: string) => `edinet:en:v1:${createHash("sha256").update(t).digest("hex").slice(0, 32)}`;
 
+/**
+ * Why English is missing, when it is: shown in every response as en_status so a buyer (and we) can tell.
+ * ok · no_store (no Upstash) · no_key (no ANTHROPIC_API_KEY) · monthly_cap · error:<kind> · partial (over the per-call limit).
+ */
+export type EnStatus = "ok" | "no_store" | "no_key" | "monthly_cap" | "partial" | `error:${string}`;
+
 /** English for each text (same order): reused, "None" for a none-proposal, freshly translated, or null. */
 export async function englishFor(texts: (string | null)[], deps: TranslateDeps): Promise<(string | null)[]> {
+  return (await englishWithStatus(texts, deps)).en;
+}
+
+const errorKind = (e: unknown) => {
+  const status = (e as { status?: unknown })?.status;
+  const name = e instanceof Error ? e.constructor.name : typeof e;
+  return `error:${typeof status === "number" ? status : name}`.slice(0, 60) as EnStatus;
+};
+
+export async function englishWithStatus(texts: (string | null)[], deps: TranslateDeps): Promise<{ en: (string | null)[]; status: EnStatus }> {
   const out: (string | null)[] = texts.map(() => null);
   const todo = new Map<string, number[]>();
   texts.forEach((t, i) => {
@@ -66,28 +82,30 @@ export async function englishFor(texts: (string | null)[], deps: TranslateDeps):
     }
     todo.set(t, [...(todo.get(t) ?? []), i]);
   });
-  if (!todo.size || !deps.store) return out;
+  if (!todo.size) return { en: out, status: "ok" };
+  if (!deps.store) return { en: out, status: "no_store" };
   const uniq = [...todo.keys()];
   let have: (string | null)[];
   try {
     have = await deps.store.getMany(uniq.map(keyOf));
-  } catch {
-    return out;
+  } catch (e) {
+    return { en: out, status: errorKind(e) };
   }
   const missing: string[] = [];
   uniq.forEach((t, k) => {
     if (have[k] != null) for (const i of todo.get(t)!) out[i] = have[k];
     else missing.push(t);
   });
-  if (!missing.length || !deps.translate) return out;
+  if (!missing.length) return { en: out, status: "ok" };
+  if (!deps.translate) return { en: out, status: "no_key" };
   const month = (deps.now?.() ?? new Date()).toISOString().slice(0, 7);
   try {
-    if ((await deps.store.spent(month)) >= MONTHLY_CAP_MICRO_USD) return out;
+    if ((await deps.store.spent(month)) >= MONTHLY_CAP_MICRO_USD) return { en: out, status: "monthly_cap" };
     const batch = missing.slice(0, MAX_TEXTS_PER_CALL);
     const { out: en, microUsd } = await deps.translate(batch);
     await deps.store.addSpend(month, Math.ceil(microUsd));
     // A wrong count could pair a translation with the wrong passage: keep none.
-    if (!Array.isArray(en) || en.length !== batch.length) return out;
+    if (!Array.isArray(en) || en.length !== batch.length) return { en: out, status: "error:count" };
     const keep: [string, string][] = [];
     batch.forEach((t, k) => {
       const e = en[k];
@@ -97,10 +115,11 @@ export async function englishFor(texts: (string | null)[], deps: TranslateDeps):
       }
     });
     if (keep.length) await deps.store.setMany(keep);
-  } catch {
+    return { en: out, status: missing.length > batch.length ? "partial" : "ok" };
+  } catch (e) {
     // A failed call leaves the English null; the data is served all the same.
+    return { en: out, status: errorKind(e) };
   }
-  return out;
 }
 
 /** Micro-dollars for one call's usage. Pure. */
@@ -176,7 +195,7 @@ function haikuTranslate(): TranslateDeps["translate"] {
       ],
     });
     const microUsd = costMicroUsd(res.usage);
-    if (res.stop_reason !== "end_turn") return { out: [], microUsd };
+    if (res.stop_reason !== "end_turn") throw Object.assign(new Error(`stop_reason ${res.stop_reason}`), { status: `stop_${res.stop_reason}` });
     const text = res.content.find((b) => b.type === "text");
     let en: unknown = null;
     try {
@@ -184,8 +203,7 @@ function haikuTranslate(): TranslateDeps["translate"] {
     } catch {
       en = null;
     }
-    // A wrong count could pair a translation with the wrong passage: keep none.
-    return { out: Array.isArray(en) && en.length === texts.length ? (en as string[]) : [], microUsd };
+    return { out: Array.isArray(en) ? (en as string[]) : [], microUsd };
   };
 }
 
@@ -197,9 +215,9 @@ export function defaultTranslateDeps(): TranslateDeps {
 export async function withEnglish<H extends { purpose: string | null; important_proposal: string | null }>(
   groups: H[][],
   deps: TranslateDeps = defaultTranslateDeps(),
-): Promise<(H & { purpose_en: string | null; important_proposal_en: string | null })[][]> {
+): Promise<{ groups: (H & { purpose_en: string | null; important_proposal_en: string | null })[][]; status: EnStatus }> {
   const flat = groups.flat();
-  const en = await englishFor(flat.flatMap((h) => [h.purpose, h.important_proposal]), deps);
+  const { en, status } = await englishWithStatus(flat.flatMap((h) => [h.purpose, h.important_proposal]), deps);
   let k = 0;
-  return groups.map((g) => g.map((h) => ({ ...h, purpose_en: en[k++], important_proposal_en: en[k++] })));
+  return { groups: groups.map((g) => g.map((h) => ({ ...h, purpose_en: en[k++], important_proposal_en: en[k++] }))), status };
 }

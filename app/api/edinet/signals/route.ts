@@ -55,7 +55,7 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
   if (!counts(day).hits) return NextResponse.json({ error: "no_signals", ...counts(day), source: SOURCE_LABEL }, { status: 404 });
   const names = await getCodeList();
   const out = day.filings.filter((f) => f.reasons.length).map((f) => signalOut(f, names));
-  const holdersEn = await withEnglish(out.map((s) => s.holders));
+  const { groups: holdersEn, status: enStatus } = await withEnglish(out.map((s) => s.holders));
   const signals = out.map((s, i) => ({ ...s, holders: holdersEn[i] }));
   return NextResponse.json({
     source: SOURCE_LABEL,
@@ -65,6 +65,7 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
     rules: rulesOut(),
     names_en_source: NAMES_EN_SOURCE,
     en_note: EN_NOTE,
+    en_status: enStatus,
     signals,
     // What was left out or could not be read, so each can be checked against its PDF.
     left_out: day.filings

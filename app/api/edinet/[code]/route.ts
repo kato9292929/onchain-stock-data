@@ -93,7 +93,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     }
     const names = await getCodeList();
     const read = lh.filings.filter((f) => f.holding);
-    const holdersEn = await withEnglish(read.map((f) => f.holding!.holders));
+    const { groups: holdersEn, status: enStatus } = await withEnglish(read.map((f) => f.holding!.holders));
     const filings = lh.filings.map((f) => {
       const k = read.indexOf(f);
       return {
@@ -115,6 +115,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       issuer_name_en: nameEn(names, lh.issuer_name, lh.issuer_edinet_code),
       names_en_source: NAMES_EN_SOURCE,
       en_note: EN_NOTE,
+    en_status: enStatus,
       window_days: days,
       count: lh.filings.length,
       // The newest report that could be read: who, what share, and how it moved.

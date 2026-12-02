@@ -61,7 +61,7 @@ test("english: at most MAX_TEXTS_PER_CALL new texts per call", async () => {
 
 test("english: holders get purpose_en / important_proposal_en beside the originals, unchanged", async () => {
   const s = deps();
-  const [[h]] = await withEnglish([[{ name: "Oasis", purpose: "重要提案行為等を行うこと", important_proposal: "該当事項なし" }]], s.d);
+  const { groups: [[h]] } = await withEnglish([[{ name: "Oasis", purpose: "重要提案行為等を行うこと", important_proposal: "該当事項なし" }]], s.d);
   assert.equal(h.purpose, "重要提案行為等を行うこと", "the filed Japanese is kept");
   assert.equal(h.purpose_en, "EN:重要提案行為等を行うこと");
   assert.equal(h.important_proposal_en, "None");
@@ -70,4 +70,13 @@ test("english: holders get purpose_en / important_proposal_en beside the origina
 test("english: the cost of a call from its usage (Haiku 5.5)", () => {
   // 10,000 in × $0.10/M + 7,500 out × $0.50/M = $0.001 + $0.00375 = 4,750 micro-dollars.
   assert.equal(costMicroUsd({ input_tokens: 10_000, output_tokens: 7_500 }), 4750);
+});
+
+test("english: why it is missing is said (en_status)", async () => {
+  const { englishWithStatus } = await import("../../lib/edinet-translate.ts");
+  assert.equal((await englishWithStatus(["経営参加"], { ...deps().d, store: null })).status, "no_store");
+  assert.equal((await englishWithStatus(["経営参加"], { ...deps().d, translate: null })).status, "no_key");
+  assert.equal((await englishWithStatus(["経営参加"], deps({ spent: MONTHLY_CAP_MICRO_USD }).d)).status, "monthly_cap");
+  assert.equal((await englishWithStatus(["経営参加"], deps({ fail: true }).d)).status, "error:Error");
+  assert.equal((await englishWithStatus(["経営参加"], deps().d)).status, "ok");
 });
