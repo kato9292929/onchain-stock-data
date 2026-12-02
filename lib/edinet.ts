@@ -12,6 +12,7 @@
  * The API key is passed as the `Subscription-Key` query parameter (EDINET v2).
  * It is read from EDINET_API_KEY (a deploy secret) and never logged or returned.
  */
+import { specialBasis } from "./edinet-signals";
 
 const BASE = "https://api.edinet-fsa.go.jp/api/v2";
 
@@ -139,14 +140,23 @@ export function reshape(r: RawResult): EdinetDoc {
   };
 }
 
+/** A list still being filed into (the last RECENT_LIST_DAYS JST days) is refetched every 10 minutes; older ones weekly. */
+const RECENT_LIST_DAYS = 3;
+export const RECENT_LIST_SECONDS = 600;
+export function listRevalidateSeconds(date: string, now: Date = new Date()): number {
+  const jstToday = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+  const age = (Date.parse(jstToday) - Date.parse(date)) / 86_400_000;
+  return Number.isFinite(age) && age < RECENT_LIST_DAYS ? RECENT_LIST_SECONDS : WEEK_SECONDS;
+}
+
 /** Fetch one date's document list (type=2 metadata) via the v2 API. Cached for
  * a week so a weekly sweep never re-hits EDINET for the same date. Returns []
  * for holidays / empty days / any non-200. */
-export async function getDocumentsForDate(date: string): Promise<EdinetDoc[]> {
+export async function getDocumentsForDate(date: string, now: Date = new Date()): Promise<EdinetDoc[]> {
   const url = `${BASE}/documents.json?date=${encodeURIComponent(date)}&type=2&Subscription-Key=${encodeURIComponent(apiKey())}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
-    next: { revalidate: WEEK_SECONDS },
+    next: { revalidate: listRevalidateSeconds(date, now) },
   });
   if (!res.ok) return [];
   const json = (await res.json()) as { results?: RawResult[] };
@@ -754,8 +764,17 @@ export interface LargeHoldingFiling {
    * description), correction = 訂正大量保有報告書 (code 360).
    */
   kind: LargeHoldingKind;
-  /** 特例対象株券等: the special (lighter, periodic) reporting regime for institutional investors. */
+  /**
+   * 特例報告 (金商法 27 条の 26): judged as /api/edinet/signals does (lib/edinet-signals.ts specialBasis) — the list's
+   * description, the report's 根拠条文, or for a 訂正報告書 the 根拠条文 of the report it corrects.
+   */
   special_exemption: boolean;
+  /** What marked it special (description / clause / original_clause), or null; see special_checked. */
+  special_basis?: "description" | "clause" | "original_clause" | null;
+  /** false when only the description was looked at (beyond the newest LARGE_HOLDING_CLAUSE_LIMIT reports). */
+  special_checked?: boolean;
+  /** On a 訂正報告書: the report it corrects (EDINET parentDocID), when the filer set it. */
+  parent_doc_id?: string | null;
   doc_type_code: string;
   /** The filer: who holds the shares. */
   holder_name: string | null;
@@ -909,6 +928,8 @@ export async function fetchXbrlInstance(docId: string): Promise<string> {
 
 /** How many of the newest reports get their XBRL read per call (each is one EDINET request, cached weekly). */
 export const LARGE_HOLDING_DETAIL_LIMIT = 5;
+/** How many of the newest reports get their 根拠条文 read to tell 特例報告 apart (each XBRL cached weekly). */
+export const LARGE_HOLDING_CLAUSE_LIMIT = 40;
 
 export interface LargeHoldings {
   sec_code: string;
@@ -941,6 +962,7 @@ export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string): LargeH
         doc_id: d.doc_id,
         kind: largeHoldingKind(d.doc_type_code, d.doc_description),
         special_exemption: /特例対象株券等/.test(d.doc_description ?? ""),
+        parent_doc_id: d.parent_doc_id ?? null,
         doc_type_code: d.doc_type_code,
         holder_name: d.filer_name,
         holder_edinet_code: d.edinet_code,
@@ -967,15 +989,36 @@ export async function getLargeHoldings(
     dates.push(ymd(d));
   }
   const lh = largeHoldingsFromDocs(await fetchDateLists(dates), ticker);
-  // Read what the newest reports say. A report that cannot be read keeps holding: null.
-  await Promise.all(
-    lh.filings.slice(0, LARGE_HOLDING_DETAIL_LIMIT).map(async (f) => {
-      try {
-        f.holding = parseLargeHoldingXbrl(await fetchXbrlInstance(f.doc_id));
-      } catch {
-        f.holding = null;
-      }
-    }),
-  );
+  // Read the newest reports: what the newest five say, and every one's 根拠条文 (特例報告 or not, as signals judges it).
+  const toRead = lh.filings.slice(0, LARGE_HOLDING_CLAUSE_LIMIT);
+  for (let k = 0; k < toRead.length; k += 6) {
+    await Promise.all(
+      toRead.slice(k, k + 6).map(async (f, n) => {
+        let clause: string | null = null;
+        let original: string | null = null;
+        try {
+          const xml = await fetchXbrlInstance(f.doc_id);
+          clause = parseLargeHoldingCover(xml).clause;
+          if (k + n < LARGE_HOLDING_DETAIL_LIMIT) f.holding = parseLargeHoldingXbrl(xml);
+        } catch {
+          if (k + n < LARGE_HOLDING_DETAIL_LIMIT) f.holding = null;
+        }
+        if (f.kind === "correction" && f.parent_doc_id) {
+          try {
+            original = parseLargeHoldingCover(await fetchXbrlInstance(f.parent_doc_id)).clause;
+          } catch {
+            original = null;
+          }
+        }
+        f.special_basis = specialBasis({ kind: f.kind, doc_description: f.doc_description, clause, original_clause: original, holding: null });
+        f.special_exemption = f.special_basis != null;
+        f.special_checked = true;
+      }),
+    );
+  }
+  for (const f of lh.filings.slice(LARGE_HOLDING_CLAUSE_LIMIT)) {
+    f.special_basis = f.special_exemption ? "description" : null;
+    f.special_checked = false;
+  }
   return lh;
 }
