@@ -13,6 +13,7 @@ import {
   type LargeHoldingDetail,
   type LargeHoldingKind,
 } from "./edinet";
+import { nameEn, type CodeList } from "./edinet-codelist";
 import { excludeReason, signalReasons, specialBasis, type ExcludeReason, type SignalReason, type SpecialBasis } from "./edinet-signals";
 
 export interface DayFiling {
@@ -21,6 +22,8 @@ export interface DayFiling {
   doc_type_code: string;
   doc_description: string | null;
   holder_name: string | null;
+  holder_edinet_code: string | null;
+  issuer_edinet_code: string | null;
   submit_datetime: string | null;
   clause: string | null;
   /** On a correction: the report it corrects and that report's 根拠条文 (null when not set or not readable). */
@@ -63,6 +66,8 @@ export async function classifyDay(
     doc_type_code: d.doc_type_code!,
     doc_description: d.doc_description,
     holder_name: d.filer_name,
+    holder_edinet_code: d.edinet_code,
+    issuer_edinet_code: d.issuer_edinet_code ?? null,
     submit_datetime: d.submit_datetime,
     clause: null,
     parent_doc_id: d.parent_doc_id ?? null,
@@ -124,13 +129,15 @@ export async function latestBusinessDay(from: Date = new Date(), list = getDocum
 }
 
 /** A filing as sold: the fields a trader needs, with the original text in full. */
-export function signalOut(f: DayFiling) {
+export function signalOut(f: DayFiling, names: CodeList | null = null) {
   const h = f.holding!;
   const code = h.issuer_code ? h.issuer_code.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null;
   return {
     code,
     company_name: h.issuer_name,
+    company_name_en: nameEn(names, h.issuer_name, f.issuer_edinet_code),
     holder_name: f.holder_name,
+    holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
     submit_datetime: f.submit_datetime,
     filing_requirement_date: h.filing_requirement_date,
     doc_id: f.doc_id,
@@ -142,7 +149,7 @@ export function signalOut(f: DayFiling) {
     ratio_last_report_pct: h.ratio_last_report_pct,
     change_pt: h.change_pt,
     shares_held: h.shares_held,
-    holders: h.holders.map((x) => ({ name: x.name, ratio_pct: x.ratio_pct, shares_held: x.shares_held, purpose: x.purpose, important_proposal: x.important_proposal })),
+    holders: h.holders.map((x) => ({ name: x.name, name_en: nameEn(names, x.name), ratio_pct: x.ratio_pct, shares_held: x.shares_held, purpose: x.purpose, important_proposal: x.important_proposal })),
     token_mint: null as string | null,
   };
 }
