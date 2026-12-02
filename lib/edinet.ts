@@ -96,6 +96,10 @@ export interface EdinetDoc {
   period_end: string | null;
   /** 親書類管理番号: on a 訂正報告書, the report it corrects (set only when the filer set it, EDINET API spec 3-1). */
   parent_doc_id?: string | null;
+  /** EDINET flags: a CSV (type=5) / XBRL (type=1) / PDF (type=2) exists for this document. */
+  csv_flag?: boolean;
+  xbrl_flag?: boolean;
+  pdf_flag?: boolean;
 }
 
 /** Raw EDINET v2 documents.json result row (subset we use). */
@@ -112,6 +116,9 @@ interface RawResult {
   periodStart?: string | null;
   periodEnd?: string | null;
   parentDocID?: string | null;
+  csvFlag?: string | null;
+  xbrlFlag?: string | null;
+  pdfFlag?: string | null;
 }
 
 function apiKey(): string {
@@ -142,6 +149,9 @@ export function reshape(r: RawResult): EdinetDoc {
     period_start: r.periodStart ?? null,
     period_end: r.periodEnd ?? null,
     parent_doc_id: r.parentDocID ?? null,
+    csv_flag: r.csvFlag === "1",
+    xbrl_flag: r.xbrlFlag === "1",
+    pdf_flag: r.pdfFlag === "1",
   };
 }
 
