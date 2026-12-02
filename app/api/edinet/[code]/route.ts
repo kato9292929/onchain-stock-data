@@ -94,7 +94,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       processed_by: PROCESSED_BY,
       pipeline: "edinet-large-holdings-v2",
       fetched_via: "EDINET API v2 (documents.json type=2, and type=1 XBRL for the newest reports)",
-      cache: "weekly",
+      cache: "daily lists of the last 3 days refetched every 10 minutes; older lists and each report weekly",
       code,
       sec_code: lh.sec_code,
       issuer_edinet_code: lh.issuer_edinet_code,

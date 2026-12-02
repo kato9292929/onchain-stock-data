@@ -70,3 +70,13 @@ test("large holdings: a report with one holder has no 総括表 — the ratio is
   const two = drop(SAMPLE, /<jplvh_cor:HoldingRatioOfShareCertificatesEtc [^>]*contextRef="FilingDateInstant"[^>]*?(?:\/>|>[\s\S]*?<\/jplvh_cor:HoldingRatioOfShareCertificatesEtc>)/g);
   assert.equal(parseLargeHoldingXbrl(two).ratio_pct, null);
 });
+
+test("large holdings: a list still being filed into is refetched every 10 minutes, an older one weekly", async () => {
+  const { listRevalidateSeconds } = await import("../../lib/edinet.ts");
+  const now = new Date("2026-12-02T06:00:00Z"); // 15:00 JST
+  assert.equal(listRevalidateSeconds("2026-12-02", now), 600, "today");
+  assert.equal(listRevalidateSeconds("2026-11-30", now), 600, "two days ago");
+  assert.equal(listRevalidateSeconds("2026-11-27", now), 7 * 24 * 3600);
+  // 23:30 UTC on 12/01 is already 12/02 in JST.
+  assert.equal(listRevalidateSeconds("2026-12-02", new Date("2026-12-01T23:30:00Z")), 600);
+});

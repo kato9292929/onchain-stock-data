@@ -7,7 +7,7 @@ import { classifyDay, latestBusinessDay, signalOut, type SignalDay } from "@/lib
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Cold cache: one day's list plus the XBRL of each of its reports (cached weekly). Warm requests are fast.
+// Cold cache: one day's list (the last 3 days refetched every 10 minutes) plus each report's XBRL (cached weekly).
 export const maxDuration = 60;
 
 /**
