@@ -1,3 +1,4 @@
+import { getCodeList, nameEn, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { PER_CALL_PRICE } from "@/lib/x402";
@@ -89,6 +90,12 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         { status: 404 },
       );
     }
+    const names = await getCodeList();
+    const filings = lh.filings.map((f) => ({
+      ...f,
+      holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
+      ...(f.holding ? { holding: { ...f.holding, holders: f.holding.holders.map((x) => ({ ...x, name_en: nameEn(names, x.name) })) } } : {}),
+    }));
     return NextResponse.json({
       source: SOURCE_LABEL,
       processed_by: PROCESSED_BY,
@@ -99,16 +106,19 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       sec_code: lh.sec_code,
       issuer_edinet_code: lh.issuer_edinet_code,
       issuer_name: lh.issuer_name,
+      issuer_name_en: nameEn(names, lh.issuer_name, lh.issuer_edinet_code),
+      names_en_source: NAMES_EN_SOURCE,
       window_days: days,
       count: lh.filings.length,
       // The newest report that could be read: who, what share, and how it moved.
       latest: (() => {
-        const f = lh.filings.find((x) => x.holding);
+        const f = filings.find((x) => x.holding);
         return f && f.holding
           ? {
               submit_datetime: f.submit_datetime,
               kind: f.kind,
               holder_name: f.holder_name,
+              holder_name_en: f.holder_name_en,
               ratio_pct: f.holding.ratio_pct,
               ratio_last_report_pct: f.holding.ratio_last_report_pct,
               change_pt: f.holding.change_pt,
@@ -117,7 +127,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
             }
           : null;
       })(),
-      filings: lh.filings,
+      filings,
       holding_read: lh.filings.filter((x) => x.holding).length,
       note: `The ${LARGE_HOLDING_DETAIL_LIMIT} newest reports carry \`holding\`, read from the report's XBRL (EDINET 大量保有 taxonomy): ratio and the previous report's ratio in %, change in points, shares held / outstanding, base date, reason, and each holder's ratio, shares, purpose and important proposals. A value not in the filing is null; nothing is inferred.`,
     });
