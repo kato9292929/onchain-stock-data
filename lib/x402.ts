@@ -287,6 +287,19 @@ export const THEME_CALL_PRICE = {
 } as const;
 
 /**
+ * EDINET per-call prices (docs/work-orders/edinet-percall.md), atomic USDC on Solana (6 decimals):
+ * filings 0.005, financials 0.002, tender-offers 0.01, buybacks 0.005, extraordinary 0.005, text 0.002.
+ */
+export const EDINET_PRICE_UNITS = {
+  filings: "5000",
+  financials: "2000",
+  tender_offers: "10000",
+  buybacks: "5000",
+  extraordinary: "5000",
+  text: "2000",
+} as const;
+
+/**
  * Safety valve for the micro-priced Solana endpoints: assert the built route
  * config charges EXACTLY one Solana USDC accept at `units` base units. Throws
  * at module load (route import) if the network, mint, or amount ever drift —

@@ -80,3 +80,14 @@ test("large holdings: a list still being filed into is refetched every 10 minute
   // 23:30 UTC on 12/01 is already 12/02 in JST.
   assert.equal(listRevalidateSeconds("2026-12-02", new Date("2026-12-01T23:30:00Z")), 600);
 });
+
+test("large holdings: 共同保有者 are read with the 提出者 (filer first), each with its role", () => {
+  // The FSA sample's holder 2 recast as a 共同保有者 context, as a report with a filer and a joint holder is filed.
+  const xml = SAMPLE.split("FilerLargeVolumeHolder2Member").join("JointHolder1Member");
+  const d = parseLargeHoldingXbrl(xml);
+  assert.deepEqual(d.holders.map((h) => [h.name, h.role, h.ratio_pct]), [
+    ["株式会社Ｊ産業", "filer", 4.26],
+    ["株式会社Ｋ製作所", "joint_holder", 0.87],
+  ]);
+  assert.equal(d.ratio_pct, 5.13, "the total stays the 総括表's");
+});

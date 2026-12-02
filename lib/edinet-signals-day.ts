@@ -128,6 +128,12 @@ export async function latestBusinessDay(from: Date = new Date(), list = getDocum
   return null;
 }
 
+/** The English name of 提出者 1 (the first filer in the report), or null. */
+export function firstFilerEn(names: CodeList | null, h: LargeHoldingDetail | null): string | null {
+  const f = h?.holders.find((x) => x.role === "filer") ?? h?.holders[0];
+  return f ? nameEn(names, f.name) : null;
+}
+
 /** A filing as sold: the fields a trader needs, with the original text in full. */
 export function signalOut(f: DayFiling, names: CodeList | null = null) {
   const h = f.holding!;
@@ -137,7 +143,8 @@ export function signalOut(f: DayFiling, names: CodeList | null = null) {
     company_name: h.issuer_name,
     company_name_en: nameEn(names, h.issuer_name, f.issuer_edinet_code),
     holder_name: f.holder_name,
-    holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code),
+    // The filer's own English name; else that of 提出者 1 as the report itself spells it (e.g. Dalton Investments).
+    holder_name_en: nameEn(names, f.holder_name, f.holder_edinet_code) ?? firstFilerEn(names, h),
     submit_datetime: f.submit_datetime,
     filing_requirement_date: h.filing_requirement_date,
     doc_id: f.doc_id,
@@ -149,7 +156,7 @@ export function signalOut(f: DayFiling, names: CodeList | null = null) {
     ratio_last_report_pct: h.ratio_last_report_pct,
     change_pt: h.change_pt,
     shares_held: h.shares_held,
-    holders: h.holders.map((x) => ({ name: x.name, name_en: nameEn(names, x.name), ratio_pct: x.ratio_pct, shares_held: x.shares_held, purpose: x.purpose, important_proposal: x.important_proposal })),
+    holders: h.holders.map((x) => ({ name: x.name, name_en: nameEn(names, x.name), role: x.role ?? null, ratio_pct: x.ratio_pct, shares_held: x.shares_held, purpose: x.purpose, important_proposal: x.important_proposal })),
     token_mint: null as string | null,
   };
 }

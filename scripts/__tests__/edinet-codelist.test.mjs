@@ -25,3 +25,13 @@ test("names: a name filed in Latin letters is normalized, never translated; othe
   assert.equal(nameEn(LIST, "吉川　元宏"), null);
   assert.equal(nameEn(null, "株式会社ＥＰＡＲＫ"), null);
 });
+
+test("names: holder_name_en falls back to 提出者 1 as the report spells it (ダルトン → Dalton Investments)", async () => {
+  const { firstFilerEn } = await import("../../lib/edinet-signals-day.ts");
+  const h = { holders: [
+    { name: "Ｄａｌｔｏｎ　Ｉｎｖｅｓｔｍｅｎｔｓ，　Ｉｎｃ．", role: "filer" },
+    { name: "伊藤忠商事株式会社", role: "joint_holder" },
+  ] };
+  assert.equal(firstFilerEn(LIST, h), "Dalton Investments, Inc.");
+  assert.equal(firstFilerEn(LIST, { holders: [] }), null);
+});
