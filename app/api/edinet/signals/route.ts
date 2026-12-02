@@ -4,6 +4,7 @@ import { THEME_CALL_PRICE } from "@/lib/x402";
 import { getDocumentsForDate, SOURCE_LABEL } from "@/lib/edinet";
 import { rulesOut } from "@/lib/edinet-signals";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
+import { EN_NOTE, withEnglish } from "@/lib/edinet-translate";
 import { classifyDay, latestBusinessDay, signalOut, type SignalDay } from "@/lib/edinet-signals-day";
 
 export const runtime = "nodejs";
@@ -53,6 +54,9 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
   // Never sell an empty list: a 4xx cancels settlement (@x402/next handleSettlement).
   if (!counts(day).hits) return NextResponse.json({ error: "no_signals", ...counts(day), source: SOURCE_LABEL }, { status: 404 });
   const names = await getCodeList();
+  const out = day.filings.filter((f) => f.reasons.length).map((f) => signalOut(f, names));
+  const holdersEn = await withEnglish(out.map((s) => s.holders));
+  const signals = out.map((s, i) => ({ ...s, holders: holdersEn[i] }));
   return NextResponse.json({
     source: SOURCE_LABEL,
     processed_by: PROCESSED_BY,
@@ -60,7 +64,8 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
     ...counts(day),
     rules: rulesOut(),
     names_en_source: NAMES_EN_SOURCE,
-    signals: day.filings.filter((f) => f.reasons.length).map((f) => signalOut(f, names)),
+    en_note: EN_NOTE,
+    signals,
     // What was left out or could not be read, so each can be checked against its PDF.
     left_out: day.filings
       .filter((f) => f.excluded || f.read_error)
