@@ -92,17 +92,24 @@ test("large holdings: 共同保有者 are read with the 提出者 (filer first),
   assert.equal(d.ratio_pct, 5.13, "the total stays the 総括表's");
 });
 
-test("lists: a list that cannot be fetched is an error after retries, never an empty day", async () => {
+test("lists: EDINET's error answers (HTTP 503, or HTTP 200 carrying metadata.status 429) are retried without the cache, then an error — never an empty day", async () => {
   const { getDocumentsForDate } = await import("../../lib/edinet.ts");
   const keep = { fetch: globalThis.fetch, key: process.env.EDINET_API_KEY };
-  let calls = 0;
   process.env.EDINET_API_KEY = "test-key";
-  globalThis.fetch = async () => { calls++; return new Response("busy", { status: 503 }); };
+  const seen = [];
   try {
+    globalThis.fetch = async (_u, init) => { seen.push(init?.cache ?? "cached"); return new Response("busy", { status: 503 }); };
     await assert.rejects(() => getDocumentsForDate("2026-06-20"), /unavailable/);
-    assert.equal(calls, 3, "tried three times");
-    globalThis.fetch = async () => Response.json({ results: [] });
-    assert.deepEqual(await getDocumentsForDate("2026-06-21"), [], "a holiday is a 200 with no results");
+    assert.deepEqual(seen, ["cached", "no-store", "no-store"], "the cached copy, then twice past the cache");
+    // EDINET's own rate limit: HTTP 200, metadata.status 429, no results (API spec v2, 3-3).
+    let n = 0;
+    globalThis.fetch = async () => (n++ === 0
+      ? Response.json({ metadata: { status: "429", message: "Too Many Requests" } })
+      : Response.json({ metadata: { status: "200" }, results: [{ docID: "S1", docTypeCode: "120", secCode: "72030", withdrawalStatus: "0" }] }));
+    const docs = await getDocumentsForDate("2026-06-21");
+    assert.equal(docs.length, 1, "the 429 is not taken for an empty day; the retry's list is used");
+    globalThis.fetch = async () => Response.json({ metadata: { status: "200" }, results: [] });
+    assert.deepEqual(await getDocumentsForDate("2026-06-22"), [], "a holiday is a 200 with status 200 and no results");
   } finally {
     globalThis.fetch = keep.fetch;
     if (keep.key === undefined) delete process.env.EDINET_API_KEY; else process.env.EDINET_API_KEY = keep.key;
