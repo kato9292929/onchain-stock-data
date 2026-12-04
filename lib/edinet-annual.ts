@@ -12,7 +12,8 @@
  */
 import {
   fetchReportZip,
-  fetchXbrlInstance,
+  fetchXbrlZip,
+  parseLabEn,
   getDocumentsForDate,
   parseCsv,
   pickReportCsvNames,
@@ -21,6 +22,7 @@ import {
   type EdinetDoc,
 } from "./edinet";
 import elements from "./edinet-summary-elements.json";
+import { parseIxbrl, type IxFact } from "./edinet-ixbrl";
 
 export const ANNUAL_WINDOW_DAYS = 400;
 
@@ -112,11 +114,12 @@ export interface FinancialItem {
   value: string;
 }
 
-function item(r: CsvRow, def: ElementDef | null, ctx: { scope: Scope }, ends: Map<string, string>): FinancialItem {
+function item(r: CsvRow, def: ElementDef | null, ctx: { scope: Scope }, ends: Map<string, string>, labEn: Map<string, string>): FinancialItem {
   return {
     element_id: r.elementId,
     label_ja: r.itemName || def?.label_ja || "",
-    label_en: def?.label_en ?? null,
+    // The EDINET taxonomy's English label; for a filer's own element, its own taxonomy's (_lab-en.xml), or null.
+    label_en: def?.label_en ?? labEn.get(r.elementId) ?? null,
     ...(def ? {} : { extension: true as const }),
     period: { relative: r.relYear, context_id: r.contextId, end: ends.get(r.contextId) ?? null },
     scope: ctx.scope,
@@ -169,7 +172,7 @@ const group = (g: { summary: FinancialItem[]; operating: FinancialItem[] }) => (
 });
 
 /** What the report says: DEI, 主要な経営指標等の推移, and 営業利益 (当期・前期). Pure. */
-export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
+export function readAnnual(rows: CsvRow[], ends: Map<string, string>, labEn: Map<string, string> = new Map()) {
   const dei = (name: string) => rows.find((r) => r.elementId === `jpdei_cor:${name}`)?.value || null;
   const summary: FinancialItem[] = [];
   const operating: FinancialItem[] = [];
@@ -192,8 +195,8 @@ export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
     }
     seen.add(key);
     if (op) {
-      if (ctx.base === "CurrentYear" || ctx.base === "Prior1Year") operating.push(item(r, op, ctx, ends));
-    } else summary.push(item(r, std, ctx, ends));
+      if (ctx.base === "CurrentYear" || ctx.base === "Prior1Year") operating.push(item(r, op, ctx, ends, labEn));
+    } else summary.push(item(r, std, ctx, ends, labEn));
   }
   return {
     ...group({ summary, operating }),
@@ -204,16 +207,32 @@ export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
   };
 }
 
-/** Fetch and read one report: its CSV (type=5) and, for the period dates, its XBRL contexts (type=1). */
-export async function readAnnualReport(docId: string) {
+/**
+ * Fetch and read one report: its CSV (type=5) for the values and, from its XBRL ZIP (type=1), the period ends
+ * (contexts), the filer's English labels (_lab-en.xml) and — with `ixbrl` — every number as placed on its pages.
+ */
+export async function readAnnualReport(docId: string, opts: { ixbrl?: boolean } = {}) {
   const files = await fetchReportZip(docId);
   const rows: CsvRow[] = [];
   for (const n of pickReportCsvNames(Object.keys(files))) rows.push(...parseCsv(files[n]));
   let ends = new Map<string, string>();
+  let labEn = new Map<string, string>();
+  let facts: IxFact[] | null = null;
+  let labEnFiles: string[] = [];
   try {
-    ends = contextEnds(await fetchXbrlInstance(docId));
+    const zip = await fetchXbrlZip(docId);
+    const { strFromU8 } = await import("fflate");
+    const pub = Object.keys(zip).filter((n) => /PublicDoc\//.test(n));
+    const inst = pub.find((n) => n.endsWith(".xbrl"));
+    if (inst) ends = contextEnds(strFromU8(zip[inst]));
+    labEnFiles = pub.filter((n) => n.endsWith("_lab-en.xml"));
+    for (const n of labEnFiles) for (const [k, v] of parseLabEn(strFromU8(zip[n]))) labEn.set(k, v);
+    if (opts.ixbrl) {
+      facts = [];
+      for (const n of pub.filter((x) => /_ixbrl\.htm$/.test(x))) facts.push(...parseIxbrl(strFromU8(zip[n]), n.split("/").pop()!));
+    }
   } catch {
-    // Without the XBRL the period ends stay null; the values are unaffected.
+    // Without the XBRL the period ends and the filer's English labels stay null; the values are unaffected.
   }
-  return readAnnual(rows, ends);
+  return { ...readAnnual(rows, ends, labEn), facts, lab_en_files: labEnFiles.map((n) => n.split("/").pop()!) };
 }

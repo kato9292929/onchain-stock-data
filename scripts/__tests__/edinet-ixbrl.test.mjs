@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const { parseIxbrl, ixValue } = await import("../../lib/edinet-ixbrl.ts");
+const { labelMatches, periodMatches, tableScope, verifySeries } = await import("../../lib/edinet-verify.ts");
+const { parseLabEn } = await import("../../lib/edinet.ts");
+
+// 主要な経営指標等の推移 of the FSA 2026 sample 有価証券報告書 (IFRS filer), as filed in inline XBRL.
+const HTML = readFileSync("scripts/__tests__/fixtures/fsa-asr-ifrs-2026-summary-ixbrl.htm", "utf8");
+const FACTS = parseIxbrl(HTML, "0101010_honbun");
+
+test("ixbrl: a tag's value is display × 10^scale with its sign", () => {
+  assert.equal(ixValue("231,282", 6, null), "231282000000");
+  assert.equal(ixValue("50.7", -2, null), "0.507");
+  assert.equal(ixValue("11,364", 6, "-"), "-11364000000");
+  assert.equal(ixValue("－", 0, null), null);
+});
+
+test("ixbrl: each number with the row and column headings of its cell and the section above its table", () => {
+  const f = FACTS.find((x) => x.name === "jpcrp_cor:NetSalesSummaryOfBusinessResults" && x.contextRef === "CurrentYearDuration_NonConsolidatedMember");
+  assert.equal(f.value, "210346000000");
+  assert.match(f.row_heading, /売上高/);
+  assert.match(f.column_heading, /令和8年3月/);
+  assert.equal(tableScope(f.preceding), "non_consolidated");
+  const c = FACTS.find((x) => x.name === "jpcrp_cor:RevenueIFRSSummaryOfBusinessResults" && x.contextRef === "CurrentYearDuration");
+  assert.match(c.row_heading, /売上収益/);
+  assert.equal(tableScope(c.preceding), "consolidated");
+});
+
+test("ixbrl: periods in 西暦 or 和暦, labels by their words", () => {
+  assert.ok(periodMatches("2026-03-31", "第108期 令和8年3月"));
+  assert.ok(periodMatches("2026-03-31", "2026年３月"));
+  assert.ok(periodMatches("2026-03-31", "2025年度 (自 2025年4月1日 至 2026年3月31日)"));
+  assert.ok(!periodMatches("2025-03-31", "第108期 令和8年3月"));
+  assert.ok(labelMatches("税引前利益又は税引前損失（△）", "税引前利益 (百万円)"));
+  assert.ok(labelMatches("１株当たり中間配当額", "(うち1株当たり中間配当額) (円)"));
+  assert.ok(!labelMatches("売上高", "総資産額 (百万円)"));
+});
+
+test("ixbrl: a value is ok only in its own row, period and scope", () => {
+  const series = [
+    { element_id: "jpcrp_cor:NetSalesSummaryOfBusinessResults", label_ja: "売上高", scope: "non_consolidated", unit: "円", unit_id: "JPY",
+      values: [{ period: "当期", context_id: "CurrentYearDuration_NonConsolidatedMember", period_end: "2026-03-31", value: "210346000000" }] },
+    // Labelled 連結 but the tag is the 提出会社 table's: caught.
+    { element_id: "jpcrp_cor:NetSalesSummaryOfBusinessResults", label_ja: "売上高", scope: "consolidated", unit: "円", unit_id: "JPY",
+      values: [{ period: "当期", context_id: "CurrentYearDuration_NonConsolidatedMember", period_end: "2026-03-31", value: "210346000000" }] },
+    // The wrong year for the context: caught.
+    { element_id: "jpcrp_cor:NetSalesSummaryOfBusinessResults", label_ja: "売上高", scope: "non_consolidated", unit: "円", unit_id: "JPY",
+      values: [{ period: "前期", context_id: "CurrentYearDuration_NonConsolidatedMember", period_end: "2025-03-31", value: "210346000000" }] },
+  ];
+  const r = verifySeries(series, FACTS);
+  assert.deepEqual(r.map((x) => [x.ok, x.scope_ok, x.period_ok]), [[true, true, true], [false, false, true], [false, true, false]]);
+});
+
+test("labels: a filer's own English labels from its _lab-en.xml", () => {
+  const m = parseLabEn(readFileSync("scripts/__tests__/fixtures/fsa-asr-ifrs-2026-lab-en.xml", "utf8"));
+  assert.equal(m.get("jpcrp030000-asr_X99002-000:ReserveForBMember"), "Reserve for B");
+  assert.equal(m.get("jpcrp030000-asr_X99002-000:ProvisionOfReserveForB"), "Provision of reserve for B");
+});
