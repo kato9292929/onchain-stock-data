@@ -4,7 +4,7 @@ import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { EDITED_LABEL, PDL_URL } from "@/lib/edinet";
 import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
-import { verifySeries } from "@/lib/edinet-verify";
+import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +24,9 @@ const PROCESSED_BY =
   "onchain-stock-data — EDINET API v2 の書類一覧から、その銘柄の最新の有価証券報告書（訂正があれば CSV のある訂正後）を特定し、" +
   "書類取得 API の type=5（CSV）から、EDINET タクソノミが「主要な経営指標等の推移」に置く要素と、損益計算書の営業利益を、" +
   "書類の値のまま並べたもの（換算・四捨五入・推計はしない）。英語は EDINET タクソノミの英語ラベルと EDINET コードリストの英字名だけ。" +
-  "期末日は書類の XBRL（type=1）のコンテキストから読む。";
+  "期末日は書類の XBRL（type=1）のコンテキストから読む。値は 1 つずつ、書類のインライン XBRL（閲覧画面の HTML）で、同じタグが同じ値で、" +
+  "その期の列・その範囲（連結／提出会社）の表にあることを確かめたものだけを返し、label_ja はそのタグが置かれた行の見出し、" +
+  "period_heading はその列の見出し（原本の言葉のまま）。確かめられなかった値は返さず not_verified に並べる。";
 
 const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
 
@@ -43,7 +45,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     if (!found) return NextResponse.json({ error: "no_annual_report", code, source: SOURCE }, { status: 404 });
     const { report, original } = found;
     const verify = new URL(req.url).searchParams.get("verify") === "ixbrl";
-    const [read, names] = await Promise.all([readAnnualReport(report.doc_id, { ixbrl: verify }), getCodeList()]);
+    // The report's own pages are always read: a value is returned only where they confirm it (lib/edinet-verify.ts).
+    const [read, names] = await Promise.all([readAnnualReport(report.doc_id, { ixbrl: true }), getCodeList()]);
     // ?verify=ixbrl: each returned value checked against the report's inline XBRL — the tag with the same element id
     // and context, its value, and the row / column headings and table it sits in (lib/edinet-verify.ts). Same price.
     if (verify) {
@@ -65,6 +68,12 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         ok_items: checks.filter((c) => c.ok).map((c) => ({ element_id: c.element_id, scope: c.scope, period_end: c.period_end, value: c.value, label_ja: c.label_ja, row: c.html?.row_heading, column: c.html?.column_heading })),
       });
     }
+    if (!read.facts?.length) {
+      // Nothing can be checked against the pages: nothing is sold (a 5xx cancels settlement).
+      return NextResponse.json({ error: "report_pages_unavailable", code, doc_id: report.doc_id, source: SOURCE }, { status: 502 });
+    }
+    const summary = placeOnPage(read.summary_of_business_results, read.facts);
+    const operating = placeOnPage(read.operating_income, read.facts);
     const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
     return NextResponse.json({
       source: SOURCE,
@@ -84,8 +93,10 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       fiscal_year_end: read.fiscal_year_end,
       accounting_standard: read.accounting_standard,
       consolidated_statements: read.whether_consolidated,
-      summary_of_business_results: read.summary_of_business_results,
-      operating_income: read.operating_income,
+      summary_of_business_results: summary.series,
+      operating_income: operating.series,
+      // Values in the CSV that the report's pages do not confirm (no tag, another value, period or table): not returned.
+      not_verified: [...summary.not_verified, ...operating.not_verified],
       not_numeric: read.not_numeric,
     });
   } catch (err) {
