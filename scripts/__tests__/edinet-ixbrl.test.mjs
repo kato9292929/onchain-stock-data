@@ -82,3 +82,11 @@ test("financials: only what the pages confirm is returned, worded as the report 
     ["DepositsSummaryOfBusinessResults", ["no tag on the report's pages"]],
   ]);
 });
+
+test("ixbrl: 円銭 amounts, IFRS 移行日 columns (seen in production on 4063, 4385, 8766)", () => {
+  assert.equal(ixValue("1,601円45銭", 0, null, "ixt-jpn:numunitdecimal"), "1601.45");
+  assert.equal(ixValue("240円76銭", 0, null, "ixt:numunitdecimal"), "240.76");
+  assert.ok(periodMatches("2024-03-31", "国際財務報告基準 移行日 2024年 4月1日"));
+  assert.ok(periodMatches("2022-06-30", "国際会計基準 移行日 2022年7月1日"));
+  assert.ok(!periodMatches("2024-03-31", "国際財務報告基準 第2期 2025年3月"));
+});

@@ -42,8 +42,13 @@ interface Cell {
 }
 
 /** display × 10^scale with the sign, as a decimal string; null when not a number. Pure. */
-export function ixValue(display: string, scale: number, sign: string | null): string | null {
-  const t = display.normalize("NFKC").replace(/[,\s]/g, "");
+export function ixValue(display: string, scale: number, sign: string | null, format: string | null = null): string | null {
+  let t = display.normalize("NFKC").replace(/[,\s]/g, "");
+  // ixt:numunitdecimal: the decimals after a unit, as in 「1,601円45銭」 (1601.45).
+  if (format && /numunitdecimal/i.test(format)) {
+    const parts = t.match(/\d+/g) ?? [];
+    t = parts.length >= 2 ? `${parts[0]}.${parts[1]}` : parts[0] ?? "";
+  }
   if (!/^\d+(\.\d+)?$/.test(t)) return null;
   const [int, frac = ""] = t.split(".");
   let digits = int + frac;
@@ -87,8 +92,10 @@ export function parseIxbrl(html: string, file = ""): IxFact[] {
     const n = tableNo++;
     for (const [x, { r, c }] of pos) {
       if (!x.facts.length) continue;
+      // The row heading: cells left of the row's first number (not the brackets and dashes between numbers).
+      const firstNumber = grid[r].findIndex((y) => y && y.facts.length);
       const left = new Set<Cell>();
-      for (let k = 0; k < c; k++) {
+      for (let k = 0; k < (firstNumber < 0 ? c : Math.min(c, firstNumber)); k++) {
         const y = grid[r][k];
         if (y && !y.facts.length) left.add(y);
       }
@@ -173,7 +180,7 @@ export function parseIxbrl(html: string, file = ""): IxFact[] {
           decimals: attr(a, "decimals"),
           sign: sign as "-" | null,
           display: clean(fact.text),
-          value: nil ? null : ixValue(fact.text, scale, sign),
+          value: nil ? null : ixValue(fact.text, scale, sign, attr(a, "format")),
         };
         if (cell) cell.facts.push(f);
         fact = null;

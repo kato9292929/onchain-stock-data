@@ -45,7 +45,15 @@ export function periodMatches(end: string | null, column: string): boolean {
   const c = column.normalize("NFKC").replace(/\s+/g, "");
   const eras: [string, number][] = [["令和", 2018], ["平成", 1988]];
   const years = [String(y), ...eras.map(([e, base]) => (y - base === 1 ? `${e}元` : `${e}${y - base}`))];
-  return years.some((yy) => new RegExp(`${yy}年0?${m}月`).test(c)) || new RegExp(`${y}/0?${m}(/|$)`).test(c);
+  if (years.some((yy) => new RegExp(`${yy}年0?${m}月`).test(c)) || new RegExp(`${y}/0?${m}(/|$)`).test(c)) return true;
+  // An IFRS 移行日 (transition date) column: the opening balance on the day after the previous year end.
+  if (/移行日/.test(c)) {
+    const next = new Date(Date.UTC(y, m - 1, Number(end.split("-")[2]) + 1));
+    const [ny, nm, nd] = [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
+    const nyears = [String(ny), ...eras.map(([e, base]) => (ny - base === 1 ? `${e}元` : `${e}${ny - base}`))];
+    return nyears.some((yy) => new RegExp(`${yy}年0?${nm}月(0?${nd}日)?`).test(c));
+  }
+  return false;
 }
 
 /** The scope of the table a fact is in, from the text before it. */
