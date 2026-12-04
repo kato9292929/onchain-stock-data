@@ -4,6 +4,7 @@ import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { EDITED_LABEL, PDL_URL } from "@/lib/edinet";
 import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
+import { verifySeries } from "@/lib/edinet-verify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +42,29 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     // Checked before the 402 too; a 4xx here cancels settlement (@x402/next handleSettlement).
     if (!found) return NextResponse.json({ error: "no_annual_report", code, source: SOURCE }, { status: 404 });
     const { report, original } = found;
-    const [read, names] = await Promise.all([readAnnualReport(report.doc_id), getCodeList()]);
+    const verify = new URL(req.url).searchParams.get("verify") === "ixbrl";
+    const [read, names] = await Promise.all([readAnnualReport(report.doc_id, { ixbrl: verify }), getCodeList()]);
+    // ?verify=ixbrl: each returned value checked against the report's inline XBRL — the tag with the same element id
+    // and context, its value, and the row / column headings and table it sits in (lib/edinet-verify.ts). Same price.
+    if (verify) {
+      const checks = read.facts ? verifySeries([...read.summary_of_business_results, ...read.operating_income], read.facts) : [];
+      return NextResponse.json({
+        source: SOURCE,
+        pipeline: "edinet-financials-verify-v1",
+        code,
+        doc_id: report.doc_id,
+        accounting_standard: read.accounting_standard,
+        ixbrl_facts: read.facts?.length ?? null,
+        lab_en_files: read.lab_en_files,
+        extension_labels_en: [...read.summary_of_business_results, ...read.operating_income]
+          .filter((x) => x.extension)
+          .map((x) => ({ element_id: x.element_id, label_ja: x.label_ja, label_en: x.label_en })),
+        total: checks.length,
+        ok: checks.filter((c) => c.ok).length,
+        not_ok: checks.filter((c) => !c.ok),
+        ok_items: checks.filter((c) => c.ok).map((c) => ({ element_id: c.element_id, scope: c.scope, period_end: c.period_end, value: c.value, label_ja: c.label_ja, row: c.html?.row_heading, column: c.html?.column_heading })),
+      });
+    }
     const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
     return NextResponse.json({
       source: SOURCE,

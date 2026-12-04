@@ -983,15 +983,51 @@ export function parseLargeHoldingCover(xml: string): { clause: string | null; ti
 }
 
 /** The XBRL instance of one EDINET document (type=1 ZIP → XBRL/PublicDoc/*.xbrl), cached weekly. */
-export async function fetchXbrlInstance(docId: string): Promise<string> {
+/** Every file of a document's type=1 ZIP (XBRL instance, inline XBRL pages, the filer's taxonomy), cached weekly. */
+export async function fetchXbrlZip(docId: string): Promise<Record<string, Uint8Array>> {
   const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=1&Subscription-Key=${encodeURIComponent(apiKey())}`;
   const body = await edinetFetch(url, { revalidate: WEEK_SECONDS, tag: `edinet-doc1-${docId}`, want: "zip" });
   if (!body || body.kind !== "zip") throw new Error(`EDINET type=1: no XBRL for ${docId}`);
-  const { unzipSync, strFromU8 } = await import("fflate");
-  const files = unzipSync(body.bytes);
+  const { unzipSync } = await import("fflate");
+  return unzipSync(body.bytes);
+}
+
+export async function fetchXbrlInstance(docId: string): Promise<string> {
+  const files = await fetchXbrlZip(docId);
+  const { strFromU8 } = await import("fflate");
   const name = Object.keys(files).find((n) => /PublicDoc\/[^/]+\.xbrl$/.test(n));
   if (!name) throw new Error(`no XBRL instance in ${docId}`);
   return strFromU8(files[name]);
+}
+
+/**
+ * English standard labels of a filer's own elements, from its taxonomy's _lab-en.xml (element id prefix:local →
+ * label). Empty when the filer gave none. Pure.
+ */
+export function parseLabEn(xml: string): Map<string, string> {
+  const locs = new Map<string, string>(); // xlink:label → element id
+  for (const m of xml.matchAll(/<link:loc\b[^>]*>/g)) {
+    const href = /xlink:href="[^"#]*#([^"]+)"/.exec(m[0])?.[1];
+    const label = /xlink:label="([^"]+)"/.exec(m[0])?.[1];
+    if (!href || !label) continue;
+    const local = href.endsWith(`_${label}`) ? label : href.split("_").pop()!;
+    locs.set(label, `${href.slice(0, href.length - local.length - 1)}:${local}`);
+  }
+  const texts = new Map<string, string>(); // resource label → text (standard role only)
+  for (const m of xml.matchAll(/<link:label\b([^>]*)>([\s\S]*?)<\/link:label>/g)) {
+    if (!/xlink:role="http:\/\/www\.xbrl\.org\/2003\/role\/label"/.test(m[1])) continue;
+    const id = /xlink:label="([^"]+)"/.exec(m[1])?.[1];
+    if (id) texts.set(id, m[2].replace(/\s+/g, " ").trim());
+  }
+  const out = new Map<string, string>();
+  for (const m of xml.matchAll(/<link:labelArc\b[^>]*>/g)) {
+    const from = /xlink:from="([^"]+)"/.exec(m[0])?.[1];
+    const to = /xlink:to="([^"]+)"/.exec(m[0])?.[1];
+    const el = from ? locs.get(from) : undefined;
+    const text = to ? texts.get(to) : undefined;
+    if (el && text && !out.has(el)) out.set(el, text);
+  }
+  return out;
 }
 
 /** How many of the newest reports get their XBRL read per call (each is one EDINET request, cached weekly). */
