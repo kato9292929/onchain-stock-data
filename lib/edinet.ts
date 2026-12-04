@@ -320,6 +320,7 @@ export interface CsvRow {
   consolidated: string; // 連結・個別
   periodType: string; // 期間・時点
   unit: string; // 単位
+  unitId?: string; // ユニットID
   value: string; // 値
 }
 
@@ -396,6 +397,7 @@ export function parseCsv(bytes: Uint8Array): CsvRow[] {
   const iCon = idx("連結・個別");
   const iPer = idx("期間・時点");
   const iUnit = idx("単位");
+  const iUnitId = idx("ユニットID");
   const iVal = idx("値");
   if (iEl < 0 || iVal < 0) {
     throw new Error(
@@ -418,6 +420,7 @@ export function parseCsv(bytes: Uint8Array): CsvRow[] {
       consolidated: iCon >= 0 ? (c[iCon] ?? "").trim() : "",
       periodType: iPer >= 0 ? (c[iPer] ?? "").trim() : "",
       unit: iUnit >= 0 ? (c[iUnit] ?? "").trim() : "",
+      unitId: iUnitId >= 0 ? (c[iUnitId] ?? "").trim() : "",
       value: (c[iVal] ?? "").trim(),
     });
   }
@@ -488,7 +491,7 @@ export function extractFromRows(rows: CsvRow[]): {
 
 /** Choose the report-body CSV(s) from a type=5 bundle: the 有報 body is the
  * `jpcrp…` file; audit reports (`jpaud…`) and manifests are excluded. */
-function pickReportCsvNames(names: string[]): string[] {
+export function pickReportCsvNames(names: string[]): string[] {
   const base = (n: string) => (n.split("/").pop() ?? n).toLowerCase();
   const csvs = names.filter((n) => base(n).endsWith(".csv"));
   const jpcrp = csvs.filter((n) => base(n).startsWith("jpcrp"));
@@ -497,7 +500,7 @@ function pickReportCsvNames(names: string[]): string[] {
 }
 
 /** Fetch + unzip a doc's type=5 bundle. Throws on fetch error / non-ZIP. */
-async function fetchReportZip(docId: string): Promise<Record<string, Uint8Array>> {
+export async function fetchReportZip(docId: string): Promise<Record<string, Uint8Array>> {
   const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=5&Subscription-Key=${encodeURIComponent(apiKey())}`;
   const res = await fetch(url, { next: { revalidate: WEEK_SECONDS } });
   if (!res.ok) throw new Error(`EDINET type=5 fetch failed (${res.status}) for ${docId}`);
