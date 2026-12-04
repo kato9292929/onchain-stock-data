@@ -125,6 +125,48 @@ function item(r: CsvRow, def: ElementDef | null, ctx: { scope: Scope }, ends: Ma
   };
 }
 
+/**
+ * One entry per element and scope, its periods under `values`: the element id, labels and unit are not repeated
+ * for every period (a report's table is ~200 values; flat it ran to 62,000 characters). Order as in the report.
+ */
+export interface FinancialSeries {
+  element_id: string;
+  label_ja: string;
+  label_en: string | null;
+  extension?: true;
+  scope: Scope;
+  unit: string;
+  unit_id: string | null;
+  values: { period: string; context_id: string; period_end: string | null; value: string }[];
+}
+
+function toSeries(items: FinancialItem[]): FinancialSeries[] {
+  const out = new Map<string, FinancialSeries>();
+  for (const x of items) {
+    const k = `${x.element_id}|${x.scope}|${x.unit_id ?? ""}`;
+    if (!out.has(k)) {
+      out.set(k, {
+        element_id: x.element_id,
+        label_ja: x.label_ja,
+        label_en: x.label_en,
+        ...(x.extension ? { extension: true as const } : {}),
+        scope: x.scope,
+        unit: x.unit,
+        unit_id: x.unit_id,
+        values: [],
+      });
+    }
+    out.get(k)!.values.push({ period: x.period.relative, context_id: x.period.context_id, period_end: x.period.end, value: x.value });
+  }
+  for (const s of out.values()) s.values.sort((a, b) => (a.period_end ?? "").localeCompare(b.period_end ?? ""));
+  return [...out.values()];
+}
+
+const group = (g: { summary: FinancialItem[]; operating: FinancialItem[] }) => ({
+  summary_of_business_results: toSeries(g.summary),
+  operating_income: toSeries(g.operating),
+});
+
 /** What the report says: DEI, 主要な経営指標等の推移, and 営業利益 (当期・前期). Pure. */
 export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
   const dei = (name: string) => rows.find((r) => r.elementId === `jpdei_cor:${name}`)?.value || null;
@@ -153,11 +195,10 @@ export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
     } else summary.push(item(r, std, ctx, ends));
   }
   return {
+    ...group({ summary, operating }),
     accounting_standard: dei("AccountingStandardsDEI"),
     fiscal_year_end: dei("CurrentFiscalYearEndDateDEI"),
     whether_consolidated: dei("WhetherConsolidatedFinancialStatementsArePreparedDEI"),
-    summary_of_business_results: summary,
-    operating_income: operating,
     not_numeric: [...nonNumeric].sort(),
   };
 }

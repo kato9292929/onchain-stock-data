@@ -30,7 +30,12 @@ async function dayFor(req: NextRequest): Promise<{ date: string } | { error: Nex
   if (q && !DATE.test(q)) {
     return { error: NextResponse.json({ error: "bad_date", message: "date must be YYYY-MM-DD", date: q }, { status: 400 }) };
   }
-  const date = q ?? (await latestBusinessDay());
+  let date: string | null;
+  try {
+    date = q ?? (await latestBusinessDay());
+  } catch (err) {
+    return { error: NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE_LABEL }, { status: 502 }) };
+  }
   if (!date) return { error: NextResponse.json({ error: "no_business_day", message: "No EDINET documents in the last 10 days.", source: SOURCE_LABEL }, { status: 404 }) };
   return { date };
 }
