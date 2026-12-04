@@ -56,21 +56,21 @@ test("financials: values as filed, consolidated and parent-only kept apart, text
   assert.equal(r.accounting_standard, "Japan GAAP");
   assert.equal(r.fiscal_year_end, "2026-03-31");
   const sales = r.summary_of_business_results.filter((x) => x.element_id === "jpcrp_cor:NetSalesSummaryOfBusinessResults");
-  assert.deepEqual(sales.map((x) => [x.scope, x.period.relative, x.period.end, x.value]), [
-    ["consolidated", "当期", "2026-03-31", "323609000000"],
-    ["consolidated", "四期前", "2022-03-31", "231282000000"],
-    ["non_consolidated", "当期", "2026-03-31", "210346000000"],
+  // One series per element and scope, oldest period first.
+  assert.deepEqual(sales.map((x) => [x.scope, x.values.map((v) => [v.period, v.period_end, v.value])]), [
+    ["consolidated", [["四期前", "2022-03-31", "231282000000"], ["当期", "2026-03-31", "323609000000"]]],
+    ["non_consolidated", [["当期", "2026-03-31", "210346000000"]]],
   ]);
   assert.equal(sales[0].label_en, "Net sales");
+  assert.equal(sales[0].unit_id, "JPY");
   const ratio = r.summary_of_business_results.find((x) => x.element_id.endsWith("EquityToAssetRatioSummaryOfBusinessResults"));
-  assert.equal(ratio.value, "0.444", "not converted to %");
+  assert.equal(ratio.values[0].value, "0.444", "not converted to %");
   assert.ok(r.not_numeric.includes("jpcrp_cor:PriceEarningsRatioSummaryOfBusinessResults"), "a dash is not a value");
   const ext = r.summary_of_business_results.find((x) => x.extension);
   assert.equal(ext.element_id, "jpcrp030000-asr_X99001-000:OperatingRevenuesIFRSKeyFinancialData");
   assert.equal(ext.label_en, null, "no English for a company's own element");
-  assert.deepEqual(r.operating_income.map((x) => [x.period.relative, x.value, x.label_en]), [
-    ["当期", "12000000000", "Operating profit (loss)"],
-    ["前期", "11000000000", "Operating profit (loss)"],
+  assert.deepEqual(r.operating_income.map((x) => [x.label_en, x.values.map((v) => [v.period, v.value])]), [
+    ["Operating profit (loss)", [["前期", "11000000000"], ["当期", "12000000000"]]],
   ]);
 });
 

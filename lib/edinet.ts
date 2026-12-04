@@ -166,16 +166,30 @@ export function listRevalidateSeconds(date: string, now: Date = new Date()): num
 
 /** Fetch one date's document list (type=2 metadata) via the v2 API. Cached for
  * a week so a weekly sweep never re-hits EDINET for the same date. Returns []
- * for holidays / empty days / any non-200. */
+ * for holidays / empty days; throws when the list cannot be fetched (after retries). */
 export async function getDocumentsForDate(date: string, now: Date = new Date()): Promise<EdinetDoc[]> {
   const url = `${BASE}/documents.json?date=${encodeURIComponent(date)}&type=2&Subscription-Key=${encodeURIComponent(apiKey())}`;
-  const res = await fetch(url, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: listRevalidateSeconds(date, now) },
-  });
-  if (!res.ok) return [];
-  const json = (await res.json()) as { results?: RawResult[] };
-  return (json.results ?? []).map(reshape);
+  // A failed fetch is not an empty day: retried, then thrown, so a missing list can never pass for "no documents"
+  // (it once made a company's 有価証券報告書 look absent). A holiday is a 200 with no results.
+  let lastError = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 400 * attempt));
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        next: { revalidate: listRevalidateSeconds(date, now) },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { results?: RawResult[] };
+        return (json.results ?? []).map(reshape);
+      }
+      lastError = `HTTP ${res.status}`;
+      if (res.status === 400 || res.status === 404) return []; // a date EDINET has no list for
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  throw new Error(`EDINET document list for ${date} unavailable (${lastError})`);
 }
 
 function ymd(d: Date): string {
