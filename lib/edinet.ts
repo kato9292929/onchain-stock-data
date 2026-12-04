@@ -155,6 +155,50 @@ export function reshape(r: RawResult): EdinetDoc {
   };
 }
 
+/**
+ * EDINET answers an error (429 Too Many Requests, 500 …) with HTTP 200 and a JSON body whose metadata.status says so
+ * (API spec v2, 3-3), and the document API with a JSON body instead of the ZIP. Such a 200 must never be read as data
+ * or kept in the fetch cache: it once made whole days look empty for a week. edinetFetch reads the cached copy first;
+ * if it is an error, it expires that copy (by tag) and asks EDINET again without the cache, waiting longer each time.
+ */
+export type EdinetBody = { kind: "json"; json: { metadata?: { status?: string; message?: string }; results?: RawResult[] } } | { kind: "zip"; bytes: Uint8Array };
+
+async function expireTag(tag: string) {
+  try {
+    const { revalidateTag } = await import("next/cache");
+    revalidateTag(tag, { expire: 0 });
+  } catch {
+    // Outside a request (tests, scripts) there is no cache to expire.
+  }
+}
+
+export async function edinetFetch(url: string, opts: { revalidate: number; tag: string; want: "json" | "zip"; attempts?: number }): Promise<EdinetBody | null> {
+  const attempts = opts.attempts ?? 3;
+  let last = "";
+  for (let i = 0; i < attempts; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 1500 * i));
+    try {
+      const res = await fetch(url, i === 0 ? { next: { revalidate: opts.revalidate, tags: [opts.tag] } } : { cache: "no-store" });
+      if (res.status === 400 || res.status === 404) return null; // nothing EDINET keeps under this date / id
+      if (!res.ok) {
+        last = `HTTP ${res.status}`;
+        continue;
+      }
+      const type = res.headers.get("content-type") ?? "";
+      if (opts.want === "zip" && !/json/i.test(type)) return { kind: "zip", bytes: new Uint8Array(await res.arrayBuffer()) };
+      const json = (await res.json()) as { metadata?: { status?: string; message?: string }; results?: RawResult[]; StatusCode?: number };
+      const status = json.metadata?.status ?? (json.StatusCode != null ? String(json.StatusCode) : "200");
+      if (opts.want === "json" && status === "200") return { kind: "json", json };
+      if (status === "404" || status === "400") return null;
+      last = `EDINET ${status} ${json.metadata?.message ?? ""}`.trim();
+      if (i === 0) await expireTag(opts.tag);
+    } catch (e) {
+      last = e instanceof Error ? e.message : String(e);
+    }
+  }
+  throw new Error(`EDINET unavailable for ${url.replace(/Subscription-Key=[^&]+/, "Subscription-Key=***")} (${last})`);
+}
+
 /** A list still being filed into (the last RECENT_LIST_DAYS JST days) is refetched every 10 minutes; older ones weekly. */
 const RECENT_LIST_DAYS = 3;
 export const RECENT_LIST_SECONDS = 600;
@@ -169,27 +213,10 @@ export function listRevalidateSeconds(date: string, now: Date = new Date()): num
  * for holidays / empty days; throws when the list cannot be fetched (after retries). */
 export async function getDocumentsForDate(date: string, now: Date = new Date()): Promise<EdinetDoc[]> {
   const url = `${BASE}/documents.json?date=${encodeURIComponent(date)}&type=2&Subscription-Key=${encodeURIComponent(apiKey())}`;
-  // A failed fetch is not an empty day: retried, then thrown, so a missing list can never pass for "no documents"
-  // (it once made a company's 有価証券報告書 look absent). A holiday is a 200 with no results.
-  let lastError = "";
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, 400 * attempt));
-    try {
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: listRevalidateSeconds(date, now) },
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { results?: RawResult[] };
-        return (json.results ?? []).map(reshape);
-      }
-      lastError = `HTTP ${res.status}`;
-      if (res.status === 400 || res.status === 404) return []; // a date EDINET has no list for
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : String(e);
-    }
-  }
-  throw new Error(`EDINET document list for ${date} unavailable (${lastError})`);
+  // A failed fetch (or EDINET's 200 with an error status) is never an empty day: see edinetFetch.
+  const body = await edinetFetch(url, { revalidate: listRevalidateSeconds(date, now), tag: `edinet-list-${date}`, want: "json" });
+  if (!body || body.kind !== "json") return [];
+  return (body.json.results ?? []).map(reshape);
 }
 
 function ymd(d: Date): string {
@@ -516,9 +543,9 @@ export function pickReportCsvNames(names: string[]): string[] {
 /** Fetch + unzip a doc's type=5 bundle. Throws on fetch error / non-ZIP. */
 export async function fetchReportZip(docId: string): Promise<Record<string, Uint8Array>> {
   const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=5&Subscription-Key=${encodeURIComponent(apiKey())}`;
-  const res = await fetch(url, { next: { revalidate: WEEK_SECONDS } });
-  if (!res.ok) throw new Error(`EDINET type=5 fetch failed (${res.status}) for ${docId}`);
-  const buf = new Uint8Array(await res.arrayBuffer());
+  const body = await edinetFetch(url, { revalidate: WEEK_SECONDS, tag: `edinet-doc5-${docId}`, want: "zip" });
+  if (!body || body.kind !== "zip") throw new Error(`EDINET type=5: no CSV for ${docId}`);
+  const buf = body.bytes;
   const { unzipSync } = await import("fflate");
   return unzipSync(buf); // throws if not a valid ZIP
 }
@@ -958,10 +985,10 @@ export function parseLargeHoldingCover(xml: string): { clause: string | null; ti
 /** The XBRL instance of one EDINET document (type=1 ZIP → XBRL/PublicDoc/*.xbrl), cached weekly. */
 export async function fetchXbrlInstance(docId: string): Promise<string> {
   const url = `${BASE}/documents/${encodeURIComponent(docId)}?type=1&Subscription-Key=${encodeURIComponent(apiKey())}`;
-  const res = await fetch(url, { next: { revalidate: WEEK_SECONDS } });
-  if (!res.ok) throw new Error(`EDINET type=1 fetch failed (${res.status}) for ${docId}`);
+  const body = await edinetFetch(url, { revalidate: WEEK_SECONDS, tag: `edinet-doc1-${docId}`, want: "zip" });
+  if (!body || body.kind !== "zip") throw new Error(`EDINET type=1: no XBRL for ${docId}`);
   const { unzipSync, strFromU8 } = await import("fflate");
-  const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+  const files = unzipSync(body.bytes);
   const name = Object.keys(files).find((n) => /PublicDoc\/[^/]+\.xbrl$/.test(n));
   if (!name) throw new Error(`no XBRL instance in ${docId}`);
   return strFromU8(files[name]);

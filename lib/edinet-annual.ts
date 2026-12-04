@@ -50,7 +50,8 @@ export async function findLatestAnnualReport(
   const now = opts.now ?? new Date();
   const windowDays = opts.windowDays ?? ANNUAL_WINDOW_DAYS;
   const corrections: EdinetDoc[] = [];
-  const BATCH = 15;
+  // EDINET answers bursts with 429: a few lists at a time (each one cached for every later call).
+  const BATCH = 5;
   for (let start = 0; start < windowDays; start += BATCH) {
     const dates: string[] = [];
     for (let i = start; i < Math.min(start + BATCH, windowDays); i++) {
