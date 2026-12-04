@@ -1,0 +1,735 @@
+{
+ "source": "EDINET taxonomy 2026 (FSA, 2025-11-11): 1e_ElementList.xlsx sheet 9, 1f_AccountList.xlsx, 1g_IFRS_ElementList.xlsx",
+ "summary_of_business_results": [
+  {
+   "element_id": "jpcrp_cor:NetSalesSummaryOfBusinessResults",
+   "label_ja": "売上高",
+   "label_en": "Net sales",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:RevenueKeyFinancialData",
+   "label_ja": "売上収益",
+   "label_en": "Revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:OperatingRevenue1SummaryOfBusinessResults",
+   "label_ja": "営業収益",
+   "label_en": "Operating revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:OperatingRevenue2SummaryOfBusinessResults",
+   "label_ja": "営業収入",
+   "label_en": "Operating revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:GrossOperatingRevenueSummaryOfBusinessResults",
+   "label_ja": "営業総収入",
+   "label_en": "Gross operating revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:OrdinaryIncomeSummaryOfBusinessResults",
+   "label_ja": "経常収益",
+   "label_en": "Ordinary income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetPremiumsWrittenSummaryOfBusinessResultsINS",
+   "label_ja": "正味収入保険料",
+   "label_en": "Net premiums written",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:OrdinaryIncomeLossSummaryOfBusinessResults",
+   "label_ja": "経常利益又は経常損失（△）",
+   "label_en": "Ordinary profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossAttributableToOwnersOfParentSummaryOfBusinessResults",
+   "label_ja": "親会社株主に帰属する当期純利益又は親会社株主に帰属する当期純損失（△）",
+   "label_en": "Profit (loss) attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeSummaryOfBusinessResults",
+   "label_ja": "包括利益",
+   "label_en": "Comprehensive income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetAssetsSummaryOfBusinessResults",
+   "label_ja": "純資産額",
+   "label_en": "Net assets",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalAssetsSummaryOfBusinessResults",
+   "label_ja": "総資産額",
+   "label_en": "Total assets",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:NetAssetsPerShareSummaryOfBusinessResults",
+   "label_ja": "１株当たり純資産額",
+   "label_en": "Net assets per share",
+   "item_type": "perShareItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:BasicEarningsLossPerShareSummaryOfBusinessResults",
+   "label_ja": "１株当たり当期純利益又は当期純損失（△）",
+   "label_en": "Basic earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:DilutedEarningsPerShareSummaryOfBusinessResults",
+   "label_ja": "潜在株式調整後１株当たり当期純利益",
+   "label_en": "Diluted earnings per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults",
+   "label_ja": "自己資本比率",
+   "label_en": "Equity-to-asset ratio",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:CapitalAdequacyRatioInternationalStandardSummaryOfBusinessResults",
+   "label_ja": "自己資本比率（国際統一基準）",
+   "label_en": "Capital adequacy ratio (international standard)",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:CapitalAdequacyRatioDomesticStandardSummaryOfBusinessResults",
+   "label_ja": "自己資本比率（国内基準）",
+   "label_en": "Capital adequacy ratio (domestic standard)",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:CapitalAdequacyRatioBISStandardSummaryOfBusinessResults",
+   "label_ja": "自己資本比率（第一基準）",
+   "label_en": "Capital adequacy ratio (BIS standard)",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:CapitalAdequacyRatioDomesticStandard2SummaryOfBusinessResults",
+   "label_ja": "自己資本比率（第二基準）",
+   "label_en": "Capital adequacy ratio (domestic standard)",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RateOfReturnOnEquitySummaryOfBusinessResults",
+   "label_ja": "自己資本利益率",
+   "label_en": "Rate of return on equity",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:PriceEarningsRatioSummaryOfBusinessResults",
+   "label_ja": "株価収益率",
+   "label_en": "Price-earnings ratio",
+   "item_type": "decimalItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetCashProvidedByUsedInOperatingActivitiesSummaryOfBusinessResults",
+   "label_ja": "営業活動によるキャッシュ・フロー",
+   "label_en": "Net cash provided by (used in) operating activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetCashProvidedByUsedInInvestingActivitiesSummaryOfBusinessResults",
+   "label_ja": "投資活動によるキャッシュ・フロー",
+   "label_en": "Net cash provided by (used in) investing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetCashProvidedByUsedInFinancingActivitiesSummaryOfBusinessResults",
+   "label_ja": "財務活動によるキャッシュ・フロー",
+   "label_en": "Net cash provided by (used in) financing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashAndCashEquivalentsSummaryOfBusinessResults",
+   "label_ja": "現金及び現金同等物の残高",
+   "label_en": "Cash and cash equivalents",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:NumberOfEmployees",
+   "label_ja": "従業員数",
+   "label_en": "Number of employees",
+   "item_type": "nonNegativeIntegerItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:AverageNumberOfTemporaryWorkers",
+   "label_ja": "平均臨時雇用人員",
+   "label_en": "Average number of temporary employees",
+   "item_type": "decimalItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RevenueIFRSSummaryOfBusinessResults",
+   "label_ja": "売上収益",
+   "label_en": "Revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossBeforeTaxIFRSSummaryOfBusinessResults",
+   "label_ja": "税引前利益又は税引前損失（△）",
+   "label_en": "Profit (loss) before tax",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossFromContinuingOperationsIFRSSummaryOfBusinessResults",
+   "label_ja": "継続事業からの当期利益又は当期損失（△）",
+   "label_en": "Profit (loss) from continuing operations",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossIFRSSummaryOfBusinessResults",
+   "label_ja": "当期利益又は当期損失（△）",
+   "label_en": "Profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossAttributableToOwnersOfParentIFRSSummaryOfBusinessResults",
+   "label_ja": "当期利益又は当期損失（△）：親会社の所有者に帰属",
+   "label_en": "Profit (loss), attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeIFRSSummaryOfBusinessResults",
+   "label_ja": "当期包括利益",
+   "label_en": "Comprehensive income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeAttributableToOwnersOfParentIFRSSummaryOfBusinessResults",
+   "label_ja": "当期包括利益：親会社の所有者に帰属",
+   "label_en": "Comprehensive income, attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityAttributableToOwnersOfParentIFRSSummaryOfBusinessResults",
+   "label_ja": "親会社の所有者に帰属する持分",
+   "label_en": "Equity attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalAssetsIFRSSummaryOfBusinessResults",
+   "label_ja": "総資産額",
+   "label_en": "Total assets",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityToAssetRatioIFRSSummaryOfBusinessResults",
+   "label_ja": "１株当たり親会社所有者帰属持分",
+   "label_en": "Owners' equity per share",
+   "item_type": "perShareItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:BasicEarningsLossPerShareIFRSSummaryOfBusinessResults",
+   "label_ja": "基本的１株当たり利益又は損失（△）",
+   "label_en": "Basic earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:DilutedEarningsLossPerShareIFRSSummaryOfBusinessResults",
+   "label_ja": "希薄化後１株当たり利益又は損失（△）",
+   "label_en": "Diluted earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:RatioOfOwnersEquityToGrossAssetsIFRSSummaryOfBusinessResults",
+   "label_ja": "親会社所有者帰属持分比率",
+   "label_en": "Ratio of owners' equity to gross assets",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RateOfReturnOnEquityIFRSSummaryOfBusinessResults",
+   "label_ja": "親会社所有者帰属持分利益率",
+   "label_en": "Rate of return on equity",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:PriceEarningsRatioIFRSSummaryOfBusinessResults",
+   "label_ja": "株価収益率",
+   "label_en": "Price-earnings ratio",
+   "item_type": "decimalItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInOperatingActivitiesIFRSSummaryOfBusinessResults",
+   "label_ja": "営業活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) operating activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInInvestingActivitiesIFRSSummaryOfBusinessResults",
+   "label_ja": "投資活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) investing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInFinancingActivitiesIFRSSummaryOfBusinessResults",
+   "label_ja": "財務活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) financing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashAndCashEquivalentsIFRSSummaryOfBusinessResults",
+   "label_ja": "現金及び現金同等物",
+   "label_en": "Cash and cash equivalents",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RevenueJMISSummaryOfBusinessResults",
+   "label_ja": "売上収益",
+   "label_en": "Revenue",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossBeforeTaxJMISSummaryOfBusinessResults",
+   "label_ja": "税引前利益又は税引前損失（△）",
+   "label_en": "Profit (loss) before tax",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossFromContinuingOperationsJMISSummaryOfBusinessResults",
+   "label_ja": "継続事業からの当期利益又は当期損失（△）",
+   "label_en": "Profit (loss) from continuing operations",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossJMISSummaryOfBusinessResults",
+   "label_ja": "当期利益又は当期損失（△）",
+   "label_en": "Profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossAttributableToOwnersOfParentJMISSummaryOfBusinessResults",
+   "label_ja": "当期利益又は当期損失（△）：親会社の所有者に帰属",
+   "label_en": "Profit (loss), attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeJMISSummaryOfBusinessResults",
+   "label_ja": "当期包括利益",
+   "label_en": "Comprehensive income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeAttributableToOwnersOfParentJMISSummaryOfBusinessResults",
+   "label_ja": "当期包括利益：親会社の所有者に帰属",
+   "label_en": "Comprehensive income, attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityAttributableToOwnersOfParentJMISSummaryOfBusinessResults",
+   "label_ja": "親会社の所有者に帰属する持分",
+   "label_en": "Equity attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalAssetsJMISSummaryOfBusinessResults",
+   "label_ja": "総資産額",
+   "label_en": "Total assets",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityToAssetRatioJMISSummaryOfBusinessResults",
+   "label_ja": "１株当たり親会社所有者帰属持分",
+   "label_en": "Owners' equity per share",
+   "item_type": "perShareItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:BasicEarningsLossPerShareJMISSummaryOfBusinessResults",
+   "label_ja": "基本的１株当たり利益又は損失（△）",
+   "label_en": "Basic earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:DilutedEarningsLossPerShareJMISSummaryOfBusinessResults",
+   "label_ja": "希薄化後１株当たり利益又は損失（△）",
+   "label_en": "Diluted earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:RatioOfOwnersEquityToGrossAssetsJMISSummaryOfBusinessResults",
+   "label_ja": "親会社所有者帰属持分比率",
+   "label_en": "Ratio of owners' equity to gross assets",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RateOfReturnOnEquityJMISSummaryOfBusinessResults",
+   "label_ja": "親会社所有者帰属持分利益率",
+   "label_en": "Rate of return on equity",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:PriceEarningsRatioJMISSummaryOfBusinessResults",
+   "label_ja": "株価収益率",
+   "label_en": "Price-earnings ratio",
+   "item_type": "decimalItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInOperatingActivitiesJMISSummaryOfBusinessResults",
+   "label_ja": "営業活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) operating activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInInvestingActivitiesJMISSummaryOfBusinessResults",
+   "label_ja": "投資活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) investing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInFinancingActivitiesJMISSummaryOfBusinessResults",
+   "label_ja": "財務活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) financing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashAndCashEquivalentsJMISSummaryOfBusinessResults",
+   "label_ja": "現金及び現金同等物",
+   "label_en": "Cash and cash equivalents",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:RevenuesUSGAAPSummaryOfBusinessResults",
+   "label_ja": "売上高",
+   "label_en": "Revenues",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:OperatingIncomeLossUSGAAPSummaryOfBusinessResults",
+   "label_ja": "営業利益又は営業損失（△）",
+   "label_en": "Operating profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ProfitLossBeforeTaxUSGAAPSummaryOfBusinessResults",
+   "label_ja": "税引前利益又は税引前損失（△）",
+   "label_en": "Profit (loss) before tax",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetIncomeLossAttributableToOwnersOfParentUSGAAPSummaryOfBusinessResults",
+   "label_ja": "当社株主に帰属する純利益又は純損失（△）",
+   "label_en": "Net income (loss) attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeUSGAAPSummaryOfBusinessResults",
+   "label_ja": "包括利益",
+   "label_en": "Comprehensive income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:ComprehensiveIncomeAttributableToOwnersOfParentUSGAAPSummaryOfBusinessResults",
+   "label_ja": "当社株主に帰属する包括利益",
+   "label_en": "Comprehensive income, attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityAttributableToOwnersOfParentUSGAAPSummaryOfBusinessResults",
+   "label_ja": "株主資本",
+   "label_en": "Equity attributable to owners of parent",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityIncludingPortionAttributableToNonControllingInterestUSGAAPSummaryOfBusinessResults",
+   "label_ja": "純資産額",
+   "label_en": "Equity including portion attributable to non-controlling interest",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalAssetsUSGAAPSummaryOfBusinessResults",
+   "label_ja": "総資産額",
+   "label_en": "Total assets",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityAttributableToOwnersOfParentPerShareUSGAAPSummaryOfBusinessResults",
+   "label_ja": "１株当たり株主資本",
+   "label_en": "Equity attributable to owners of parent per share",
+   "item_type": "perShareItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:BasicEarningsLossPerShareUSGAAPSummaryOfBusinessResults",
+   "label_ja": "基本的１株当たり当社株主に帰属する利益又は損失（△）",
+   "label_en": "Basic earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:DilutedEarningsLossPerShareUSGAAPSummaryOfBusinessResults",
+   "label_ja": "希薄化後１株当たり当社株主に帰属する利益又は損失（△）",
+   "label_en": "Diluted earnings (loss) per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityToAssetRatioUSGAAPSummaryOfBusinessResults",
+   "label_ja": "自己資本比率",
+   "label_en": "Equity-to-asset ratio",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:PriceEarningsRatioUSGAAPSummaryOfBusinessResults",
+   "label_ja": "株価収益率",
+   "label_en": "Price-earnings ratio",
+   "item_type": "decimalItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:RateOfReturnOnEquityUSGAAPSummaryOfBusinessResults",
+   "label_ja": "株主資本利益率",
+   "label_en": "Rate of return on equity",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInOperatingActivitiesUSGAAPSummaryOfBusinessResults",
+   "label_ja": "営業活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) operating activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInInvestingActivitiesUSGAAPSummaryOfBusinessResults",
+   "label_ja": "投資活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) investing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashFlowsFromUsedInFinancingActivitiesUSGAAPSummaryOfBusinessResults",
+   "label_ja": "財務活動によるキャッシュ・フロー",
+   "label_en": "Cash flows from (used in) financing activities",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CashAndCashEquivalentsUSGAAPSummaryOfBusinessResults",
+   "label_ja": "現金及び現金同等物",
+   "label_en": "Cash and cash equivalents",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:NetIncomeLossSummaryOfBusinessResults",
+   "label_ja": "当期純利益又は当期純損失（△）",
+   "label_en": "Profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetLossRatioSummaryOfBusinessResultsINS",
+   "label_ja": "正味損害率",
+   "label_en": "Net loss ratio",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:NetOperatingExpenseRatioSummaryOfBusinessResultsINS",
+   "label_ja": "正味事業費率",
+   "label_en": "Net operating expense ratio",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:InterestAndDividendIncomeSummaryOfBusinessResultsINS",
+   "label_ja": "利息及び配当金収入",
+   "label_en": "Interest and dividend income",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:InvestmentAssetsYieldIncomeYieldSummaryOfBusinessResultsINS",
+   "label_ja": "運用資産利回り（インカム利回り）",
+   "label_en": "Investment assets yield (income yield)",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:InvestmentYieldRealizedYieldSummaryOfBusinessResultsINS",
+   "label_ja": "資産運用利回り（実現利回り）",
+   "label_en": "Investment yield (realized yield)",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:EquityInEarningsLossesOfAffiliatesIfEquityMethodIsAppliedSummaryOfBusinessResults",
+   "label_ja": "持分法を適用した場合の投資利益又は投資損失（△）",
+   "label_en": "Equity in earnings (losses) of affiliates if equity method is applied",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:CapitalStockSummaryOfBusinessResults",
+   "label_ja": "資本金",
+   "label_en": "Share capital",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalNumberOfIssuedSharesSummaryOfBusinessResults",
+   "label_ja": "発行済株式総数",
+   "label_en": "Total number of issued shares",
+   "item_type": "sharesItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:DepositsSummaryOfBusinessResults",
+   "label_ja": "預金残高",
+   "label_en": "Deposits",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:LoansAndBillsDiscountedSummaryOfBusinessResults",
+   "label_ja": "貸出金残高",
+   "label_en": "Loans and bills discounted",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:SecuritiesSummaryOfBusinessResults",
+   "label_ja": "有価証券残高",
+   "label_en": "Securities",
+   "item_type": "monetaryItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:DividendPaidPerShareSummaryOfBusinessResults",
+   "label_ja": "１株当たり配当額",
+   "label_en": "Dividend paid per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:InterimDividendPaidPerShareSummaryOfBusinessResults",
+   "label_ja": "１株当たり中間配当額",
+   "label_en": "Interim dividend paid per share",
+   "item_type": "perShareItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:PayoutRatioSummaryOfBusinessResults",
+   "label_ja": "配当性向",
+   "label_en": "Payout ratio",
+   "item_type": "percentItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalShareholderReturn",
+   "label_ja": "株主総利回り",
+   "label_en": "Total shareholder return",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  },
+  {
+   "element_id": "jpcrp_cor:TotalReturnOnSharePriceIndex",
+   "label_ja": "株価指数における総利回り",
+   "label_en": "Total return on share price index",
+   "item_type": "percentItemType",
+   "period_type": "instant"
+  }
+ ],
+ "operating_income": [
+  {
+   "element_id": "jppfs_cor:OperatingIncome",
+   "label_ja": "営業利益又は営業損失（△）",
+   "label_en": "Operating profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  },
+  {
+   "element_id": "jpigp_cor:OperatingProfitLossIFRS",
+   "label_ja": "営業利益（△損失）",
+   "label_en": "Operating profit (loss)",
+   "item_type": "monetaryItemType",
+   "period_type": "duration"
+  }
+ ]
+}

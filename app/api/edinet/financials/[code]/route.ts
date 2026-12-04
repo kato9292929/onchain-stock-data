@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from "next/server";
+import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
+import { EDINET_PRICE_UNITS } from "@/lib/x402";
+import { EDITED_LABEL, PDL_URL } from "@/lib/edinet";
+import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
+import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+// Cold: up to 400 daily lists (shared, cached) and one report's CSV + XBRL.
+export const maxDuration = 60;
+
+/**
+ * PAID (x402, 0.001 USDC, Solana exact-svm): one listed company's latest 有価証券報告書 from EDINET —
+ * 主要な経営指標等の推移 (every numeric item the report carries in that table, consolidated and parent-only, every
+ * period it shows) and the income statement's operating profit (current and prior year), each with its element id,
+ * Japanese label, the EDINET taxonomy's English label, period, scope, unit and the value as filed (lib/edinet-annual.ts).
+ *
+ * No 有価証券報告書 in the last 400 days → 404 before any payment.
+ */
+const SOURCE = "EDINET (Financial Services Agency, Japan)";
+const PROCESSED_BY =
+  "onchain-stock-data — EDINET API v2 の書類一覧から、その銘柄の最新の有価証券報告書（訂正があれば CSV のある訂正後）を特定し、" +
+  "書類取得 API の type=5（CSV）から、EDINET タクソノミが「主要な経営指標等の推移」に置く要素と、損益計算書の営業利益を、" +
+  "書類の値のまま並べたもの（換算・四捨五入・推計はしない）。英語は EDINET タクソノミの英語ラベルと EDINET コードリストの英字名だけ。" +
+  "期末日は書類の XBRL（type=1）のコンテキストから読む。";
+
+const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
+
+function codeOf(req: NextRequest): string {
+  const seg = new URL(req.url).pathname.split("/").filter(Boolean);
+  return decodeURIComponent(seg[seg.length - 1] ?? "").trim().toUpperCase();
+}
+
+const DOC_TYPE = { "120": "有価証券報告書", "130": "訂正有価証券報告書" } as Record<string, string>;
+
+async function handler(req: NextRequest): Promise<NextResponse> {
+  const code = codeOf(req);
+  try {
+    const found = await findLatestAnnualReport(code);
+    // Checked before the 402 too; a 4xx here cancels settlement (@x402/next handleSettlement).
+    if (!found) return NextResponse.json({ error: "no_annual_report", code, source: SOURCE }, { status: 404 });
+    const { report, original } = found;
+    const [read, names] = await Promise.all([readAnnualReport(report.doc_id), getCodeList()]);
+    const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
+    return NextResponse.json({
+      source: SOURCE,
+      source_url: `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(report.doc_id)}.pdf`,
+      terms_url: PDL_URL,
+      edited: EDITED_LABEL,
+      processed_by: PROCESSED_BY,
+      pipeline: "edinet-financials-v1",
+      edinet_code: report.edinet_code,
+      sec_code: code,
+      company_name: { ja: entry?.name ?? report.filer_name, en: entry?.name_en ?? null },
+      names_en_source: NAMES_EN_SOURCE,
+      doc_id: report.doc_id,
+      doc_type: { code: report.doc_type_code, name: DOC_TYPE[report.doc_type_code ?? ""] ?? null },
+      corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
+      submitted_at: report.submit_datetime,
+      fiscal_year_end: read.fiscal_year_end,
+      accounting_standard: read.accounting_standard,
+      consolidated_statements: read.whether_consolidated,
+      summary_of_business_results: read.summary_of_business_results,
+      operating_income: read.operating_income,
+      not_numeric: read.not_numeric,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE },
+      { status: 502 },
+    );
+  }
+}
+
+const paidGet = withSolanaUsdcMicroPaywall(handler, {
+  units: EDINET_PRICE_UNITS.financials,
+  description:
+    "One listed Japanese company's latest annual securities report (有価証券報告書) on EDINET (source: EDINET, Financial Services Agency, Japan): every numeric item of its 主要な経営指標等の推移 table (key financial data — net sales or revenue, ordinary profit, profit, net assets, total assets, per-share data, equity ratio, ROE, PER, cash flows, employees, dividends …, consolidated and parent-only, for every period the report shows) and operating profit from the income statement (current and prior year), each with its XBRL element id, Japanese label, the EDINET taxonomy's English label, period end, scope, unit and the value as filed. Read from the report's official CSV (type=5); nothing estimated or translated. No report in the last 400 days → 404, not charged. Settled per call in USDC on Solana (exact-svm).",
+  resourcePath: "/api/edinet/financials/:code",
+});
+
+/** A malformed code is 400, and a company with no 有価証券報告書 404, before any challenge: nothing is charged. */
+export const GET = async (req: NextRequest): Promise<NextResponse> => {
+  const code = codeOf(req);
+  if (!TSE_CODE.test(code)) {
+    return withPublicCors(async () =>
+      NextResponse.json({ error: "bad_code", message: "code must be a 4-character TSE code such as 7203 or 593A", code }, { status: 400 }),
+    )(req);
+  }
+  let found: Awaited<ReturnType<typeof findLatestAnnualReport>>;
+  try {
+    found = await findLatestAnnualReport(code);
+  } catch (err) {
+    return withPublicCors(async () =>
+      NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE }, { status: 502 }),
+    )(req);
+  }
+  if (!found) {
+    return withPublicCors(async () =>
+      NextResponse.json(
+        { error: "no_annual_report", message: "No 有価証券報告書 by this code on EDINET in the last 400 days.", code, source: SOURCE },
+        { status: 404 },
+      ),
+    )(req);
+  }
+  return paidGet(req);
+};
+
+export const OPTIONS = corsPreflight;

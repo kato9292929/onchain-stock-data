@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cut from the FSA 2026 sample 有価証券報告書 (J-GAAP, X99001, 1h-1_Sample.zip): its period contexts and three 主要な経営指標等 facts. -->
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:jpcrp_cor="http://disclosure.edinet-fsa.go.jp/taxonomy/jpcrp/2025-11-01/jpcrp_cor">
+<xbrli:context id="CurrentYearDuration">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2025-04-01</xbrli:startDate>
+<xbrli:endDate>2026-03-31</xbrli:endDate>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior4YearDuration">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2021-04-01</xbrli:startDate>
+<xbrli:endDate>2022-03-31</xbrli:endDate>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior4YearInstant">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2022-03-31</xbrli:instant>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior4YearDuration_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2021-04-01</xbrli:startDate>
+<xbrli:endDate>2022-03-31</xbrli:endDate>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior4YearInstant_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2022-03-31</xbrli:instant>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="CurrentYearInstant">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2026-03-31</xbrli:instant>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior1YearInstant">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2025-03-31</xbrli:instant>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior1YearDuration">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2024-04-01</xbrli:startDate>
+<xbrli:endDate>2025-03-31</xbrli:endDate>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="CurrentYearDuration_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2025-04-01</xbrli:startDate>
+<xbrli:endDate>2026-03-31</xbrli:endDate>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior1YearInstant_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2025-03-31</xbrli:instant>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior1YearDuration_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2024-04-01</xbrli:startDate>
+<xbrli:endDate>2025-03-31</xbrli:endDate>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior3YearDuration">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2022-04-01</xbrli:startDate>
+<xbrli:endDate>2023-03-31</xbrli:endDate>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior3YearInstant">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2023-03-31</xbrli:instant>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior3YearDuration_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2022-04-01</xbrli:startDate>
+<xbrli:endDate>2023-03-31</xbrli:endDate>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior3YearInstant_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2023-03-31</xbrli:instant>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="CurrentYearInstant_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2026-03-31</xbrli:instant>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior2YearDuration">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2023-04-01</xbrli:startDate>
+<xbrli:endDate>2024-03-31</xbrli:endDate>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior2YearInstant">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2024-03-31</xbrli:instant>
+</xbrli:period>
+</xbrli:context>
+<xbrli:context id="Prior2YearDuration_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:startDate>2023-04-01</xbrli:startDate>
+<xbrli:endDate>2024-03-31</xbrli:endDate>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<xbrli:context id="Prior2YearInstant_NonConsolidatedMember">
+<xbrli:entity>
+<xbrli:identifier scheme="http://disclosure.edinet-fsa.go.jp">X99001-000</xbrli:identifier>
+</xbrli:entity>
+<xbrli:period>
+<xbrli:instant>2024-03-31</xbrli:instant>
+</xbrli:period>
+<xbrli:scenario>
+<xbrldi:explicitMember dimension="jppfs_cor:ConsolidatedOrNonConsolidatedAxis">jppfs_cor:NonConsolidatedMember</xbrldi:explicitMember>
+</xbrli:scenario>
+</xbrli:context>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior4YearDuration" decimals="-6" unitRef="JPY">231282000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior3YearDuration" decimals="-6" unitRef="JPY">273802000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior2YearDuration" decimals="-6" unitRef="JPY">303080000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior1YearDuration" decimals="-6" unitRef="JPY">316934000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="CurrentYearDuration" decimals="-6" unitRef="JPY">323609000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior4YearInstant" decimals="-6" unitRef="JPY">286829000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior3YearInstant" decimals="-6" unitRef="JPY">294251000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior2YearInstant" decimals="-6" unitRef="JPY">298813000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior1YearInstant" decimals="-6" unitRef="JPY">496837000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="CurrentYearInstant" decimals="-6" unitRef="JPY">509039000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior4YearInstant" decimals="3" unitRef="pure">0.273</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior3YearInstant" decimals="3" unitRef="pure">0.323</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior2YearInstant" decimals="3" unitRef="pure">0.326</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior1YearInstant" decimals="3" unitRef="pure">0.447</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="CurrentYearInstant" decimals="3" unitRef="pure">0.444</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior4YearDuration_NonConsolidatedMember" decimals="-6" unitRef="JPY">130747000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior3YearDuration_NonConsolidatedMember" decimals="-6" unitRef="JPY">154886000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior2YearDuration_NonConsolidatedMember" decimals="-6" unitRef="JPY">183448000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="Prior1YearDuration_NonConsolidatedMember" decimals="-6" unitRef="JPY">196499000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:NetSalesSummaryOfBusinessResults contextRef="CurrentYearDuration_NonConsolidatedMember" decimals="-6" unitRef="JPY">210346000000</jpcrp_cor:NetSalesSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior4YearInstant_NonConsolidatedMember" decimals="-6" unitRef="JPY">201320000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior3YearInstant_NonConsolidatedMember" decimals="-6" unitRef="JPY">205768000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior2YearInstant_NonConsolidatedMember" decimals="-6" unitRef="JPY">207493000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="Prior1YearInstant_NonConsolidatedMember" decimals="-6" unitRef="JPY">295955000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:TotalAssetsSummaryOfBusinessResults contextRef="CurrentYearInstant_NonConsolidatedMember" decimals="-6" unitRef="JPY">312847000000</jpcrp_cor:TotalAssetsSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior4YearInstant_NonConsolidatedMember" decimals="3" unitRef="pure">0.387</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior3YearInstant_NonConsolidatedMember" decimals="3" unitRef="pure">0.383</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior2YearInstant_NonConsolidatedMember" decimals="3" unitRef="pure">0.385</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="Prior1YearInstant_NonConsolidatedMember" decimals="3" unitRef="pure">0.339</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+<jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults contextRef="CurrentYearInstant_NonConsolidatedMember" decimals="3" unitRef="pure">0.349</jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults>
+</xbrli:xbrl>

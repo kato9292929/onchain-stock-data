@@ -1,0 +1,177 @@
+/**
+ * One company's latest 有価証券報告書, read for /api/edinet/financials/{code} (docs/work-orders: 財務と指標).
+ *
+ * - The report: the latest 有価証券報告書 (120) found in the daily document lists, or its newest 訂正 (130) when the
+ *   correction carries a CSV.
+ * - Values: the type=5 CSV (UTF-16, tab-separated), as written. Nothing is converted, rounded or estimated.
+ * - Which rows: the elements the EDINET taxonomy itself places under 主要な経営指標等の推移 (lib/edinet-summary-elements.json,
+ *   built from the FSA's element list by scripts/taxonomy/build-summary-elements.py), plus a company's own extension
+ *   elements named …SummaryOfBusinessResults / …KeyFinancialData (flagged `extension`, no English label), plus the
+ *   income statement's 営業利益 (jppfs_cor:OperatingIncome / jpigp_cor:OperatingProfitLossIFRS) for 当期 and 前期.
+ * - Period end dates: from the report's own XBRL contexts (type=1), never computed.
+ */
+import {
+  fetchReportZip,
+  fetchXbrlInstance,
+  getDocumentsForDate,
+  parseCsv,
+  pickReportCsvNames,
+  secCodeFor,
+  type CsvRow,
+  type EdinetDoc,
+} from "./edinet";
+import elements from "./edinet-summary-elements.json";
+
+export const ANNUAL_WINDOW_DAYS = 400;
+
+interface ElementDef {
+  element_id: string;
+  label_ja: string;
+  label_en: string;
+  item_type: string;
+  period_type: string;
+}
+const SUMMARY = new Map<string, ElementDef>((elements.summary_of_business_results as ElementDef[]).map((e) => [e.element_id, e]));
+const OPERATING = new Map<string, ElementDef>((elements.operating_income as ElementDef[]).map((e) => [e.element_id, e]));
+const STANDARD_PREFIXES = new Set(["jpcrp_cor", "jppfs_cor", "jpigp_cor", "jpdei_cor"]);
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * The latest 有価証券報告書 for a TSE code, newest-first through the daily lists (each list cached), stopping at the
+ * first one found. A 訂正 (130) filed after it on the same report, with a CSV, is preferred.
+ */
+export async function findLatestAnnualReport(
+  code: string,
+  opts: { now?: Date; windowDays?: number; list?: (d: string) => Promise<EdinetDoc[]> } = {},
+): Promise<{ report: EdinetDoc; original: EdinetDoc } | null> {
+  const sec = secCodeFor(code);
+  const list = opts.list ?? getDocumentsForDate;
+  const now = opts.now ?? new Date();
+  const windowDays = opts.windowDays ?? ANNUAL_WINDOW_DAYS;
+  const corrections: EdinetDoc[] = [];
+  const BATCH = 15;
+  for (let start = 0; start < windowDays; start += BATCH) {
+    const dates: string[] = [];
+    for (let i = start; i < Math.min(start + BATCH, windowDays); i++) {
+      const d = new Date(now);
+      d.setUTCDate(now.getUTCDate() - i);
+      dates.push(ymd(d));
+    }
+    const days = await Promise.all(dates.map((d) => list(d)));
+    for (const docs of days) {
+      const mine = docs.filter((d) => !d.withdrawn && d.sec_code === sec);
+      corrections.push(...mine.filter((d) => d.doc_type_code === "130"));
+      const original = mine
+        .filter((d) => d.doc_type_code === "120")
+        .sort((a, b) => (b.submit_datetime ?? "").localeCompare(a.submit_datetime ?? ""))[0];
+      if (original) {
+        const fix = corrections
+          .filter((c) => c.csv_flag && (c.parent_doc_id === original.doc_id || (c.submit_datetime ?? "") > (original.submit_datetime ?? "")))
+          .sort((a, b) => (b.submit_datetime ?? "").localeCompare(a.submit_datetime ?? ""))[0];
+        return { report: fix ?? original, original };
+      }
+    }
+  }
+  return null;
+}
+
+/** contextRef → its period end (endDate or instant), from an XBRL instance. Pure. */
+export function contextEnds(xbrl: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const rx = /<xbrli:context\s+id="([^"]+)"[\s\S]*?<\/xbrli:context>/g;
+  for (const m of xbrl.matchAll(rx)) {
+    const end = /<xbrli:(?:endDate|instant)>\s*([0-9-]+)\s*</.exec(m[0]);
+    if (end) out.set(m[1], end[1]);
+  }
+  return out;
+}
+
+export type Scope = "consolidated" | "non_consolidated";
+/** The base period of a context (CurrentYearDuration → CurrentYear) and its scope; null for any other axis. Pure. */
+export function contextScope(contextId: string): { base: string; scope: Scope } | null {
+  const m = /^((?:Current|Prior\d+)Year)(?:Duration|Instant)(?:_(.+))?$/.exec(contextId);
+  if (!m) return null;
+  if (!m[2]) return { base: m[1], scope: "consolidated" };
+  if (m[2] === "NonConsolidatedMember") return { base: m[1], scope: "non_consolidated" };
+  return null;
+}
+
+const NUMERIC = /^-?\d+(\.\d+)?$/;
+
+export interface FinancialItem {
+  element_id: string;
+  label_ja: string;
+  label_en: string | null;
+  extension?: true;
+  period: { relative: string; context_id: string; end: string | null };
+  scope: Scope;
+  unit: string;
+  unit_id: string | null;
+  value: string;
+}
+
+function item(r: CsvRow, def: ElementDef | null, ctx: { scope: Scope }, ends: Map<string, string>): FinancialItem {
+  return {
+    element_id: r.elementId,
+    label_ja: r.itemName || def?.label_ja || "",
+    label_en: def?.label_en ?? null,
+    ...(def ? {} : { extension: true as const }),
+    period: { relative: r.relYear, context_id: r.contextId, end: ends.get(r.contextId) ?? null },
+    scope: ctx.scope,
+    unit: r.unit,
+    unit_id: r.unitId || null,
+    value: r.value,
+  };
+}
+
+/** What the report says: DEI, 主要な経営指標等の推移, and 営業利益 (当期・前期). Pure. */
+export function readAnnual(rows: CsvRow[], ends: Map<string, string>) {
+  const dei = (name: string) => rows.find((r) => r.elementId === `jpdei_cor:${name}`)?.value || null;
+  const summary: FinancialItem[] = [];
+  const operating: FinancialItem[] = [];
+  const nonNumeric = new Set<string>();
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const ctx = contextScope(r.contextId);
+    if (!ctx) continue;
+    const key = `${r.elementId}|${r.contextId}`;
+    if (seen.has(key)) continue;
+    const prefix = r.elementId.split(":")[0];
+    const std = SUMMARY.get(r.elementId) ?? null;
+    const ext = !STANDARD_PREFIXES.has(prefix) && /(SummaryOfBusinessResults|KeyFinancialData)$/.test(r.element);
+    const op = OPERATING.get(r.elementId) ?? null;
+    if (!std && !ext && !op) continue;
+    if (!NUMERIC.test(r.value)) {
+      // Text, a dash, or a text block: not a value; listed so it can be seen it was left out.
+      nonNumeric.add(r.elementId);
+      continue;
+    }
+    seen.add(key);
+    if (op) {
+      if (ctx.base === "CurrentYear" || ctx.base === "Prior1Year") operating.push(item(r, op, ctx, ends));
+    } else summary.push(item(r, std, ctx, ends));
+  }
+  return {
+    accounting_standard: dei("AccountingStandardsDEI"),
+    fiscal_year_end: dei("CurrentFiscalYearEndDateDEI"),
+    whether_consolidated: dei("WhetherConsolidatedFinancialStatementsArePreparedDEI"),
+    summary_of_business_results: summary,
+    operating_income: operating,
+    not_numeric: [...nonNumeric].sort(),
+  };
+}
+
+/** Fetch and read one report: its CSV (type=5) and, for the period dates, its XBRL contexts (type=1). */
+export async function readAnnualReport(docId: string) {
+  const files = await fetchReportZip(docId);
+  const rows: CsvRow[] = [];
+  for (const n of pickReportCsvNames(Object.keys(files))) rows.push(...parseCsv(files[n]));
+  let ends = new Map<string, string>();
+  try {
+    ends = contextEnds(await fetchXbrlInstance(docId));
+  } catch {
+    // Without the XBRL the period ends stay null; the values are unaffected.
+  }
+  return readAnnual(rows, ends);
+}

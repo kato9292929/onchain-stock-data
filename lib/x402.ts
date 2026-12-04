@@ -288,11 +288,11 @@ export const THEME_CALL_PRICE = {
 
 /**
  * EDINET per-call prices (docs/work-orders/edinet-percall.md), atomic USDC on Solana (6 decimals):
- * filings 0.005, financials 0.002, tender-offers 0.01, buybacks 0.005, extraordinary 0.005, text 0.002.
+ * filings 0.005, financials 0.001 (the owner's financials work order, 2026-12-04), tender-offers 0.01, buybacks 0.005, extraordinary 0.005, text 0.002.
  */
 export const EDINET_PRICE_UNITS = {
   filings: "5000",
-  financials: "2000",
+  financials: "1000",
   tender_offers: "10000",
   buybacks: "5000",
   extraordinary: "5000",
