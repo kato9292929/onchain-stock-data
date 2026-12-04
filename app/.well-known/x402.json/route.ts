@@ -146,6 +146,13 @@ export function GET(): NextResponse {
         accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
       },
       {
+        path: "/api/edinet/financials/:code",
+        method: "GET",
+        description:
+          "One listed Japanese company's latest annual securities report (有価証券報告書) on EDINET: every numeric item of its 主要な経営指標等の推移 (key financial data) table — consolidated and parent-only, every period the report shows — and operating profit from the income statement (current and prior year), each as one series with its XBRL element id, Japanese label, the EDINET taxonomy's English label, unit, and per period the period end and the value as filed (official CSV, type=5). No estimates, no translation. No report in 400 days → 404, not charged. 0.001 USDC.",
+        accepts: solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials),
+      },
+      {
         path: "/api/edinet/filings?date=YYYY-MM-DD",
         method: "GET",
         description:
