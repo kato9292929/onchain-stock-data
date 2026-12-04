@@ -14,6 +14,7 @@ const norm = (s: string) =>
     .replace(/\((百万円|千円|円|%|人|倍|千株|株|億円|ポイント)\)/g, "")
     .replace(/\(注\d*\)|注\d+|\*\d*|※\d*/g, "")
     .replace(/又は.*?損失\(△\)|\(△損失\)|\(△\)|△/g, "")
+    .replace(/\((US ?GAAP|IFRS|JMIS)\)|、?経営指標等$|、?経営指標等、|、DEI$/g, "")
     .replace(/[、,。・()「」]/g, "");
 
 const bigrams = (s: string) => new Set([...s].slice(1).map((c, i) => s[i] + c));
@@ -44,7 +45,15 @@ export function periodMatches(end: string | null, column: string): boolean {
   const c = column.normalize("NFKC").replace(/\s+/g, "");
   const eras: [string, number][] = [["令和", 2018], ["平成", 1988]];
   const years = [String(y), ...eras.map(([e, base]) => (y - base === 1 ? `${e}元` : `${e}${y - base}`))];
-  return years.some((yy) => new RegExp(`${yy}年0?${m}月`).test(c)) || new RegExp(`${y}/0?${m}(/|$)`).test(c);
+  if (years.some((yy) => new RegExp(`${yy}年0?${m}月`).test(c)) || new RegExp(`${y}/0?${m}(/|$)`).test(c)) return true;
+  // An IFRS 移行日 (transition date) column: the opening balance on the day after the previous year end.
+  if (/移行日/.test(c)) {
+    const next = new Date(Date.UTC(y, m - 1, Number(end.split("-")[2]) + 1));
+    const [ny, nm, nd] = [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
+    const nyears = [String(ny), ...eras.map(([e, base]) => (ny - base === 1 ? `${e}元` : `${e}${ny - base}`))];
+    return nyears.some((yy) => new RegExp(`${yy}年0?${nm}月(0?${nd}日)?`).test(c));
+  }
+  return false;
 }
 
 /** The scope of the table a fact is in, from the text before it. */
@@ -108,4 +117,39 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
     }
   }
   return out;
+}
+
+/**
+ * Keep only what the report's pages confirm, worded as the report words it: each value must have its tag (same
+ * element id and context) on a page, with the same value, under a column naming its period, in the table of its
+ * scope. label_ja becomes the row heading the tag sits in (with the heading row above when the row alone is a
+ * sub-line such as 「普通株式」), and each value carries the column heading it sits under. Everything else is
+ * listed in `not_verified` instead of being returned. Pure.
+ */
+export function placeOnPage(series: FinancialSeries[], facts: IxFact[]) {
+  const checks = verifySeries(series, facts);
+  const byKey = new Map(checks.map((c) => [`${c.element_id}|${c.scope}|${c.period_end}|${c.value}`, c]));
+  const kept: (Omit<FinancialSeries, "values"> & { values: (FinancialSeries["values"][number] & { period_heading: string })[] })[] = [];
+  const notVerified: { element_id: string; scope: string; period_end: string | null; value: string; reason: string[] }[] = [];
+  for (const s of series) {
+    const values: (FinancialSeries["values"][number] & { period_heading: string })[] = [];
+    let label: string | null = null;
+    for (const v of s.values) {
+      const c = byKey.get(`${s.element_id}|${s.scope}|${v.period_end}|${v.value}`);
+      if (!c || !c.found || !c.value_ok || !c.period_ok || !c.scope_ok) {
+        const reason = !c || !c.found ? ["no tag on the report's pages"] : [
+          ...(c.value_ok ? [] : ["value differs from the page"]),
+          ...(c.period_ok ? [] : ["column is not this period"]),
+          ...(c.scope_ok ? [] : ["table is not this scope"]),
+        ];
+        notVerified.push({ element_id: s.element_id, scope: s.scope, period_end: v.period_end, value: v.value, reason });
+        continue;
+      }
+      const h = c.html!;
+      label ??= h.row_group && !labelMatches(s.label_ja, h.row_heading) && labelMatches(s.label_ja, h.row_heading, h.row_group) ? `${h.row_group} ${h.row_heading}` : h.row_heading;
+      values.push({ ...v, period_heading: h.column_heading });
+    }
+    if (values.length) kept.push({ ...s, label_ja: label ?? s.label_ja, values });
+  }
+  return { series: kept, not_verified: notVerified };
 }

@@ -58,3 +58,35 @@ test("labels: a filer's own English labels from its _lab-en.xml", () => {
   assert.equal(m.get("jpcrp030000-asr_X99002-000:ReserveForBMember"), "Reserve for B");
   assert.equal(m.get("jpcrp030000-asr_X99002-000:ProvisionOfReserveForB"), "Provision of reserve for B");
 });
+
+test("financials: only what the pages confirm is returned, worded as the report words it", async () => {
+  const { placeOnPage } = await import("../../lib/edinet-verify.ts");
+  const series = [
+    { element_id: "jpcrp_cor:NetSalesSummaryOfBusinessResults", label_ja: "売上高、経営指標等", scope: "non_consolidated", unit: "円", unit_id: "JPY",
+      values: [
+        { period: "当期", context_id: "CurrentYearDuration_NonConsolidatedMember", period_end: "2026-03-31", value: "210346000000" },
+        // The CSV says another value than the page: not returned.
+        { period: "前期", context_id: "Prior1YearDuration_NonConsolidatedMember", period_end: "2025-03-31", value: "1" },
+      ] },
+    // No such tag on the pages: not returned.
+    { element_id: "jpcrp_cor:DepositsSummaryOfBusinessResults", label_ja: "預金残高", scope: "consolidated", unit: "円", unit_id: "JPY",
+      values: [{ period: "当期", context_id: "CurrentYearInstant", period_end: "2026-03-31", value: "5" }] },
+  ];
+  const r = placeOnPage(series, FACTS);
+  assert.equal(r.series.length, 1);
+  assert.match(r.series[0].label_ja, /^売上高/, "the row heading as on the page");
+  assert.deepEqual(r.series[0].values.map((v) => [v.period_end, v.value]), [["2026-03-31", "210346000000"]]);
+  assert.match(r.series[0].values[0].period_heading, /令和8年3月/);
+  assert.deepEqual(r.not_verified.map((x) => [x.element_id.split(":")[1], x.reason]), [
+    ["NetSalesSummaryOfBusinessResults", ["value differs from the page"]],
+    ["DepositsSummaryOfBusinessResults", ["no tag on the report's pages"]],
+  ]);
+});
+
+test("ixbrl: 円銭 amounts, IFRS 移行日 columns (seen in production on 4063, 4385, 8766)", () => {
+  assert.equal(ixValue("1,601円45銭", 0, null, "ixt-jpn:numunitdecimal"), "1601.45");
+  assert.equal(ixValue("240円76銭", 0, null, "ixt:numunitdecimal"), "240.76");
+  assert.ok(periodMatches("2024-03-31", "国際財務報告基準 移行日 2024年 4月1日"));
+  assert.ok(periodMatches("2022-06-30", "国際会計基準 移行日 2022年7月1日"));
+  assert.ok(!periodMatches("2024-03-31", "国際財務報告基準 第2期 2025年3月"));
+});
