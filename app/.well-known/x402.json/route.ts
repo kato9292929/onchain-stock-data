@@ -146,6 +146,13 @@ export function GET(): NextResponse {
         accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
       },
       {
+        path: "/api/edinet/financials/:code",
+        method: "GET",
+        description:
+          "One listed Japanese company's latest annual securities report (有価証券報告書) on EDINET: its 主要な経営指標等の推移 (key financial data) table — consolidated and parent-only, every period shown — and operating profit from the income statement (current and prior year). Each value is returned only after it is found on the report's own inline XBRL pages with the same value, under the column of its period and in the table of its scope; each series carries its XBRL element id, the row heading as the report words it, the EDINET taxonomy's English label (a filer's own elements: its own taxonomy's), unit, and per period the period end, the column heading and the value as filed. Anything the pages do not confirm is listed in not_verified, not returned. No estimates, no translation. No report in 400 days → 404, not charged. 0.001 USDC.",
+        accepts: solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials),
+      },
+      {
         path: "/api/edinet/filings?date=YYYY-MM-DD",
         method: "GET",
         description:
