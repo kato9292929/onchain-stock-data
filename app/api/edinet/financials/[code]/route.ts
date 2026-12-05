@@ -5,7 +5,7 @@ import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
 import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
-import { chatRows, sourceRows } from "@/lib/edinet-financials-layout";
+import { chatRows, sourceColumns, sourceRows } from "@/lib/edinet-financials-layout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -96,13 +96,15 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         terms: PDL_URL,
         edited: EDITED_LABEL,
         processed_by: PROCESSED_BY,
-        pipeline: "edinet-financials-v2",
+        pipeline: "edinet-financials-v3",
         doc_id: report.doc_id,
         url: pdfUrl,
         corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
         names_en: NAMES_EN_SOURCE,
         labels: "item: the EDINET taxonomy's English label (a filer's own element: its own taxonomy's); item_ja: the row heading as the report words it",
         verification: "every value was found on the report's inline XBRL pages: same element and context, same value, under the column of its year, in the table of its scope",
+        extension_labels: "an element marked extension is the filer's own; its English label is the filer's (_lab-en.xml)",
+        periods: sourceColumns([...summary.series, ...operating.series]),
         elements: [...sourceRows(summary.series), ...sourceRows(operating.series)],
         not_verified: [...summary.not_verified, ...operating.not_verified],
         not_numeric: read.not_numeric,

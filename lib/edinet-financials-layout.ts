@@ -59,7 +59,19 @@ export function sourceRows(series: Placed[]) {
     item: s.label_en ?? s.label_ja,
     scope: scopeLabel(s.scope),
     element_id: s.element_id,
-    ...(s.extension ? { extension: true, label_en_from: "the filer's own taxonomy (_lab-en.xml)" } : {}),
-    periods: Object.fromEntries(s.values.map((v) => [fyLabel(v.period_end), { context_id: v.context_id, period_end: v.period_end, column_heading: v.period_heading }])),
+    ...(s.extension ? { extension: true } : {}),
+    // Period → the XBRL context of the value (period ends and column headings: sourceColumns, once).
+    contexts: Object.fromEntries(s.values.map((v) => [fyLabel(v.period_end), v.context_id])),
   }));
+}
+
+/** Each period once: its end date and the column heading(s) the report puts over it. Pure. */
+export function sourceColumns(series: Placed[]) {
+  const out: Record<string, { period_end: string | null; column_heading: string[] }> = {};
+  for (const s of series)
+    for (const v of s.values) {
+      const c = (out[fyLabel(v.period_end)] ??= { period_end: v.period_end, column_heading: [] });
+      if (v.period_heading && !c.column_heading.includes(v.period_heading)) c.column_heading.push(v.period_heading);
+    }
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }

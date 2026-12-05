@@ -82,7 +82,7 @@ export const pagesOf = (text: string) => chunks(text, PAGE_CHARS);
 const translated = (t: Translation) => ({
   text_en: t.text_en,
   machine_translated: t.text_en != null,
-  ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}) } : {}),
+  ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}), ...(t.reason ? { english_error: t.reason } : {}) } : {}),
 });
 
 export interface DocKind {
