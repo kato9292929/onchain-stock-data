@@ -74,3 +74,22 @@ test("translate: a failure says which side failed, without the key", async () =>
   t.d.store.get = async () => { throw new Error("upstash 401"); };
   assert.equal((await translate("doc:S1:y", "本文", t.d)).reason, "store: upstash 401");
 });
+
+test("translate: month names and the words for 0-12 count as the same values; a kept failure is checked again without a model call", async () => {
+  const { numbersMissing: miss } = await import("../../lib/edinet-translate.ts");
+  assert.deepEqual(miss("2026年10月31日現在", "As of October 31, 2026"), []);
+  assert.deepEqual(miss("2026年8月期", "the fiscal year ended Aug. 2026"), []);
+  assert.deepEqual(miss("これら4名の", "these four persons"), []);
+  assert.deepEqual(miss("2027年8月期第1四半期", "the first quarter of the fiscal year ending 2027-08"), []);
+  assert.deepEqual(miss("2026年10月31日", "As of November 31, 2026"), ["10"], "a wrong month is still caught");
+  const s = deps();
+  s.kv.set("edinet:tr:v1:k", JSON.stringify({ text_en: null, status: "numbers_differ", missing: ["10"], rejected_en: "As of October 31, 2026" }));
+  const r = await translate("k", "2026年10月31日現在", s.d);
+  assert.deepEqual(r, { text_en: "As of October 31, 2026", status: "translated" });
+  assert.equal(s.calls.length, 0);
+  const t = deps({ en: () => "As of November 31, 2026" });
+  const bad = await translate("k2", "2026年10月31日現在", t.d);
+  assert.equal(bad.status, "numbers_differ");
+  assert.ok(!("rejected_en" in bad), "the rejected English is never returned");
+  assert.equal(JSON.parse(t.kv.get("edinet:tr:v1:k2")).rejected_en, "As of November 31, 2026");
+});
