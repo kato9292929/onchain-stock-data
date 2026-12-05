@@ -43,3 +43,12 @@ test("financials normalized: no payout ratio for a year whose dps is on a pre-sp
   assert.equal(p.values["FY2026/3"], "32.18");
   assert.equal(p.values["FY2023/3"], "33.43");
 });
+
+test("financials normalized: the year issued shares jump 1.5x and the years before are flagged (Sony, 2024 split)", async () => {
+  const { splitYears } = await import("../../lib/edinet-financials-normalized.ts");
+  const fys = ["2022-03-31", "2023-03-31", "2024-03-31", "2025-03-31", "2026-03-31"];
+  const labels = ["FY2022/3", "FY2023/3", "FY2024/3", "FY2025/3", "FY2026/3"];
+  const row = (id, vals) => ({ element_id: `jpcrp_cor:${id}`, scope: "non_consolidated", values: fys.map((e, i) => ({ period_end: e, value: vals[i] })) });
+  const bad = splitYears([row("TotalNumberOfIssuedSharesSummaryOfBusinessResults", ["1261082000", "1261082000", "1261232000", "6149811000", "6149811000"])], fys, labels);
+  assert.deepEqual([...bad].sort(), ["FY2022/3", "FY2023/3", "FY2024/3", "FY2025/3"]);
+});
