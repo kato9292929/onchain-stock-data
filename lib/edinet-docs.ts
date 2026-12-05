@@ -77,8 +77,18 @@ export function docMeta(d: EdinetDoc, names: CodeList | null) {
     company_name: d.filer_name,
     company_name_en: nameEn(names, d.filer_name, d.edinet_code),
     edinet_code: d.edinet_code,
+    // EDINET's 対象 EDINET コード names the other side: the subject company on the offeror's documents (240-280), the
+    // tender offeror on the subject company's (意見表明報告書 290/300, 対質問回答報告書 310/320).
     ...(d.subject_edinet_code
-      ? { subject_company: { edinet_code: d.subject_edinet_code, code: subject?.code ?? null, name: subject?.name ?? null, name_en: subject?.name_en ?? null } }
+      ? {
+          counterparty: {
+            role: ["290", "300", "310", "320"].includes(d.doc_type_code ?? "") ? "tender_offeror" : "subject_company",
+            edinet_code: d.subject_edinet_code,
+            code: subject?.code ?? null,
+            name: subject?.name ?? null,
+            name_en: subject?.name_en ?? null,
+          },
+        }
       : {}),
     doc_type_code: d.doc_type_code,
     doc_type_name: d.doc_type_code ? DOC_TYPE_NAMES[d.doc_type_code] ?? null : null,
