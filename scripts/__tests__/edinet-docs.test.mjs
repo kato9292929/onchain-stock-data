@@ -85,3 +85,13 @@ test("docs: an investment corporation (J-REIT) is found by its TSE code from the
   const docs = await companyDocuments("2972", { codes: ["290", "300"], windowDays: 3, asSubject: true, names, now: new Date("2026-12-02T00:00:00Z"), list: async (d) => lists[d] ?? [] });
   assert.deepEqual(docs.map((d) => d.doc_id), ["R1"]);
 });
+
+test("docs: a document's sections are packed into pages in order; a long section is a link and weighs nothing", async () => {
+  const { docPages, PAGE_CHARS, INLINE_CHARS } = await import("../../lib/edinet-code-docs-route.ts");
+  const sec = (id, n) => ({ element_id: `x:${id}`, label_ja: id, label_en: id, text: "あ".repeat(n) });
+  const sections = [sec("a", 3000), sec("b", 4000), sec("long", INLINE_CHARS + 1), sec("c", 2000), sec("d", 5000)];
+  const pages = docPages(sections);
+  assert.deepEqual(pages.map((p) => p.map((s) => s.element_id.slice(2))), [["a", "b", "long"], ["c", "d"]]);
+  assert.ok(pages.every((p) => p.reduce((a, s) => a + (s.text.length > INLINE_CHARS ? 0 : s.text.length), 0) <= PAGE_CHARS));
+  assert.deepEqual(pages.flat(), sections, "nothing left out or reordered");
+});
