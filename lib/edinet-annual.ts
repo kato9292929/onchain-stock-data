@@ -238,5 +238,7 @@ export async function readAnnualReport(docId: string, opts: { ixbrl?: boolean } 
   } catch {
     // Without the XBRL the period ends and the filer's English labels stay null; the values are unaffected.
   }
-  return { ...readAnnual(rows, ends, labEn), facts, lab_en_files: labEnFiles.map((n) => n.split("/").pop()!) };
+  // Every element of the CSV once (id, 項目名), for ?verify=ixbrl: what a form the mapping does not know carries.
+  const csvElements = [...new Map(rows.map((r) => [r.elementId, r.itemName])).entries()].map(([element_id, item]) => ({ element_id, item }));
+  return { ...readAnnual(rows, ends, labEn), facts, lab_en_files: labEnFiles.map((n) => n.split("/").pop()!), csv_elements: csvElements };
 }

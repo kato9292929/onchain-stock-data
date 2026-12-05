@@ -69,6 +69,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         total: checks.length,
         ok: checks.filter((c) => c.ok).length,
         not_ok: checks.filter((c) => !c.ok),
+        ...(new URL(req.url).searchParams.get("elements") === "1" ? { csv_elements: read.csv_elements } : {}),
         ok_items: checks.filter((c) => c.ok).map((c) => ({ element_id: c.element_id, scope: c.scope, period_end: c.period_end, value: c.value, label_ja: c.label_ja, row: c.html?.row_heading, column: c.html?.column_heading })),
       });
     }

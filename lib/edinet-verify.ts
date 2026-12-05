@@ -76,7 +76,7 @@ export interface Check {
   value: string;
   label_ja: string;
   found: boolean;
-  html?: { value: string | null; display: string; scale: number; unit_ref: string | null; sign: "-" | null; row_heading: string; row_group: string; column_heading: string; table_scope: string | null; file: string };
+  html?: { value: string | null; display: string; scale: number; unit_ref: string | null; sign: "-" | null; row_heading: string; row_group: string; column_heading: string; table_scope: string | null; table_heading?: string; file: string };
   value_ok: boolean;
   label_ok: boolean;
   period_ok: boolean;
@@ -114,7 +114,7 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
       out.push({
         ...base,
         found: true,
-        html: { value: f.value, display: f.display, scale: f.scale, unit_ref: f.unitRef, sign: f.sign, row_heading: f.row_heading, row_group: f.row_group, column_heading: f.column_heading, table_scope: tableScope(f.preceding), file: f.file },
+        html: { value: f.value, display: f.display, scale: f.scale, unit_ref: f.unitRef, sign: f.sign, row_heading: f.row_heading, row_group: f.row_group, column_heading: f.column_heading, table_scope: tableScope(f.preceding), table_heading: f.preceding.slice(-120), file: f.file },
         ...c,
         ok: c.value_ok && c.label_ok && c.period_ok && c.scope_ok,
       });
