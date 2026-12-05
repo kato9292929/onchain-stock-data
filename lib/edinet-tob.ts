@@ -156,6 +156,80 @@ export function groupOffers(docs: EdinetDoc[]) {
 const find = (sections: DocSection[], local: RegExp, ja?: RegExp) =>
   sections.find((s) => local.test(s.element_id.split(":").pop() ?? "") || (!!ja && !!s.label_ja && ja.test(s.label_ja)))?.text ?? null;
 
+/**
+ * The premium as the filing states it (算定の基礎: 「公表日の前営業日である…の終値…円に対して21.4％、同日までの１ヶ月平均…に対して
+ * 21.1％ … のプレミアム」): the first such sentence, per base, as written. A discount (ディスカウント) is negative. Not computed. Pure.
+ */
+export function premium(sections: DocSection[]) {
+  for (const sct of sections) {
+    const t = nfkc(sct.text);
+    for (const sentence of t.split(/(?<=。)/)) {
+      if (!/(プレミアム|ディスカウント)/.test(sentence) || !/(公表|発表)/.test(sentence) || !/[%％]/.test(sentence)) continue;
+      const out: { base: string; pct: string; reference_price_jpy: string | null }[] = [];
+      const rx = /(終値|(\d{1,2})\s*(?:ヶ|か|カ|箇)月(?:間)?(?:の)?(?:終値)?(?:単純)?平均[^円]{0,12}?)\s*(?:の)?\s*([\d,]+(?:\.\d+)?)?\s*円?\s*に対して\s*([\d.]+)\s*[%％]\s*(\(?[^、。]{0,8}?ディスカウント)?/g;
+      for (const m of sentence.matchAll(rx)) {
+        const base = m[1].startsWith("終値") ? "close" : `${m[2]}-month average`;
+        if (out.some((x) => x.base === base)) continue;
+        out.push({ base, pct: m[5] ? `-${m[4]}` : m[4], reference_price_jpy: m[3] ? m[3].replace(/,/g, "") : null });
+      }
+      if (out.length) {
+        const ref = /(公表|発表)日の前営業日である\s*(\d{4}年\s*\d{1,2}月\s*\d{1,2}日)/.exec(sentence);
+        return { reference_date: ref ? jaDates(ref[2])[0] ?? null : null, values: out, as_written: sentence.trim().slice(0, 400) };
+      }
+    }
+  }
+  return null;
+}
+
+/** 決済の開始日 as written (the first date after it). Pure. */
+export function settlementStart(sections: DocSection[]) {
+  for (const sct of sections) {
+    const m = /決済の開始日[\s\S]{0,40}?(\d{4}年\s*\d{1,2}月\s*\d{1,2}日)/.exec(nfkc(sct.text));
+    if (m) return jaDates(m[1])[0] ?? null;
+  }
+  return null;
+}
+
+/**
+ * The offeror's ownership before the offer, from the ownership table's rows: (公開買付者の所有株券等に係る議決権の数 +
+ * 特別関係者の所有株券等に係る議決権の数) / 総株主等の議決権の数 × 100, 2 decimals (computed). Pure.
+ */
+export function ownershipBefore(sections: DocSection[]) {
+  const t = find(sections, /^HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock$/);
+  if (!t) return null;
+  const r = rows(t);
+  const n = (re: RegExp) => {
+    for (const [k, v] of r) if (re.test(k) && !/潜在/.test(k)) {
+      const x = nfkc(v[0] ?? "").replace(/[,\s]/g, "");
+      if (/^\d+$/.test(x)) return Number(x);
+    }
+    return null;
+  };
+  const own = n(/^公開買付者の所有株券等に係る議決権の数/);
+  const special = n(/^特別関係者の所有株券等に係る議決権の数/) ?? 0;
+  const all = n(/^対象者の総(株主|投資主)等の議決権の数/);
+  if (own == null || !all) return null;
+  return { value: (Math.round(((own + special) / all) * 10000) / 100).toFixed(2), computed: true, formula: "(offeror's + specially related parties' voting rights) / all voting rights × 100, from the filing's ownership table" };
+}
+
+/** What the purpose text says about delisting, a squeeze-out, MBO and the offeror's relation to the subject (fixed phrases). Pure. */
+export function plans(sections: DocSection[]) {
+  const t = nfkc(sections.filter((x) => /Purpose|目的/.test(x.element_id + (x.label_ja ?? ""))).map((x) => x.text).join("\n"));
+  if (!t.trim()) return null;
+  const delisting = /上場廃止(となる|される)(見込み|予定)|上場廃止となります/.test(t) ? true : /上場(を)?維持(する|される)(方針|予定|見込み)/.test(t) ? false : null;
+  const method = /株式売渡請求|株券等売渡請求/.test(t) ? "demand for sale of shares (kabushiki uriwatashi seikyu)" : /株式(の)?併合/.test(t) ? "share consolidation" : /投資口(の)?併合/.test(t) ? "unit consolidation" : null;
+  const squeeze = method ? true : /スクイーズアウト/.test(t) ? true : null;
+  const relation = /対象者の親会社/.test(t)
+    ? "parent company of the subject"
+    : /対象者の(筆頭株主|主要株主|筆頭投資主|主要投資主)/.test(t)
+      ? "major shareholder of the subject"
+      : /その他の関係会社/.test(t)
+        ? "other affiliated company of the subject"
+        : null;
+  const mbo = /マネジメント・バイアウト|MBO/.test(t);
+  return { delisting_expected: delisting, squeeze_out_planned: squeeze, squeeze_out_method: method, relation_to_subject: relation, mbo };
+}
+
 /** The terms an offeror-side document (240 / 250) or a position statement states in 買付け等の概要 and its tables. Pure. */
 export function terms(sections: DocSection[]) {
   const overview = find(sections, /^OverviewOfPurchaseEtcTextBlock$/);
@@ -206,6 +280,11 @@ export function result(sections: DocSection[]) {
     outcome: outcome(ok),
     tendered: count(total?.[0]),
     purchased: count(total?.[1]),
+    ownership_after_pct: (() => {
+      const ratio = find(sections, /^HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock$/);
+      const after = ratio ? row(rows(ratio), "買付け等を行った後における株券等所有割合") : null;
+      return after ? (/([\d.]+)/.exec(nfkc(after.at(-1) ?? ""))?.[1] ?? null) : null;
+    })(),
     as_written: ok ? nfkc(ok).replace(/^.*?】\s*/, "").slice(0, 300) : null,
   };
 }
@@ -271,21 +350,45 @@ export async function tobSummary(ctx: SummaryContext) {
       .filter(({ x }) => x.period?.end)
       .map(({ d, x }) => ({ filed: day(d), document: d.doc_type_code === "240" ? "registration" : "amendment", end: x.period!.end, business_days: x.period!.business_days, price_jpy: x.price.map((p) => p.jpy) }));
     const end = t?.period?.end ?? null;
+    // The offeror's filings read, newest first: the first that states a thing is used.
+    const offerorRead = [...offerorFiled].reverse().map((d) => read.get(d.doc_id)).filter((r): r is ReadDoc => !!r);
+    const first = <T>(f: (x: DocSection[]) => T | null) => offerorRead.map((r) => f(r.sections)).find((x) => x != null) ?? null;
+    const pl = first(plans);
+    const offeror = party(offerorCode, offerorDoc?.filer_name ?? null);
+    const offerorType =
+      offerorCode === subjectCode
+        ? "the subject itself (self tender offer)"
+        : pl?.mbo
+          ? "management buyout (MBO)"
+          : /投資事業有限責任組合|ファンド|リミテッド・パートナーシップ|Fund|L\.?P\.?$/i.test(nfkc(offeror.name_ja ?? "") + " " + (offeror.name_en ?? ""))
+            ? "fund"
+            : "company";
+    const priceHistory = history
+      .filter((h, k) => k === 0 || h.price_jpy.join("/") !== history[k - 1].price_jpy.join("/"))
+      .map((h) => ({ filed: h.filed, price_jpy: h.price_jpy }));
     return {
       ref: `T${i + 1}`,
-      offeror: party(offerorCode, offerorDoc?.filer_name ?? null),
+      offeror,
       subject: party(subjectCode, subjectDoc?.filer_name ?? null),
+      offeror_type: offerorType,
+      relation_to_subject: pl?.relation_to_subject ?? null,
       status: withdrawn ? "withdrawn" : res?.outcome ? `result reported: ${res.outcome}` : resDoc ? "result reported" : end && end >= today ? "open" : end ? "period ended, no result report yet" : null,
       purpose: t?.purpose ?? null,
       price: t?.price ?? [],
+      price_history: priceHistory,
+      premium: first(premium),
       period: t?.period ?? null,
       period_history: history,
       ...(history.length < offerorFiled.length
         ? { period_history_note: `${offerorFiled.length} registration / amendment filings; ${history.length} state the period (others were not read, or state only other changes)` }
         : {}),
+      settlement_start: first(settlementStart),
       planned: t?.planned ?? null,
       minimum: t?.minimum ?? null,
       maximum: t?.maximum ?? null,
+      ownership_before_pct: first(ownershipBefore),
+      delisting_expected: pl?.delisting_expected ?? null,
+      squeeze_out: pl ? { planned: pl.squeeze_out_planned, method: pl.squeeze_out_method } : null,
       ownership_after_pct: t ? { if_all_bought: t.ownership_after_if_all_bought_pct, at_minimum: t.ownership_after_at_minimum_pct } : null,
       subject_opinion: op?.stance
         ? { ...op, filed: pos ? day(pos) : null, by: "subject (position statement)" }
@@ -297,6 +400,14 @@ export async function tobSummary(ctx: SummaryContext) {
       result: res ? { ...res, filed: resDoc ? day(resDoc) : null } : null,
       filings: { count: o.docs.length, first: day(o.docs[0]), last: day(o.docs[o.docs.length - 1]) },
     };
+  });
+  // Another offer for the same subject whose period overlaps (a competing offer).
+  cards.forEach((c, i) => {
+    const subj = offers[i].party.split("|")[1];
+    const rivals = cards.filter((x, k) =>
+      k !== i && offers[k].party.split("|")[1] === subj && offers[k].party !== offers[i].party &&
+      !!c.period?.start && !!c.period?.end && !!x.period?.start && !!x.period?.end && x.period.start <= c.period.end && c.period.start <= x.period.end);
+    (c as Record<string, unknown>).competing_offers = rivals.map((x) => x.ref);
   });
   // English names: the code list's, else the one the company states in its own annual report, else romaji beside the Japanese.
   await Promise.all(cards.flatMap((c) => [c.offeror, c.subject]).map((p) => fillName(p, ctx.names)));

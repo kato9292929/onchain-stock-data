@@ -89,8 +89,16 @@ type Card = {
   planned: Count; minimum: Count; maximum: Count;
   ownership_after_pct: { if_all_bought: string | null; at_minimum: string | null } | null;
   subject_opinion: { stance: string | null; tendering: string | null; filed?: string | null; by?: string | null } | null;
-  result: { outcome: string | null; tendered: Count; purchased: Count; filed?: string | null } | null;
+  result: { outcome: string | null; tendered: Count; purchased: Count; filed?: string | null; ownership_after_pct?: string | null } | null;
   filings: { count: number; first: string | null; last: string | null };
+  offeror_type?: string; relation_to_subject?: string | null;
+  price_history?: { filed: string; price_jpy: (string | null)[] }[];
+  premium?: { reference_date: string | null; values: { base: string; pct: string }[] } | null;
+  settlement_start?: string | null;
+  ownership_before_pct?: { value: string } | null;
+  delisting_expected?: boolean | null;
+  squeeze_out?: { planned: boolean | null; method: string | null } | null;
+  competing_offers?: string[];
 };
 
 const who = (x: Card["offeror"]) => `${name(x)}${x.code ? ` (${x.code})` : ""}`;
@@ -103,15 +111,24 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
   for (const c of b.tender_offers) {
     lines.push("");
     lines.push(`${c.ref}: ${who(c.offeror)} → ${who(c.subject)}. Status: ${c.status ?? "–"}.`);
+    if (c.offeror_type) lines.push(`- Offeror: ${c.offeror_type}${c.relation_to_subject ? `; ${c.relation_to_subject}` : ""}.`);
+    if (c.competing_offers?.length) lines.push(`- Competing offer for the same subject in the same period: ${c.competing_offers.join(", ")}.`);
     if (c.purpose?.en) lines.push(`- Purpose: ${c.purpose.en}.`);
     if (c.price.length) lines.push(`- Price: ${c.price.map((x) => `JPY ${commas(x.jpy)} per ${x.per}`).join("; ")}.`);
+    if ((c.price_history?.length ?? 0) > 1) lines.push(`- Price changed: ${c.price_history!.map((h) => `JPY ${h.price_jpy.map((x) => commas(x)).join("/")} (${h.filed})`).join(" → ")}.`);
+    if (c.premium) lines.push(`- Premium as stated${c.premium.reference_date ? ` (vs ${c.premium.reference_date})` : ""}: ${c.premium.values.map((v) => `${v.base} ${v.pct.startsWith("-") ? v.pct : `+${v.pct}`}%`).join(", ")}.`);
     if (c.period) lines.push(`- Period: ${c.period.start ?? "–"} to ${c.period.end ?? "–"}${c.period.business_days ? ` (${c.period.business_days} business days)` : ""}.`);
+    if (c.settlement_start) lines.push(`- Settlement starts: ${c.settlement_start}.`);
     const ends = c.period_history.map((h) => h.end).filter((e, i, a) => e && e !== a[i - 1]);
     if (ends.length > 1) lines.push(`- End date changed: ${ends.join(" → ")}.`);
     const q = [cnt(c.planned) && `planned ${cnt(c.planned)}`, cnt(c.minimum) ? `minimum ${cnt(c.minimum)}` : c.minimum ? "no minimum" : null, cnt(c.maximum) ? `maximum ${cnt(c.maximum)}` : c.maximum ? "no maximum" : null].filter(Boolean);
     if (q.length) lines.push(`- Shares sought: ${q.join("; ")}.`);
+    if (c.ownership_before_pct) lines.push(`- Offeror's ownership before: ${c.ownership_before_pct.value}% (computed from the filing's voting-rights table).`);
     const o = c.ownership_after_pct;
     if (o && (o.if_all_bought || o.at_minimum)) lines.push(`- Offeror's ownership after: ${[o.if_all_bought && `${o.if_all_bought}% if all are bought`, o.at_minimum && `${o.at_minimum}% at the minimum`].filter(Boolean).join(", ")}.`);
+    const yn = (b: boolean | null | undefined) => (b === true ? "yes" : b === false ? "no" : null);
+    const plan = [yn(c.delisting_expected) && `delisting expected: ${yn(c.delisting_expected)}`, c.squeeze_out?.planned && `squeeze-out planned${c.squeeze_out.method ? ` (${c.squeeze_out.method})` : ""}`].filter(Boolean);
+    if (plan.length) lines.push(`- ${plan.join("; ")}.`);
     const s = c.subject_opinion;
     if (s?.stance || s?.tendering) {
       lines.push(`- Subject's opinion${s.filed ? ` (${s.filed}${s.by && !/^subject/.test(s.by) ? `, as stated by the ${s.by}` : ""})` : ""}: ${[s.stance && (STANCE[s.stance] ?? s.stance), s.tendering && (TENDER[s.tendering] ?? s.tendering)].filter(Boolean).join(", ")}.`);
@@ -119,7 +136,7 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
     if (c.result) {
       const t = c.result.tendered?.count ? `${commas(c.result.tendered.count)} tendered` : null;
       const pu = c.result.purchased?.count ? `${commas(c.result.purchased.count)} purchased` : null;
-      lines.push(`- Result${c.result.filed ? ` (${c.result.filed})` : ""}: ${c.result.outcome ?? "–"}${t || pu ? ` — ${[t, pu].filter(Boolean).join(", ")}` : ""}.`);
+      lines.push(`- Result${c.result.filed ? ` (${c.result.filed})` : ""}: ${c.result.outcome ?? "–"}${t || pu ? ` — ${[t, pu].filter(Boolean).join(", ")}` : ""}${c.result.ownership_after_pct ? `; offeror's ownership after: ${c.result.ownership_after_pct}%` : ""}.`);
     }
     lines.push(`- Filings: ${c.filings.count}, ${c.filings.first ?? "–"} to ${c.filings.last ?? "–"}.`);
   }

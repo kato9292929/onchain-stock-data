@@ -71,3 +71,27 @@ test("tob: a registration on the pre-2026 taxonomy (no 買付け等の概要): p
   assert.equal(t.minimum.count, "247563");
   assert.equal(t.purpose, null);
 });
+
+test("tob: premium as the registration states it (Tiger, 2972, January)", async () => {
+  const { premium } = await import("../../lib/edinet-tob.ts");
+  const p = premium(FIX.jan240);
+  assert.equal(p.reference_date, "2026-01-05");
+  assert.deepEqual(p.values.map((v) => [v.base, v.pct, v.reference_price_jpy]), [
+    ["close", "21.4", "103000"],
+    ["1-month average", "21.1", "103189"],
+    ["3-month average", "23.2", "101498"],
+    ["6-month average", "26.4", "98926"],
+  ]);
+});
+
+test("tob: a discount is negative; settlement start; plans from fixed phrases", async () => {
+  const { premium, settlementStart, plans } = await import("../../lib/edinet-tob.ts");
+  const s = (element_id, text) => [{ element_id: `x:${element_id}`, label_ja: null, text }];
+  const d = premium(s("BasisTextBlock", "本公開買付けの公表日の前営業日である2026年３月２日の終値1,000円に対して10.0％のディスカウントを行った価格です。"));
+  assert.equal(d.values[0].pct, "-10.0");
+  assert.equal(settlementStart(s("SettlementTextBlock", "（２）【決済の開始日】\n2027年１月12日（火曜日）")), "2027-01-12");
+  const p = plans(s("PurposeOfPurchaseEtcTextBlock", "対象者株式は所定の手続を経て上場廃止となる見込みです。…株式併合を行うことを対象者に要請する予定です。公開買付者は対象者の親会社であり"));
+  assert.equal(p.delisting_expected, true);
+  assert.equal(p.squeeze_out_method, "share consolidation");
+  assert.equal(p.relation_to_subject, "parent company of the subject");
+});
