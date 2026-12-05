@@ -7,7 +7,7 @@ import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
 import { chatRows, sourceColumns, sourceRows } from "@/lib/edinet-financials-layout";
 import { financialsText } from "@/lib/edinet-text";
-import { normalize, KEYS } from "@/lib/edinet-financials-normalized";
+import { normalizedBody } from "@/lib/edinet-financials-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,11 +30,6 @@ const PROCESSED_BY =
   "期末日は書類の XBRL（type=1）のコンテキストから読む。値は 1 つずつ、書類のインライン XBRL（閲覧画面の HTML）で、同じタグが同じ値で、" +
   "その期の列・その範囲（連結／提出会社）の表にあることを確かめたものだけを返し、label_ja はそのタグが置かれた行の見出し、" +
   "period_heading はその列の見出し（原本の言葉のまま）。確かめられなかった値は返さず not_verified に並べる。";
-
-const NORMALIZED_BY =
-  "onchain-stock-data — 最新の有価証券報告書の「主要な経営指標等の推移」と損益計算書の営業利益のうち、書類のインライン XBRL の表の同じ行・同じ期に" +
-  "同じ値があると確かめた値だけを、会計基準（日本基準・IFRS・米国基準）によらず同じキーに当てたもの（どの要素をどのキーに当てたかは mapping）。" +
-  "金額は円の値を 100 万で割って百万円にしただけ。比率は報告書に載っていればその値、なければここで計算（computed: true と計算式）。株価が要る指標は返さない。モデルは使っていない。";
 
 const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
 
@@ -123,34 +118,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         },
       });
     }
-    const n = normalize([...summary.series, ...operating.series]);
-    const payoutGap = (n.ratios.payout_ratio as { not_computed?: string[]; not_computed_reason?: string }).not_computed;
-    const body = {
-      company,
-      report: reportInfo,
-      periods: n.periods,
-      figures: n.figures,
-      ratios: n.ratios,
-      notes: [
-        "Amounts in JPY millions (the filed yen value / 1,000,000); per-share values in yen; ratios in percent.",
-        "Each key is the same for every company whatever its accounting standard; source.mapping names the element used and the row heading it has in the report.",
-        "operating_income comes from the income statement, which shows the current and prior year only.",
-        "Ratios marked computed: true are calculated here from the values above (formula given); the others are the report's own.",
-        "null: the report does not carry the item (e.g. a bank has no net sales), or the value is not shown for that year.",
-        ...(payoutGap?.length
-          ? [`payout_ratio is null for ${payoutGap.join(", ")}: ${(n.ratios.payout_ratio as { not_computed_reason?: string }).not_computed_reason}.`]
-          : []),
-      ],
-      source: {
-        ...sourceBase,
-        processed_by: NORMALIZED_BY,
-        pipeline: "edinet-financials-v4",
-        keys: Object.fromEntries(KEYS.map((k) => [k.key, k.label])),
-        mapping: n.mapping,
-        as_filed: `/api/edinet/financials/${code}?as_filed=1 returns every item of the table as the report shows it (same price)`,
-      },
-    };
-    return NextResponse.json({ text: financialsText(body as Parameters<typeof financialsText>[0]), ...body });
+    const body = normalizedBody({ code, company, report: reportInfo, sourceBase, series: [...summary.series, ...operating.series] });
+    return NextResponse.json({ text: financialsText(body), ...body });
   } catch (err) {
     return NextResponse.json(
       { error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE },

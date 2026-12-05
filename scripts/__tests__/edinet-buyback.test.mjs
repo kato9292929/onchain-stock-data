@@ -25,3 +25,13 @@ test("buyback: NTT (percent signs) and House of Rose (one purchase)", () => {
   const h = readReport(FIX.buybacks_7506[0].sections);
   assert.deepEqual([h.resolutions[0].resolved_on, h.resolutions[0].cap.jpy, h.resolutions[0].month.jpy, h.resolutions[0].progress_pct.jpy, h.issued_shares], ["2026-11-18", "57582000", "53469000", "92.86", "4702430"]);
 });
+
+test("buybacks: what was bought before the months shown is the cumulative minus them (Resona, 2026-05-12)", async () => {
+  const { earlier } = await import("../../lib/edinet-buyback.ts");
+  const months = { "2026-06": { shares: "4692500", jpy: "9920882900" }, "2026-07": { shares: "5427100", jpy: "12413037200" }, "2026-08": { shares: "752900", jpy: "1664689850" } };
+  const e = earlier(months, { shares: "16206200", jpy: "34999854400" }).before_months_shown;
+  assert.equal(e.before, "2026-06");
+  assert.equal(e.shares, "5333700");
+  assert.equal(e.jpy, "11001244450");
+  assert.deepEqual(earlier(months, { shares: "10872500", jpy: "23998609950" }), {});
+});

@@ -96,6 +96,28 @@ export function capPct(cap: string | null, issued: string | null) {
   return { value: (Math.round((Number(cap) / Number(issued)) * 10000) / 100).toFixed(2), computed: true, formula: "cap shares / issued shares × 100 (issued shares of the latest report)" };
 }
 
+/**
+ * What was bought before the first month shown (its report is older than the window, or was not read): the cumulative
+ * total minus the months shown, exact (computed). Nothing when they add up. Pure.
+ */
+export function earlier(months: Record<string, { shares: string | null; jpy: string | null }>, cumulative: { shares: string | null; jpy: string | null } | null) {
+  const sum = (k: "shares" | "jpy") => Object.values(months).reduce((a, m) => a + BigInt(m[k] ?? "0"), BigInt(0));
+  const gap = (k: "shares" | "jpy") => (cumulative?.[k] && /^\d+$/.test(cumulative[k]!) ? BigInt(cumulative[k]!) - sum(k) : null);
+  const s = gap("shares");
+  const y = gap("jpy");
+  if (!s || s <= BigInt(0)) return {};
+  const first = Object.keys(months).sort()[0] ?? null;
+  return {
+    before_months_shown: {
+      before: first,
+      shares: s.toString(),
+      jpy: y && y > BigInt(0) ? y.toString() : null,
+      computed: true,
+      formula: "cumulative minus the months shown (those months' reports are older than 180 days or were not read)",
+    },
+  };
+}
+
 const MAX_READS = 8;
 const pdf = (id: string) => `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(id)}.pdf`;
 
@@ -141,6 +163,7 @@ export async function buybackSummary(ctx: SummaryContext) {
       cap_pct_of_issued: capPct(r.cap.shares, r.issued),
       months: Object.fromEntries(Object.entries(r.months).sort(([a], [b]) => a.localeCompare(b)).map(([m, v]) => [m, { shares: v.shares, jpy: v.jpy }])),
       cumulative: { as_of: r.latest?.as_of ?? null, ...(r.latest?.cumulative ?? { shares: null, jpy: null }) },
+      ...earlier(r.months, r.latest?.cumulative ?? null),
       progress_pct: r.latest?.progress_pct ?? null,
       issued_shares: r.issued,
       treasury_shares: r.treasury,

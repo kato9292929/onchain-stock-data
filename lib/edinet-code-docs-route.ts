@@ -147,21 +147,39 @@ export interface DocKind {
   items?: (read: Read) => Record<string, unknown>[];
 }
 
+type FindKind = Pick<DocKind, "path" | "codes" | "windowDays" | "asSubject" | "excludeFunds">;
+/** The company's documents of a kind (kept 10 minutes in this instance). */
+const findFor = (kind: FindKind, code: string) =>
+  remember(`find:${kind.path}:${code}`, 10 * 60_000, async () => {
+    const names = await getCodeList();
+    return { names, docs: await companyDocuments(code, { codes: kind.codes, windowDays: kind.windowDays, asSubject: kind.asSubject, excludeFunds: kind.excludeFunds, names }) };
+  });
+const company = (code: string, names: CodeList | null, docs: EdinetDoc[]) => {
+  const own = docs.find((d) => d.sec_code === secCodeFor(code) || (!d.sec_code && !!d.edinet_code && names?.entries?.get(d.edinet_code)?.code === code));
+  const entry = own?.edinet_code ? names?.entries?.get(own.edinet_code) : [...(names?.entries?.values() ?? [])].find((e) => e.code === code);
+  return { code, name_en: entry?.name_en ?? (own ? nameEn(names, own.filer_name, own.edinet_code) : null), name_ja: entry?.name ?? own?.filer_name ?? null };
+};
+const readMany = async (list: EdinetDoc[]) => {
+  const got = await readAll(list, (d) => readRemembered(d.doc_id));
+  return new Map(got.map((g) => [g.doc.doc_id, g.ok ? g.value : null]));
+};
+const summarize = (kind: Pick<DocKind, "summary">, code: string, names: CodeList | null, docs: EdinetDoc[]) =>
+  kind.summary!({ code, company: company(code, names, docs), docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
+
+/** A kind's processed answer for a company without going through its paid route; null when it has no such document. */
+export async function summaryFor(kind: FindKind & Pick<DocKind, "summary" | "text">, code: string) {
+  const { names, docs } = await findFor(kind, code);
+  if (!docs.length) return null;
+  const body = await summarize(kind, code, names, docs);
+  return { text: kind.text ? kind.text(body) : null, body };
+}
+
 export function codeDocsRoute(kind: DocKind) {
   const codeOf = (req: NextRequest) => {
     const seg = new URL(req.url).pathname.split("/").filter(Boolean);
     return decodeURIComponent(seg[seg.length - 1] ?? "").trim().toUpperCase();
   };
-  const find = (code: string) =>
-    remember(`find:${kind.path}:${code}`, 10 * 60_000, async () => {
-      const names = await getCodeList();
-      return { names, docs: await companyDocuments(code, { codes: kind.codes, windowDays: kind.windowDays, asSubject: kind.asSubject, excludeFunds: kind.excludeFunds, names }) };
-    });
-  const company = (code: string, names: CodeList | null, docs: EdinetDoc[]) => {
-    const own = docs.find((d) => d.sec_code === secCodeFor(code) || (!d.sec_code && !!d.edinet_code && names?.entries?.get(d.edinet_code)?.code === code));
-    const entry = own?.edinet_code ? names?.entries?.get(own.edinet_code) : [...(names?.entries?.values() ?? [])].find((e) => e.code === code);
-    return { code, name_en: entry?.name_en ?? (own ? nameEn(names, own.filer_name, own.edinet_code) : null), name_ja: entry?.name ?? own?.filer_name ?? null };
-  };
+  const find = (code: string) => findFor(kind, code);
   const sourceBlock = (docs: { ref: string; doc: EdinetDoc; sections?: DocSection[] }[]) => ({
     provider: "EDINET (Financial Services Agency, Japan)",
     attribution: SOURCE_LABEL,
@@ -207,11 +225,7 @@ export function codeDocsRoute(kind: DocKind) {
       const docId = url.searchParams.get("doc_id");
       const sectionId = url.searchParams.get("section");
       if (kind.summary && !docId && !sectionId && url.searchParams.get("sections") !== "1") {
-        const readMany = async (list: EdinetDoc[]) => {
-          const got = await readAll(list, (d) => readRemembered(d.doc_id));
-          return new Map(got.map((g) => [g.doc.doc_id, g.ok ? g.value : null]));
-        };
-        const body = await kind.summary({ code, company: company(code, names, docs), docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
+        const body = await summarize(kind, code, names, docs);
         return NextResponse.json(kind.text ? { text: kind.text(body), ...body } : body);
       }
       // One page of a long section.

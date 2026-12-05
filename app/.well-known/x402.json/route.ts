@@ -146,6 +146,13 @@ export function GET(): NextResponse {
         accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
       },
       {
+        path: "/api/edinet/company/:code",
+        method: "GET",
+        description:
+          "Everything in one listed Japanese company's EDINET filings in one call, as one English text plus JSON: the latest annual report's key figures for five years under common keys with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month; tender offers by or for it (price, period and its changes, minimum, the subject's opinion, the result); extraordinary reports with their reasons. Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC.",
+        accepts: solanaOnlyLeg("/api/edinet/company/:code", EDINET_PRICE_UNITS.company),
+      },
+      {
         path: "/api/edinet/financials/:code",
         method: "GET",
         description:

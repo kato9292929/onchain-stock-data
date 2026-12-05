@@ -1,9 +1,8 @@
 import { codeDocsRoute } from "@/lib/edinet-code-docs-route";
-import { tenderOffersText } from "@/lib/edinet-text";
+import { TENDER_OFFERS_KIND } from "@/lib/edinet-kinds";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { DOC_TYPE_EN } from "@/lib/edinet-docs";
 import { nameEn } from "@/lib/edinet-codelist";
-import { tobSummary } from "@/lib/edinet-tob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,13 +20,8 @@ export const maxDuration = 60;
  */
 const OFFEROR_SIDE = ["240", "250", "260", "270", "280"];
 const route = codeDocsRoute({
-  summary: tobSummary,
-  text: tenderOffersText,
-  path: "/api/edinet/tender-offers",
-  codes: ["240", "250", "260", "270", "280", "290", "300", "310", "320"],
-  windowDays: 365,
+  ...TENDER_OFFERS_KIND,
   maxDocuments: 5,
-  asSubject: true,
   units: EDINET_PRICE_UNITS.tender_offers,
   pipeline: "edinet-tender-offers-v2",
   description:
