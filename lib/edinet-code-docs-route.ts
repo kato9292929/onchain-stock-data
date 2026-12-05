@@ -111,7 +111,22 @@ const translated = (t: Translation) => ({
   ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}) } : {}),
 });
 
+export type ReadDoc = Read;
+/** What a summary gets: the company's documents (newest first), the code list, and a reader (cached, EDINET-gentle). */
+export interface SummaryContext {
+  code: string;
+  company: { code: string; name_en: string | null; name_ja: string | null };
+  docs: EdinetDoc[];
+  names: CodeList | null;
+  read: (doc: EdinetDoc) => Promise<Read>;
+  /** Read several, three at a time; one that cannot be read is null. */
+  readMany: (docs: EdinetDoc[]) => Promise<Map<string, Read | null>>;
+  now: Date;
+}
+
 export interface DocKind {
+  /** The processed answer (the default). The documents as written stay available with ?sections=1. */
+  summary?: (ctx: SummaryContext) => Promise<Record<string, unknown>>;
   path: string;
   codes: string[];
   windowDays: number;
@@ -187,9 +202,17 @@ export function codeDocsRoute(kind: DocKind) {
       const { names, docs } = await find(code);
       if (!docs.length) return NextResponse.json({ error: "no_documents", code, window_days: kind.windowDays, source: SOURCE_LABEL }, { status: 404 });
 
-      // One page of a long section.
       const docId = url.searchParams.get("doc_id");
       const sectionId = url.searchParams.get("section");
+      if (kind.summary && !docId && !sectionId && url.searchParams.get("sections") !== "1") {
+        const readMany = async (list: EdinetDoc[]) => {
+          const got = await readAll(list, (d) => readRemembered(d.doc_id));
+          return new Map(got.map((g) => [g.doc.doc_id, g.ok ? g.value : null]));
+        };
+        const body = await kind.summary({ code, company: company(code, names, docs), docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
+        return NextResponse.json(body);
+      }
+      // One page of a long section.
       if (docId && !sectionId) {
         // One page of a document: its sections in order, at most PAGE_CHARS Japanese characters.
         const doc = docs.find((d) => d.doc_id === docId);
