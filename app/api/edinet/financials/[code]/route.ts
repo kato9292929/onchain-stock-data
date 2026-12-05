@@ -6,6 +6,7 @@ import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
 import { chatRows, sourceColumns, sourceRows } from "@/lib/edinet-financials-layout";
+import { normalize, KEYS } from "@/lib/edinet-financials-normalized";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,11 @@ const PROCESSED_BY =
   "期末日は書類の XBRL（type=1）のコンテキストから読む。値は 1 つずつ、書類のインライン XBRL（閲覧画面の HTML）で、同じタグが同じ値で、" +
   "その期の列・その範囲（連結／提出会社）の表にあることを確かめたものだけを返し、label_ja はそのタグが置かれた行の見出し、" +
   "period_heading はその列の見出し（原本の言葉のまま）。確かめられなかった値は返さず not_verified に並べる。";
+
+const NORMALIZED_BY =
+  "onchain-stock-data — 最新の有価証券報告書の「主要な経営指標等の推移」と損益計算書の営業利益のうち、書類のインライン XBRL の表の同じ行・同じ期に" +
+  "同じ値があると確かめた値だけを、会計基準（日本基準・IFRS・米国基準）によらず同じキーに当てたもの（どの要素をどのキーに当てたかは mapping）。" +
+  "金額は円の値を 100 万で割って百万円にしただけ。比率は報告書に載っていればその値、なければここで計算（computed: true と計算式）。株価が要る指標は返さない。モデルは使っていない。";
 
 const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
 
@@ -77,37 +83,66 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     const operating = placeOnPage(read.operating_income, read.facts);
     const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
     const pdfUrl = `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(report.doc_id)}.pdf`;
+    const company = { code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name };
+    const reportInfo = {
+      type: report.doc_type_code === "130" ? "Amended annual securities report" : "Annual securities report",
+      type_ja: DOC_TYPE[report.doc_type_code ?? ""] ?? null,
+      submitted: report.submit_datetime?.slice(0, 10) ?? null,
+      fiscal_year_end: read.fiscal_year_end,
+      accounting_standard: read.accounting_standard,
+    };
+    const sourceBase = {
+      provider: SOURCE,
+      attribution: SOURCE_LABEL,
+      terms: PDL_URL,
+      edited: EDITED_LABEL,
+      doc_id: report.doc_id,
+      url: pdfUrl,
+      corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
+      verification: "every value was found on the report's inline XBRL pages: same element and context, same value, under the column of its year, in the table of its scope",
+    };
+    // ?as_filed=1: every item of the table as the report shows it (the earlier answer).
+    if (new URL(req.url).searchParams.get("as_filed") === "1") {
+      return NextResponse.json({
+        company,
+        report: reportInfo,
+        key_figures: chatRows(summary.series),
+        operating_profit: chatRows(operating.series),
+        source: {
+          ...sourceBase,
+          processed_by: PROCESSED_BY,
+          pipeline: "edinet-financials-v3",
+          names_en: NAMES_EN_SOURCE,
+          labels: "item: the EDINET taxonomy's English label (a filer's own element: its own taxonomy's); item_ja: the row heading as the report words it",
+          extension_labels: "an element marked extension is the filer's own; its English label is the filer's (_lab-en.xml)",
+          periods: sourceColumns([...summary.series, ...operating.series]),
+          elements: [...sourceRows(summary.series), ...sourceRows(operating.series)],
+          not_verified: [...summary.not_verified, ...operating.not_verified],
+          not_numeric: read.not_numeric,
+        },
+      });
+    }
+    const n = normalize([...summary.series, ...operating.series]);
     return NextResponse.json({
-      company: { code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name },
-      report: {
-        type: report.doc_type_code === "130" ? "Amended annual securities report" : "Annual securities report",
-        type_ja: DOC_TYPE[report.doc_type_code ?? ""] ?? null,
-        submitted: report.submit_datetime?.slice(0, 10) ?? null,
-        fiscal_year_end: read.fiscal_year_end,
-        accounting_standard: read.accounting_standard,
-      },
-      // 主要な経営指標等の推移, as the report's table shows it.
-      key_figures: chatRows(summary.series),
-      // From the income statement (current and prior year).
-      operating_profit: chatRows(operating.series),
+      company,
+      report: reportInfo,
+      periods: n.periods,
+      figures: n.figures,
+      ratios: n.ratios,
+      notes: [
+        "Amounts in JPY millions (the filed yen value / 1,000,000); per-share values in yen; ratios in percent.",
+        "Each key is the same for every company whatever its accounting standard; source.mapping names the element used and the row heading it has in the report.",
+        "operating_income comes from the income statement, which shows the current and prior year only.",
+        "Ratios marked computed: true are calculated here from the values above (formula given); the others are the report's own.",
+        "null: the report does not carry the item (e.g. a bank has no net sales), or the value is not shown for that year.",
+      ],
       source: {
-        provider: SOURCE,
-        attribution: SOURCE_LABEL,
-        terms: PDL_URL,
-        edited: EDITED_LABEL,
-        processed_by: PROCESSED_BY,
-        pipeline: "edinet-financials-v3",
-        doc_id: report.doc_id,
-        url: pdfUrl,
-        corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
-        names_en: NAMES_EN_SOURCE,
-        labels: "item: the EDINET taxonomy's English label (a filer's own element: its own taxonomy's); item_ja: the row heading as the report words it",
-        verification: "every value was found on the report's inline XBRL pages: same element and context, same value, under the column of its year, in the table of its scope",
-        extension_labels: "an element marked extension is the filer's own; its English label is the filer's (_lab-en.xml)",
-        periods: sourceColumns([...summary.series, ...operating.series]),
-        elements: [...sourceRows(summary.series), ...sourceRows(operating.series)],
-        not_verified: [...summary.not_verified, ...operating.not_verified],
-        not_numeric: read.not_numeric,
+        ...sourceBase,
+        processed_by: NORMALIZED_BY,
+        pipeline: "edinet-financials-v4",
+        keys: Object.fromEntries(KEYS.map((k) => [k.key, k.label])),
+        mapping: n.mapping,
+        as_filed: `/api/edinet/financials/${code}?as_filed=1 returns every item of the table as the report shows it (same price)`,
       },
     });
   } catch (err) {

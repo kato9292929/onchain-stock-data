@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const { normalize, toMillions } = await import("../../lib/edinet-financials-normalized.ts");
+// Toyota's values as confirmed on its 2026 annual report's pages (bought in production 2026-12-05).
+const TOYOTA = JSON.parse(readFileSync("scripts/__tests__/fixtures/edinet-financials-7203-placed.json", "utf8"));
+
+test("financials normalized: yen to JPY millions exactly", () => {
+  assert.equal(toMillions("50684952000000"), "50684952");
+  assert.equal(toMillions("-4189736000000"), "-4189736");
+  assert.equal(toMillions("1500000"), "1.5");
+  assert.equal(toMillions("12345"), "0.012345");
+});
+
+test("financials normalized: Toyota (IFRS) under the common keys", () => {
+  const n = normalize(TOYOTA);
+  assert.deepEqual(n.periods, ["FY2022/3", "FY2023/3", "FY2024/3", "FY2025/3", "FY2026/3"]);
+  assert.equal(n.figures.revenue.values["FY2026/3"], "50684952");
+  assert.match(n.mapping.revenue.element_id, /OperatingRevenuesIFRSKeyFinancialData$/);
+  assert.equal(n.figures.net_income_parent.values["FY2026/3"], "3848098");
+  assert.equal(n.figures.pretax_income.values["FY2026/3"], "5152996");
+  assert.equal(n.figures.ordinary_income, null, "IFRS: no ordinary income; the parent-only Japanese GAAP row is not mixed in");
+  assert.equal(n.figures.dps.scope, "Parent company");
+  assert.match(n.mapping.bps.element_id, /EquityToAssetRatioIFRS/, "IFRS BPS sits under EquityToAssetRatioIFRS in the taxonomy");
+  assert.match(n.mapping.equity_ratio.element_id, /RatioOfOwnersEquityToGrossAssetsIFRS/);
+  assert.equal(n.ratios.roe.computed, false);
+  assert.equal(n.figures.operating_income.values["FY2022/3"], null, "the income statement shows two years");
+  // ROA FY2026/3 by hand: 3,848,098 / ((total assets FY2025/3 + FY2026/3) / 2) × 100.
+  const ta = n.figures.total_assets.values;
+  const roa = (3848098 / ((Number(ta["FY2025/3"]) + Number(ta["FY2026/3"])) / 2)) * 100;
+  assert.equal(n.ratios.roa.values["FY2026/3"], (Math.round(roa * 100) / 100).toFixed(2));
+  assert.equal(n.ratios.revenue_growth.values["FY2026/3"], (Math.round(((50684952 / 48036704) * 100 - 100) * 100) / 100).toFixed(2));
+  assert.equal(n.ratios.revenue_cagr_3y.value, (Math.round((Math.pow(50684952 / 37154298, 1 / 3) - 1) * 10000) / 100).toFixed(2));
+});
