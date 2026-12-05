@@ -1,0 +1,2986 @@
+{
+"source": "EDINET taxonomy 2026 (FSA, 2025-11-11): 1e_ElementList.xlsx sheets 15, 27, 61-68",
+"elements": {
+"jpcrp-esr_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CompanyNameCoverPage": {
+"label_ja": "会社名",
+"label_en": "Company name",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CompanyNameInEnglishCoverPage": {
+"label_ja": "英訳名",
+"label_en": "Company name in English",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:TitleAndNameOfRepresentativeCoverPage": {
+"label_ja": "代表者の役職氏名",
+"label_en": "Title and name of representative",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:AddressOfRegisteredHeadquarterCoverPage": {
+"label_ja": "本店の所在の場所",
+"label_en": "Address of registered headquarter",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:TelephoneNumberNearestPlaceOfContactCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:NameOfContactPersonNearestPlaceOfContactCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ReasonForFilingTextBlock": {
+"label_ja": "提出理由",
+"label_en": "Reason for filing",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PublicOfferingOrSecondaryDistributionOfSecuritiesOutsideJapanTextBlock": {
+"label_ja": "本邦以外の地域における有価証券の募集又は売出",
+"label_en": "Public offering or secondary distribution of securities outside Japan",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PrivatePlacementOfSecuritiesTextBlock": {
+"label_ja": "有価証券の私募等による発行",
+"label_en": "Private placement of securities",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:IssueOfStockOptionsNotSubjectToSecuritiesRegistrationTextBlock": {
+"label_ja": "届出を要しない株券等又は新株予約権証券等の発行",
+"label_en": "Issuance of shares or share acquisition rights not subject to securities registration",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ChangesInParentCompaniesOrSpecifiedSubsidiariesTextBlock": {
+"label_ja": "親会社又は特定子会社の異動",
+"label_en": "Change to parent or specified subsidiaries",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ChangesInMajorShareholderTextBlock": {
+"label_ja": "主要株主の異動",
+"label_en": "Change to major shareholders",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:NotificationOfRequestForSaleOfSharesFromSpecialControllingShareholdersOrDecisionOnWhetherToApproveRequestForSaleOfSharesOrNotTextBlock": {
+"label_ja": "特別支配株主から株式等売渡請求の通知がされた場合又は当該株式等売渡請求を承認するか否かが決定された場合",
+"label_en": "Receipt of notice from special controlling shareholder about demand for cash-out of shares, etc. or determination on whether to approve this demand",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnHoldingShareholdersMeetingToAcquireAllClassSharesSubjectToWhollyCallTextBlock": {
+"label_ja": "全部取得条項付種類株式の全部の取得を目的とする株主総会の招集の決定",
+"label_en": "Determination to hold shareholders meeting for purpose of acquiring all shares subject to class-wide call",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnHoldingShareholdersMeetingForPurposeOfReverseStockSplitTextBlock": {
+"label_ja": "株式の併合を目的とする株主総会の招集の決定",
+"label_en": "Determination to hold shareholders meeting for purpose of consolidation of shares",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:SignificantDisasterTextBlock": {
+"label_ja": "重要な災害の発生",
+"label_en": "Significant disaster",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CommencementOrResolutionOfLitigationTextBlock": {
+"label_ja": "訴訟の提起又は解決",
+"label_en": "Filing or settlement of litigation",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnShareExchangeTextBlock": {
+"label_ja": "株式交換の決定",
+"label_en": "Determination on share exchange",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnShareTransferTextBlock": {
+"label_ja": "株式移転の決定",
+"label_en": "Determination on share transfer",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAbsorptionTypeSplitTextBlock": {
+"label_ja": "吸収分割の決定",
+"label_en": "Determination on absorption-type company split",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnIncorporationTypeSplitTextBlock": {
+"label_ja": "新設分割の決定",
+"label_en": "Determination on incorporation-type company split",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAbsorptionTypeMergerTextBlock": {
+"label_ja": "吸収合併の決定",
+"label_en": "Determination on absorption-type merger",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnConsolidationTypeMergerTextBlock": {
+"label_ja": "新設合併の決定",
+"label_en": "Determination on consolidation-type merger",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnTransferOrAcquisitionOfBusinessTextBlock": {
+"label_ja": "事業の譲渡又は譲受けの決定",
+"label_en": "Determination on sale or acquisition of business",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAcquisitionOfSubsidiaryTextBlock": {
+"label_ja": "子会社取得の決定",
+"label_en": "Determination on acquisition of subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ChangesInRepresentativeDirectorsTextBlock": {
+"label_ja": "代表取締役の異動",
+"label_en": "Change to representative directors",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ResolutionOfShareholdersMeetingTextBlock": {
+"label_ja": "株主総会における決議",
+"label_en": "Resolutions by shareholders meeting",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:AmendmentOrRejectionByShareholdersMeetingTextBlock": {
+"label_ja": "株主総会における修正又は否決",
+"label_en": "Amendment or rejection by shareholders meeting",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ChangeInIndependentAuditorsTextBlock": {
+"label_ja": "監査公認会計士等の異動",
+"label_en": "Change of independent auditors",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PetitionEtcForCommencementOfBankruptcyProceedingsTextBlock": {
+"label_ja": "破産手続開始の申立て等",
+"label_en": "Petition for commencement of bankruptcy proceedings",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:LikelihoodOfUncollectibleOrDelinquentAccountsTextBlock": {
+"label_ja": "取立不能又は取立遅延債権のおそれ",
+"label_en": "Receivables likely to become uncollectible or delinquent",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:EventWithSignificantEffectsOnFinancialPositionBusinessPerformanceAndCashFlowsTextBlock": {
+"label_ja": "財政状態、経営成績及びキャッシュ・フローの状況に著しい影響を与える事象",
+"label_en": "Event with significant effects on financial position, operating results and cash flows",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CorporateShareholderGovernanceAgreementTextBlock": {
+"label_ja": "企業・株主間のガバナンスに関する合意",
+"label_en": "Corporate-shareholder governance agreement",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CorporateShareholderAgreementOnShareTransferEtcTextBlock": {
+"label_ja": "企業・株主間の株式処分等に関する合意",
+"label_en": "Corporate-shareholder agreement on share transfer, etc.",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:FinancialCovenantsTextBlock": {
+"label_ja": "財務上の特約",
+"label_en": "Financial covenants",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ModificationOfFinancialCovenantsTextBlock": {
+"label_ja": "財務上の特約の変更",
+"label_en": "Modification of financial covenants",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:SignificantDisasterAffectingConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社に係る重要な災害の発生",
+"label_en": "Significant disaster affecting consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:CommencementOrResolutionOfLitigationAgainstConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社に対する訴訟の提起又は解決",
+"label_en": "Filing or settlement of litigation against consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnShareExchangeOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の株式交換の決定",
+"label_en": "Determination on share exchange of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnShareTransferOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の株式移転の決定",
+"label_en": "Determination on share transfer of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAbsorptionTypeSplitOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の吸収分割の決定",
+"label_en": "Determination on absorption-type company split of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnIncorporationTypeSplitOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の新設分割の決定",
+"label_en": "Determination on incorporation-type company split of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAbsorptionTypeMergerOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の吸収合併の決定",
+"label_en": "Determination on absorption-type merger of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnConsolidationTypeMergerOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の新設合併の決定",
+"label_en": "Determination on consolidation-type merger of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnTransferOrAcquisitionOfBusinessOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社の事業の譲渡又は譲受けの決定",
+"label_en": "Determination on sale or acquisition of business of consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:DecisionOnAcquisitionOfSubsidiaryByConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社による子会社取得の決定",
+"label_en": "Determination on acquisition of subsidiary by consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:PetitionForCommencementOfBankruptcyProceedingsAgainstConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社に係る破産手続開始の申立て等",
+"label_en": "Petition for commencement of bankruptcy proceedings filed by or against consolidated subsidiary",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:LikelihoodOfUncollectibleOrDelinquentAccountsOfConsolidatedSubsidiaryTextBlock": {
+"label_ja": "連結子会社に係る取立不能又は取立遅延債権のおそれ",
+"label_en": "Receivables of consolidated subsidiary likely to become uncollectible or delinquent",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:EventWithSignificantEffectsOnFinancialPositionBusinessPerformanceAndCashFlowsOfGroupTextBlock": {
+"label_ja": "連結会社の財政状態、経営成績及びキャッシュ・フローの状況に著しい影響を与える事象",
+"label_en": "Event with significant effects on financial position, business performance, and cash flows of group",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:FinancialCovenantsOfConsolidatedSubsidiariesTextBlock": {
+"label_ja": "連結子会社の財務上の特約",
+"label_en": "Financial covenants of consolidated subsidiaries",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:ModificationOfFinancialCovenantsOfConsolidatedSubsidiariesTextBlock": {
+"label_ja": "連結子会社の財務上の特約の変更",
+"label_en": "Modification of financial covenants of consolidated subsidiaries",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-esr_cor:NewMattersOrChangesInPublicOfferingInformationThroughToLastDayBeforeIPOTextBlock": {
+"label_ja": "新規上場等の前日までにおける株式公開情報の発生又は変更",
+"label_en": "Addition or change to IPO-specific disclosure items that arise before IPO",
+"type": "textBlockItemType",
+"forms": [
+"esr"
+]
+},
+"jpcrp-sbr_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:ClauseOfStipulationCoverPage": {
+"label_ja": "根拠条文",
+"label_en": "Clause of stipulation",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:ReportingPeriodCoverPage": {
+"label_ja": "報告期間",
+"label_en": "Reporting period",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:CompanyNameCoverPage": {
+"label_ja": "会社名",
+"label_en": "Company name",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:CompanyNameInEnglishCoverPage": {
+"label_ja": "英訳名",
+"label_en": "Company name in English",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:TitleAndNameOfRepresentativeCoverPage": {
+"label_ja": "代表者の役職氏名",
+"label_en": "Title and name of representative",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:AddressOfRegisteredHeadquarterCoverPage": {
+"label_ja": "本店の所在の場所",
+"label_en": "Address of registered headquarter",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:TelephoneNumberAddressOfRegisteredHeadquarterCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:TelephoneNumberNearestPlaceOfContactCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:NameOfContactPersonNearestPlaceOfContactCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:ClassesOfSharesTextBlock": {
+"label_ja": "株式の種類",
+"label_en": "Classes of shares",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:AcquisitionsByResolutionOfShareholdersMeetingTextBlock": {
+"label_ja": "株主総会決議による取得の状況",
+"label_en": "Acquisitions by resolution of shareholders' meeting",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:AcquisitionsByResolutionOfBoardOfDirectorsMeetingTextBlock": {
+"label_ja": "取締役会決議による取得の状況",
+"label_en": "Acquisitions by resolution of board of directors' meeting",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:DisposalsOfTreasurySharesTextBlock": {
+"label_ja": "処理状況",
+"label_en": "Disposals of treasury shares",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jpcrp-sbr_cor:HoldingOfTreasurySharesTextBlock": {
+"label_ja": "保有状況",
+"label_en": "Holding of treasury shares",
+"type": "textBlockItemType",
+"forms": [
+"sbr"
+]
+},
+"jptoi_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:FullNameOrNameOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の名称",
+"label_en": "Full name or name of filer of notification",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto"
+]
+},
+"jptoi_cor:LocationOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の所在地",
+"label_en": "Location of filer of notification",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto"
+]
+},
+"jptoi_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:NameOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の氏名又は名称",
+"label_en": "Name of legal representative",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の住所又は所在地",
+"label_en": "Residential address or location of legal representative",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:NearestPlaceOfContactLegalRepresentativeCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:TelephoneNumberLegalRepresentativeCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:NameOfContactPersonLegalRepresentativeCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton",
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:ClassesOfSharesRelatedToListedShareCertificatesEtcToAcquireByPurchaseEtcTextBlock": {
+"label_ja": "買付け等をする上場株券等の種類",
+"label_en": "Classes of listed share certificates, etc. to acquire by purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:PurposesOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の目的",
+"label_en": "Purposes of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:TotalNumberOfOutstandingSharesTextBlock": {
+"label_ja": "発行済株式の総数",
+"label_en": "Total number of issued shares",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:ContentsOfResolutionByShareholdersMeetingTextBlock": {
+"label_ja": "株主総会における決議内容",
+"label_en": "Contents of resolution by shareholders' meeting",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:ContentsOfResolutionByBoardOfDirectorsMeetingTextBlock": {
+"label_ja": "取締役会における決議内容",
+"label_en": "Contents of resolution by board of directors' meeting",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:OtherMattersContentsEtcOfResolutionsEtcByShareholdersMeetingOrBoardOfDirectorsMeetingTextBlock": {
+"label_ja": "その他",
+"label_en": "Other matters",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:ShareCertificatesEtcRelatedToOwnSharesAlreadyAcquiredBySaidResolutionTextBlock": {
+"label_ja": "上記の決議に基づいて既に取得した自己の株式に係る上場株券等",
+"label_en": "Listed share certificates, etc. related to own shares already acquired by said resolution",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:PeriodOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の期間",
+"label_en": "Period of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:PriceOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の価格等",
+"label_en": "Price of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:NumberOfListedShareCertificatesEtcIntendedToPurchaseTextBlock": {
+"label_ja": "買付予定の上場株券等の数",
+"label_en": "Number of listed share certificates, etc. intended to purchase",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:PermitEtcRegardingAcquisitionOfListedShareCertificatesEtcTextBlock": {
+"label_ja": "上場株券等の取得に関する許可等",
+"label_en": "Permit, etc. regarding acquisition of listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:ClassesOfSharesRelatedToListedShareCertificatesEtcTextBlock": {
+"label_ja": "上場株券等の種類",
+"label_en": "Classes of listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:StipulatingLawsTextBlock": {
+"label_ja": "根拠法令",
+"label_en": "Stipulating laws",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:DateAndNumberOfPermitEtcTextBlock": {
+"label_ja": "許可等の日付及び番号",
+"label_en": "Date and number of permit, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HowToAcceptTextBlock": {
+"label_ja": "応募の方法",
+"label_en": "How to accept",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HowToCancelTextBlock": {
+"label_ja": "契約の解除の方法",
+"label_en": "How to cancel",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HowToReturnListedShareCertificatesEtcHowToAcceptAndHowToCancelTextBlock": {
+"label_ja": "上場株券等の返還方法",
+"label_en": "How to return listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:NameAndLocationOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleCustodyAndReturnOfListedShareCertificatesEtcTextBlock": {
+"label_ja": "上場株券等の保管及び返還を行う金融商品取引業者・銀行等の名称及び本店の所在地",
+"label_en": "Name and location of registered head office of financial instruments business operator, bank, etc. to handle custody and return of listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:FundForPurchaseEtcTextBlock": {
+"label_ja": "買付け等に要する資金",
+"label_en": "Fund for purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:DepositsOrBorrowingsEtcWhichCanBeUtilizedAsFundForPurchaseEtcTextBlock": {
+"label_ja": "買付け等に要する資金に充当しうる預金又は借入金等",
+"label_en": "Deposits or borrowings, etc. which can be utilized as fund for purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:NameAndAddressOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleSettlementOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の決済をする金融商品取引業者・銀行等の名称及び本店の所在地",
+"label_en": "Name and address of registered head office of financial instruments business operator, bank, etc. to handle settlement of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:DateOfCommencementOfSettlementTextBlock": {
+"label_ja": "決済の開始日",
+"label_en": "Date of commencement of settlement",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HowToSettleTextBlock": {
+"label_ja": "決済の方法",
+"label_en": "How to settle",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HowToReturnListedShareCertificatesEtcHowToSettleTextBlock": {
+"label_ja": "上場株券等の返還方法",
+"label_en": "How to return listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:DescriptionsOfTermsOfItemsOfArticle27134ReferredByArticle272222IfAnyTextBlock": {
+"label_ja": "法第27条の22の2第2項において準用する法第27条の13第4項第2号に掲げる条件の有無及び内容",
+"label_en": "Descriptions of terms of items of article 27-13(4) referred by article 27-22-2 (2), if any",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:MethodsOfDisclosureOfWithdrawalEtcOfTenderOfferTextBlock": {
+"label_ja": "公開買付けの撤回等の開示の方法",
+"label_en": "Methods of disclosure of withdrawal, etc. of tender offer",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:InformationAboutCancellationRightsOfAcceptingShareholdersEtcTextBlock": {
+"label_ja": "応募株主等の契約の解除権についての事項",
+"label_en": "Information about cancellation rights of accepting shareholders, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:MethodsOfDisclosureIfTermsOfPurchaseEtcIsChangedTextBlock": {
+"label_ja": "買付条件等の変更をした場合の開示の方法",
+"label_en": "Methods of disclosure if terms of purchase, etc. is changed",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:MethodsOfDisclosureIfAmendmentReportIsFiledTextBlock": {
+"label_ja": "訂正届出書を提出した場合の開示の方法",
+"label_en": "Methods of disclosure if amendment report is filed",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:MethodsOfDisclosingResultOfTenderOfferTextBlock": {
+"label_ja": "公開買付けの結果の開示の方法",
+"label_en": "Methods of disclosing result of tender offer",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:OtherInformationOtherTermsAndMethodsOfPurchaseEtcTextBlock": {
+"label_ja": "その他",
+"label_en": "Other information",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:HistoryOfIssuerTextBlock": {
+"label_ja": "発行者の沿革",
+"label_en": "History of issuer",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:PurposesOfIssuerAndDescriptionOfBusinessTextBlock": {
+"label_ja": "発行者の目的及び事業の内容",
+"label_en": "Purposes of issuer and description of business",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:AmountOfStatedCapitalAndNumberOfOutstandingSharesTextBlock": {
+"label_ja": "資本金の額及び発行済株式の総数",
+"label_en": "Amount of stated capital and total number of issued shares",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:FinancialInformationInformationAboutTenderOfferorTextBlock": {
+"label_ja": "経理の状況",
+"label_en": "Financial information",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:InformationAboutSharePricesTextBlock": {
+"label_ja": "株価の状況",
+"label_en": "Information about share prices",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:InformationAboutTenderOfferorSubjectToOngoingDisclosureTextBlock": {
+"label_ja": "継続開示会社たる公開買付者に関する事項",
+"label_en": "Information about tender offeror subject to ongoing disclosure",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:InformationReceivedOnFactAboutLaunchOfTenderOfferEtcTextBlock": {
+"label_ja": "伝達を受けた公開買付け等の実施に関する事実の内容等",
+"label_en": "Information received on fact about launch of tender offer, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-ton"
+]
+},
+"jptoi_cor:NameOfSubjectCompanyTextBlock": {
+"label_ja": "対象者名",
+"label_en": "Name of subject company",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:ClassesOfListedShareCertificatesEtcRelatedToPurchaseEtcTextBlock": {
+"label_ja": "買付け等に係る上場株券等の種類",
+"label_en": "Classes of listed share certificates, etc. related to purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:TenderOfferPeriodTextBlock": {
+"label_ja": "公開買付期間",
+"label_en": "Tender offer period",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto",
+"toi-tor"
+]
+},
+"jptoi_cor:DateOfOfficialOrPublicAnnouncementTextBlock": {
+"label_ja": "公告又は公表日",
+"label_en": "Date of official or public announcement",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:NameOfNewspaperContainingOfficialAnnouncementOrMethodsOfPublicAnnouncementTextBlock": {
+"label_ja": "公告掲載新聞名又は公表の方法",
+"label_en": "Name of newspaper containing official announcement or methods of public announcement",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:ReasonForWithdrawalEtcTextBlock": {
+"label_ja": "撤回等の理由",
+"label_en": "Reason for withdrawal, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:HowAndWhereListedShareCertificatesEtcAreToBeHandedOverTextBlock": {
+"label_ja": "上場株券等の返還方法及び返還場所",
+"label_en": "How and where listed share certificates, etc. are to be handed over",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:DateOfCommencementOfReturnTextBlock": {
+"label_ja": "返還の開始日",
+"label_en": "Date of commencement of return",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:NameAndAddressOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleReturnOfListedShareCertificatesEtcTextBlock": {
+"label_ja": "上場株券等の返還を行う金融商品取引業者・銀行等の名称及び所在地",
+"label_en": "Name and address of registered head office of financial instruments business operator, bank, etc. to handle return of listed share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-wto"
+]
+},
+"jptoi_cor:NameOfFilerCoverPage": {
+"label_ja": "報告者の名称",
+"label_en": "Name of filer",
+"type": "stringItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoi_cor:LocationOfFilerCoverPage": {
+"label_ja": "報告者の所在地",
+"label_en": "Location of filer",
+"type": "stringItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoi_cor:ClassesOfShareCertificatesRelatedToListedShareCertificatesEtcRelatedToPurchaseEtcTextBlock": {
+"label_ja": "買付け等に係る上場株券等の種類",
+"label_en": "Classes of listed share certificates, etc. related to purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoi_cor:DateOfOfficialAnnouncementOfTenderOfferAndNameOfNewspaperContainingItTextBlock": {
+"label_ja": "公開買付けの結果の公告日及び公告掲載新聞名",
+"label_en": "Date of official announcement of tender offer and name of newspaper containing it",
+"type": "textBlockItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoi_cor:NumberOfListedShareCertificatesEtcAcquiredByPurchaseEtcTextBlock": {
+"label_ja": "買付け等を行った上場株券等の数",
+"label_en": "Number of listed share certificates, etc. acquired by purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoi_cor:CalculationForPurchaseEtcByMethodOfProportionalDistributionTextBlock": {
+"label_ja": "あん分比例方式により買付け等を行う場合の計算",
+"label_en": "Calculation for purchase, etc. by method of proportional distribution",
+"type": "textBlockItemType",
+"forms": [
+"toi-tor"
+]
+},
+"jptoo-ton_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FullNameOrNameOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の氏名又は名称",
+"label_en": "Full name or name of filer of notification",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:ResidentialAddressOrLocationOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の住所又は所在地",
+"label_en": "Residential address or location of filer of notification",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の氏名又は名称",
+"label_en": "Name of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の住所又は所在地",
+"label_en": "Residential address or location of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NearestPlaceOfContactLegalRepresentativeCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:TelephoneNumberLegalRepresentativeCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameOfContactPersonLegalRepresentativeCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameOfSubjectCompanyTextBlock": {
+"label_ja": "対象者名",
+"label_en": "Name of subject company",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:ClassesOfShareCertificatesEtcToAcquireByPurchaseEtcTextBlock": {
+"label_ja": "買付け等をする株券等の種類",
+"label_en": "Classes of share certificates, etc. to acquire by purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OverviewOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の概要",
+"label_en": "Overview of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PurposesOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の目的",
+"label_en": "Purposes of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PeriodOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の期間",
+"label_en": "Period of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:WhetherOrNotPeriodMayBeExtendedUponRequestOfSubjectCompanyTextBlock": {
+"label_ja": "対象者の請求に基づく延長の可能性の有無",
+"label_en": "Whether or not period may be extended upon request of subject company",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:ContactInformationForConfirmingAboutExtensionOfPeriodTextBlock": {
+"label_ja": "期間延長の確認連絡先",
+"label_en": "Contact information for confirming about extension of period",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PriceOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の価格",
+"label_en": "Price of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberOfShareCertificatesEtcIntendedToPurchaseTextBlock": {
+"label_ja": "買付予定の株券等の数",
+"label_en": "Number of share certificates, etc. intended to purchase",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock": {
+"label_ja": "買付け等を行った後における株券等所有割合",
+"label_en": "Holding ratio of share certificates, etc. after purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberOfVotingRightsRepresentedByShareCertificatesEtcToBePurchasedA": {
+"label_ja": "買付予定の株券等に係る議決権の数（個） (a)",
+"label_en": "Number of voting rights represented by share certificates, etc. to be purchased (a)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongANumberOfVotingRightsRepresentedByResidualSharesEtcB": {
+"label_ja": "aのうち潜在株券等に係る議決権の数（個） (b)",
+"label_en": "Among (a), number of voting rights represented by residual shares, etc. (b)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongBNumberOfVotingRightsRepresentedByTrustBeneficiaryRightsAndDepositoryReceiptsOfStocksEtcWhichRepresentRightsOfStocksC": {
+"label_ja": "bのうち株券の権利を表示する株券等信託受益証券及び株券等預託証券に係る議決権の数（個） (c)",
+"label_en": "Among (b), number of voting rights represented by trust beneficiary rights and depository receipts of stocks, etc. which represent rights of stocks (c)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:BaseDateNumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedByTenderOfferorD": {
+"label_ja": "基準日",
+"label_en": "Base date",
+"type": "dateItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberNumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedByTenderOfferorD": {
+"label_ja": "個数",
+"label_en": "Number",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongDNumberOfVotingRightsRepresentedByResidualSharesEtcE": {
+"label_ja": "dのうち潜在株券等に係る議決権の数（個） (e)",
+"label_en": "Among (d), number of voting rights represented by residual shares, etc. (e)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongENumberOfVotingRightsRepresentedByTrustBeneficiaryRightsAndDepositoryReceiptsOfStocksEtcWhichRepresentRightsOfStocksF": {
+"label_ja": "eのうち株券の権利を表示する株券等信託受益証券及び株券等預託証券に係る議決権の数（個） (f)",
+"label_en": "Among (e), number of voting rights represented by trust beneficiary rights and depository receipts of stocks, etc. which represent rights of stocks (f)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:BaseDateNumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedBySpecialInterestPartiesG": {
+"label_ja": "基準日",
+"label_en": "Base date",
+"type": "dateItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberNumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedBySpecialInterestPartiesG": {
+"label_ja": "個数",
+"label_en": "Number",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongGNumberOfVotingRightsRepresentedByResidualSharesEtcH": {
+"label_ja": "gのうち潜在株券等に係る議決権の数（個） (h)",
+"label_en": "Among (g), number of voting rights represented by residual shares, etc. (h)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmongHNumberOfVotingRightsRepresentedByTrustBeneficiaryRightsAndDepositoryReceiptsOfStocksEtcWhichRepresentRightsOfStocksI": {
+"label_ja": "hのうち株券の権利を表示する株券等信託受益証券及び株券等預託証券に係る議決権の数（個） (i)",
+"label_en": "Among (h), number of voting rights represented by trust beneficiary rights and depository receipts of stocks, etc. which represent rights of stocks (i)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:BaseDateNumberOfVotingRightsOwnedByAllShareholdersEtcOfSubjectCompanyJ": {
+"label_ja": "基準日",
+"label_en": "Base date",
+"type": "dateItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberNumberOfVotingRightsOwnedByAllShareholdersEtcOfSubjectCompanyJ": {
+"label_ja": "個数",
+"label_en": "Number",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:RatioOfNumberOfVotingRightsRepresentedByShareCertificatesEtcToBePurchasedAmongNumberOfVotingRightsOwnedByAllShareholdersEtcOfSubjectCompany": {
+"label_ja": "買付予定の株券等に係る議決権の数の総株主等の議決権の数に占める割合 (a／j)（％）",
+"label_en": "Ratio of number of voting rights represented by share certificates, etc. to be purchased among number of voting rights owned by all shareholders, etc. of subject company",
+"type": "percentItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtc": {
+"label_ja": "買付け等を行った後における株券等所有割合 ((a＋d＋g)／(j＋(b－c)＋(e－f)＋(h－i))×100)（％）",
+"label_en": "Holding ratio of share certificates, etc. after purchase, etc.",
+"type": "percentItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NotesHoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PermitEtcRegardingAcquisitionOfShareCertificatesEtcTextBlock": {
+"label_ja": "株券等の取得に関する許可等",
+"label_en": "Permit, etc. regarding acquisition of share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:ClassesOfShareCertificatesEtcTextBlock": {
+"label_ja": "株券等の種類",
+"label_en": "Classes of share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:StipulatingLawsTextBlock": {
+"label_ja": "根拠法令",
+"label_en": "Stipulating laws",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DateAndNumberOfPermitEtcTextBlock": {
+"label_ja": "許可等の日付及び番号",
+"label_en": "Date and number of permit, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HowToAcceptTextBlock": {
+"label_ja": "応募の方法",
+"label_en": "How to accept",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HowToCancelTextBlock": {
+"label_ja": "契約の解除の方法",
+"label_en": "How to cancel",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HowToReturnShareCertificatesEtcHowToAcceptAndHowToCancelTextBlock": {
+"label_ja": "株券等の返還方法",
+"label_en": "How to return share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameAndLocationOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleCustodyAndReturnOfShareCertificatesEtcTextBlock": {
+"label_ja": "株券等の保管及び返還を行う金融商品取引業者・銀行等の名称及び本店の所在地",
+"label_en": "Name and location of registered head office of financial instruments business operator, bank, etc. to handle custody and return of share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FundEtcForPurchaseEtcTextBlock": {
+"label_ja": "買付け等に要する資金等",
+"label_en": "Fund, etc. for purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DepositsAsOfOneOrTwoDaysBeforeFilingDateTextBlock": {
+"label_ja": "届出日の前々日又は前日現在の預金",
+"label_en": "Deposits as of one or two days before filing date",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FinancialInstitutionBorrowingsBeforeFilingDateTextBlock": {
+"label_ja": "金融機関",
+"label_en": "Financial institution",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OtherThanFinancialInstitutionBorrowingsBeforeFilingDateTextBlock": {
+"label_ja": "金融機関以外",
+"label_en": "Other than financial institution",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FinancialInstitutionFundingByBorrowingsAfterFilingDateTextBlock": {
+"label_ja": "金融機関",
+"label_en": "Financial institution",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OtherThanFinancialInstitutionFundingByBorrowingsAfterFilingDateTextBlock": {
+"label_ja": "金融機関以外",
+"label_en": "Other than financial institution",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OtherWaysOfFundingTextBlock": {
+"label_ja": "その他資金調達方法",
+"label_en": "Other ways of funding",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:TotalAmountOfDepositsOrBorrowingsEtcWhichCanBeUtilizedAsFundForPurchaseEtcTextBlock": {
+"label_ja": "買付け等に要する資金に充当しうる預金又は借入金等の合計",
+"label_en": "Total amount of deposits or borrowings, etc. which can be utilized as fund for purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:RelationshipEtcBetweenIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcAndTenderOfferorTextBlock": {
+"label_ja": "買付け等の対価とする有価証券の発行者と公開買付者との関係等",
+"label_en": "Relationship, etc. between issuer of security to be delivered as consideration of purchase, etc. and tender offeror",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の対価とする有価証券の発行者の状況",
+"label_en": "Information about issuer of security to be delivered as consideration of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameInformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "名称",
+"label_en": "Name",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:LocationOfRegisteredHeadquarterInformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "本店の所在地",
+"label_en": "Location of registered head office",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:JobTitleAndNameOfRepresentativeInformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "代表者の役職氏名",
+"label_en": "Job title and name of representative",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmountOfStatedCapitalInformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "資本金の額",
+"label_en": "Amount of stated capital",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PurposesOfCompanyAndDescriptionOfBusinessInformationAboutIssuerOfSecurityToBeDeliveredAsConsiderationOfPurchaseEtcTextBlock": {
+"label_ja": "会社の目的及び事業の内容",
+"label_en": "Purposes of company and description of business",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutDividendPerShareEtcDuringLast3YearsTextBlock": {
+"label_ja": "最近3年間の1株当たり配当額等の状況",
+"label_en": "Information about dividend per share, etc. during last 3 years",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutRecentSharePricesAndTradingVolumeTextBlock": {
+"label_ja": "最近の株価及び株式売買高の状況",
+"label_en": "Information about recent share prices and trading volume",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NameAndAddressOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleSettlementOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の決済をする金融商品取引業者・銀行等の名称及び本店の所在地",
+"label_en": "Name and address of registered head office of financial instruments business operator, bank, etc. to handle settlement of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DateOfCommencementOfSettlementTextBlock": {
+"label_ja": "決済の開始日",
+"label_en": "Date of commencement of settlement",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HowToSettleTextBlock": {
+"label_ja": "決済の方法",
+"label_en": "How to settle",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HowToReturnShareCertificatesEtcHowToSettleTextBlock": {
+"label_ja": "株券等の返還方法",
+"label_en": "How to return share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DescriptionsOfTermsSpecifiedInItemsOfArticle27134IfAnyTextBlock": {
+"label_ja": "法第27条の13第4項各号に掲げる条件の有無及び内容",
+"label_en": "Descriptions of terms specified in items of article 27-13(4), if any",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DescriptionOfTermsOfWithdrawalEtcOfTenderOfferAndMethodsOfDisclosureIfAnySuchTermsTextBlock": {
+"label_ja": "公開買付けの撤回等の条件の有無、その内容及び撤回等の開示の方法",
+"label_en": "Description of terms of withdrawal, etc. of tender offer and methods of disclosure, if any such terms",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DescriptionOfTermsOfPriceReductionOfPurchaseEtcAndMethodsOfDisclosureIfAnySuchTermsTextBlock": {
+"label_ja": "買付け等の価格の引下げの条件の有無、その内容及び引下げの開示の方法",
+"label_en": "Description of terms of price reduction of purchase, etc., and methods of disclosure, if any such terms",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutCancellationRightsOfAcceptingShareholdersEtcTextBlock": {
+"label_ja": "応募株主等の契約の解除権についての事項",
+"label_en": "Information about cancellation rights of accepting shareholders, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:MethodsOfDisclosureIfTermsOfPurchaseEtcIsChangedTextBlock": {
+"label_ja": "買付条件等の変更をした場合の開示の方法",
+"label_en": "Methods of disclosure if terms of purchase, etc. is changed",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:MethodsOfDisclosureIfAmendmentReportIsFiledTextBlock": {
+"label_ja": "訂正届出書を提出した場合の開示の方法",
+"label_en": "Methods of disclosure if amendment report is filed",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:MethodsOfDisclosingResultOfTenderOfferTextBlock": {
+"label_ja": "公開買付けの結果の開示の方法",
+"label_en": "Methods of disclosing result of tender offer",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OtherInformationOtherTermsAndMethodsOfPurchaseEtcTextBlock": {
+"label_ja": "その他",
+"label_en": "Other information",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutCorporationTextBlock": {
+"label_ja": "会社の場合",
+"label_en": "Information about corporation",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HistoryOfCompanyTextBlock": {
+"label_ja": "会社の沿革",
+"label_en": "History of company",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PurposesOfCompanyAndDescriptionOfBusinessInformationAboutTenderOfferorTextBlock": {
+"label_ja": "会社の目的及び事業の内容",
+"label_en": "Purposes of company and description of business",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmountOfStatedCapitalAndNumberOfOutstandingSharesTextBlock": {
+"label_ja": "資本金の額及び発行済株式の総数",
+"label_en": "Amount of stated capital and number of outstanding shares",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:MajorShareholdersInformationAboutTenderOfferorTextBlock": {
+"label_ja": "大株主",
+"label_en": "Major shareholders",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:JobHistoryOfOfficersAndNumberOfOwnedSharesTextBlock": {
+"label_ja": "役員の職歴及び所有株式の数",
+"label_en": "Job history of officers and number of owned shares",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:FinancialInformationInformationAboutTenderOfferorTextBlock": {
+"label_ja": "経理の状況",
+"label_en": "Financial information",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutTenderOfferorSubjectToOngoingDisclosureTextBlock": {
+"label_ja": "継続開示会社たる公開買付者に関する事項",
+"label_en": "Information about tender offeror subject to ongoing disclosure",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutOrganizationOtherThanCorporationTextBlock": {
+"label_ja": "会社以外の団体の場合",
+"label_en": "Information about organization other than corporation",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HistoryOfOrganizationTextBlock": {
+"label_ja": "団体の沿革",
+"label_en": "History of organization",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PurposesOfOrganizationAndDescriptionOfBusinessTextBlock": {
+"label_ja": "団体の目的及び事業の内容",
+"label_en": "Purposes of organization and description of business",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AmountOfContributionCharityOrLikeTextBlock": {
+"label_ja": "団体の出資若しくは寄付又はこれらに類するものの額",
+"label_en": "Amount of contribution, charity or like",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OfficialTitleJobTitleNameDateOfBirthAndJobHistoryTextBlock": {
+"label_ja": "役員の役名、職名、氏名（生年月日）及び職歴",
+"label_en": "Official title, job title, name, (date of birth) and job history",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutIndividualTextBlock": {
+"label_ja": "個人の場合",
+"label_en": "Information about individual",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DateOfBirthTextBlock": {
+"label_ja": "生年月日",
+"label_en": "Date of birth",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:JobHistoryTextBlock": {
+"label_ja": "職歴",
+"label_en": "Job history",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:WhetherThereIsRulingToCommenceBankruptcyProceduresTextBlock": {
+"label_ja": "破産手続開始の決定の有無",
+"label_en": "Whether there is ruling to commence bankruptcy procedures",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:TotalHoldingOfShareCertificatesEtcByTenderOfferorAndSpecialInterestPartiesTextBlock": {
+"label_ja": "公開買付者及び特別関係者による株券等の所有状況の合計",
+"label_en": "Total holding of share certificates, etc. by tender offeror and special interest parties",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HoldingOfShareCertificatesEtcByTenderOfferorTextBlock": {
+"label_ja": "公開買付者による株券等の所有状況",
+"label_en": "Holding of share certificates, etc. by tender offeror",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:TotalHoldingOfShareCertificatesEtcBySpecialInterestPartiesTextBlock": {
+"label_ja": "特別関係者による株券等の所有状況（特別関係者合計）",
+"label_en": "Total holding of share certificates, etc. by special interest parties",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:HoldingOfShareCertificatesEtcByEachSpecialInterestPartyTextBlock": {
+"label_ja": "特別関係者による株券等の所有状況（特別関係者ごとの内訳）",
+"label_en": "Holding of share certificates, etc. by each special interest party",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:SpecialInterestPartyTextBlock": {
+"label_ja": "特別関係者",
+"label_en": "Special interest party",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:NumberOfShareCertificatesEtcOwnedTextBlock": {
+"label_ja": "所有株券等の数",
+"label_en": "Number of share certificates, etc. owned",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutTradingOfShareCertificatesEtcTextBlock": {
+"label_ja": "株券等の取引状況",
+"label_en": "Information about trading of share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutTradingDuringLast60DaysBeforeFilingTextBlock": {
+"label_ja": "届出日前60日間の取引状況",
+"label_en": "Information about trading during last 60 days before filing",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:SignificantContractsMadeAboutSaidShareCertificatesEtcTextBlock": {
+"label_ja": "当該株券等に関して締結されている重要な契約",
+"label_en": "Significant contracts made about said share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:AgreementWherebyPurchaseEtcOfShareCertificatesEtcIsToBeMadeAfterFilingDateTextBlock": {
+"label_ja": "届出書の提出日以後に株券等の買付け等を行う旨の契約",
+"label_en": "Agreement whereby purchase, etc. of share certificates, etc. is to be made after filing date",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:SubmissionStatusOfReportOfLargeVolumeHoldingEtcTextBlock": {
+"label_ja": "大量保有報告書等の提出状況",
+"label_en": "Submission status of report of large volume holding, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DescriptionOfTransactionsBetweenTenderOfferorAndSubjectCompanyIfAnyTextBlock": {
+"label_ja": "公開買付者と対象者又はその役員との間の取引の有無及び内容",
+"label_en": "Description of transactions between tender offeror and subject company, if any",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:DescriptionOfProvisionOfProfitByTenderOfferorOrItsSpecialInterestPartiesTextBlock": {
+"label_ja": "公開買付者又はその特別関係者による利益供与の内容",
+"label_en": "Description of provision of profit by tender offeror or its special interest parties",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutProfitLossTextBlock": {
+"label_ja": "損益の状況",
+"label_en": "Information about profit (loss)",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:PerShareInformationTextBlock": {
+"label_ja": "1株当たりの状況",
+"label_en": "Per share information",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutStockPricesTextBlock": {
+"label_ja": "株価の状況",
+"label_en": "Information about stock prices",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationByEachShareholderTextBlock": {
+"label_ja": "所有者別の状況",
+"label_en": "Information by each shareholder",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:MajorShareholdersInformationAboutSubjectCompanyTextBlock": {
+"label_ja": "大株主",
+"label_en": "Major shareholders",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OfficersTextBlock": {
+"label_ja": "役員",
+"label_en": "Officers",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationAboutSubjectCompanySubjectToOngoingDisclosureTextBlock": {
+"label_ja": "継続開示会社たる対象者に関する事項",
+"label_en": "Information about subject company subject to ongoing disclosure",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:InformationReceivedOnFactAboutLaunchOfTenderOfferEtcTextBlock": {
+"label_ja": "伝達を受けた公開買付け等の実施に関する事実の内容等",
+"label_en": "Information received on fact about launch of tender offer, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-ton_cor:OtherInformationInformationAboutSubjectCompanyTextBlock": {
+"label_ja": "その他",
+"label_en": "Other information",
+"type": "textBlockItemType",
+"forms": [
+"too-ton"
+]
+},
+"jptoo-pst_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NameOfFilerCoverPage": {
+"label_ja": "報告者の名称",
+"label_en": "Name of filer",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:LocationOfFilerCoverPage": {
+"label_ja": "報告者の所在地",
+"label_en": "Location of filer",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NameAndResidentialAddressOrLocationOfTenderOfferorTextBlock": {
+"label_ja": "公開買付者の氏名又は名称及び住所又は所在地",
+"label_en": "Name and residential address or location of tender offeror",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:ClassesOfShareCertificatesEtcForTenderOfferorToAcquireByPurchaseEtcTextBlock": {
+"label_ja": "公開買付者が買付け等を行う株券等の種類",
+"label_en": "Classes of share certificates, etc. for tender offeror to acquire by purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:OverviewOfPurchaseEtcTextBlock": {
+"label_ja": "買付け等の概要",
+"label_en": "Overview of purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:OpinionRegardingSaidTenderOfferAndBasisAndReasonsEtcTextBlock": {
+"label_ja": "当該公開買付けに関する意見の内容、根拠及び理由等",
+"label_en": "Opinion regarding said tender offer, and basis and reasons, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:NumberOfShareCertificatesEtcAndNumberOfVotingRightsOwnedByOfficersTextBlock": {
+"label_ja": "役員が所有する株券等の数及び当該株券等に係る議決権の数",
+"label_en": "Number of share certificates, etc. and number of voting rights owned by officers",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:DescriptionOfProvisionOfProfitByTenderOfferorOrItsSpecialInterestPartiesTextBlock": {
+"label_ja": "公開買付者又はその特別関係者による利益供与の内容",
+"label_en": "Description of provision of profit by tender offeror or its special interest parties",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:PolicyToAddressBasicPolicyAboutHowToControlCompanyTextBlock": {
+"label_ja": "会社の支配に関する基本方針に係る対応方針",
+"label_en": "Policy to address basic policy about how to control company",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:InquiriesToTenderOfferorTextBlock": {
+"label_ja": "公開買付者に対する質問",
+"label_en": "Inquiries to tender offeror",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-pst_cor:RequestForExtendingTenderOfferPeriodTextBlock": {
+"label_ja": "公開買付期間の延長請求",
+"label_en": "Request for extending tender offer period",
+"type": "textBlockItemType",
+"forms": [
+"too-pst"
+]
+},
+"jptoo-wto_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:FullNameOrNameOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の氏名又は名称",
+"label_en": "Full name or name of filer of notification",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:ResidentialAddressOrLocationOfFilerOfNotificationCoverPage": {
+"label_ja": "届出者の住所又は所在地",
+"label_en": "Residential address or location of filer of notification",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の氏名又は名称",
+"label_en": "Name of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfLegalRepresentativeCoverPageNA": {
+"label_ja": "代理人の氏名又は名称（該当なし）",
+"label_en": "Name of legal representative (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の住所又は所在地",
+"label_en": "Residential address or location of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPageNA": {
+"label_ja": "代理人の住所又は所在地（該当なし）",
+"label_en": "Residential address or location of legal representative (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NearestPlaceOfContactLegalRepresentativeCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NearestPlaceOfContactLegalRepresentativeCoverPageNA": {
+"label_ja": "最寄りの連絡場所（該当なし）",
+"label_en": "Nearest place of contact (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:TelephoneNumberLegalRepresentativeCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:TelephoneNumberLegalRepresentativeCoverPageNA": {
+"label_ja": "電話番号（該当なし）",
+"label_en": "Telephone number (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfContactPersonLegalRepresentativeCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfContactPersonLegalRepresentativeCoverPageNA": {
+"label_ja": "事務連絡者氏名（該当なし）",
+"label_en": "Name of contact person (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:PlaceForPublicInspectionCoverPageNA": {
+"label_ja": "縦覧に供する場所（該当なし）",
+"label_en": "Place for public inspection (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfSubjectCompanyTextBlock": {
+"label_ja": "対象者名",
+"label_en": "Name of subject company",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:ClassesOfShareCertificatesEtcRelatedToPurchaseEtcTextBlock": {
+"label_ja": "買付け等に係る株券等の種類",
+"label_en": "Classes of share certificates, etc. related to purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:TenderOfferPeriodTextBlock": {
+"label_ja": "公開買付期間",
+"label_en": "Tender offer period",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:DateOfOfficialOrPublicAnnouncementTextBlock": {
+"label_ja": "公告又は公表日",
+"label_en": "Date of official or public announcement",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameOfNewspaperContainingOfficialAnnouncementOrMethodsOfPublicAnnouncementTextBlock": {
+"label_ja": "公告掲載新聞名又は公表の方法",
+"label_en": "Name of newspaper containing official announcement or methods of public announcement",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:ReasonForWithdrawalEtcTextBlock": {
+"label_ja": "撤回等の理由",
+"label_en": "Reason for withdrawal, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:HowAndWhereShareCertificatesEtcAreToBeReturnedTextBlock": {
+"label_ja": "株券等の返還方法及び返還場所",
+"label_en": "How and where share certificates, etc. are to be returned",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:DateOfCommencementOfReturnTextBlock": {
+"label_ja": "返還の開始日",
+"label_en": "Date of commencement of return",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-wto_cor:NameAndAddressOfRegisteredHeadquarterOfFinancialInstrumentsBusinessOperatorBankEtcToHandleReturnOfShareCertificatesEtcTextBlock": {
+"label_ja": "株券等の返還を行う金融商品取引業者・銀行等の名称及び所在地",
+"label_en": "Name and address of registered headquarter of financial instruments business operator, bank, etc. to handle return of share certificates, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-wto"
+]
+},
+"jptoo-tor_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:FullNameOrNameOfFilerCoverPage": {
+"label_ja": "報告者の氏名又は名称",
+"label_en": "Full name or name of filer",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:ResidentialAddressOrLocationOfFilerCoverPage": {
+"label_ja": "報告者の住所又は所在地",
+"label_en": "Residential address or location of filer",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の氏名又は名称",
+"label_en": "Name of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfLegalRepresentativeCoverPageNA": {
+"label_ja": "代理人の氏名又は名称（該当なし）",
+"label_en": "Name of legal representative (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPage": {
+"label_ja": "代理人の住所又は所在地",
+"label_en": "Residential address or location of legal representative",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:ResidentialAddressOrLocationOfLegalRepresentativeCoverPageNA": {
+"label_ja": "代理人の住所又は所在地（該当なし）",
+"label_en": "Residential address or location of legal representative (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NearestPlaceOfContactLegalRepresentativeCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NearestPlaceOfContactLegalRepresentativeCoverPageNA": {
+"label_ja": "最寄りの連絡場所（該当なし）",
+"label_en": "Nearest place of contact (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:TelephoneNumberLegalRepresentativeCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:TelephoneNumberLegalRepresentativeCoverPageNA": {
+"label_ja": "電話番号（該当なし）",
+"label_en": "Telephone number (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfContactPersonLegalRepresentativeCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfContactPersonLegalRepresentativeCoverPageNA": {
+"label_ja": "事務連絡者氏名（該当なし）",
+"label_en": "Name of contact person (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:PlaceForPublicInspectionCoverPageNA": {
+"label_ja": "縦覧に供する場所（該当なし）",
+"label_en": "Place for public inspection (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NameOfSubjectCompanyTextBlock": {
+"label_ja": "対象者名",
+"label_en": "Name of subject company",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:ClassesOfShareCertificatesEtcRelatedToPurchaseEtcTextBlock": {
+"label_ja": "買付け等に係る株券等の種類",
+"label_en": "Classes of share certificates, etc. related to purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:TenderOfferPeriodTextBlock": {
+"label_ja": "公開買付期間",
+"label_en": "Tender offer period",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:SuccessOrFailureOfTenderOfferTextBlock": {
+"label_ja": "公開買付けの成否",
+"label_en": "Success or failure of tender offer",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:DateOfOfficialAnnouncementOfTenderOfferAndNameOfNewspaperContainingItTextBlock": {
+"label_ja": "公開買付けの結果の公告日及び公告掲載新聞名",
+"label_en": "Date of official announcement of tender offer and name of newspaper containing it",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NumberOfShareCertificatesEtcAcquiredByPurchaseEtcTextBlock": {
+"label_ja": "買付け等を行った株券等の数",
+"label_en": "Number of share certificates, etc. acquired by purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock": {
+"label_ja": "買付け等を行った後における株券等所有割合",
+"label_en": "Holding ratio of share certificates, etc. after purchase, etc.",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedByTenderOfferorAsOfFilingDateA": {
+"label_ja": "報告書提出日現在における公開買付者の所有株券等に係る議決権の数（個） (a)",
+"label_en": "Number of voting rights represented by share certificates, etc. owned by tender offeror as of filing date (a)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:AmongANumberOfVotingRightsRepresentedByResidualSharesEtcB": {
+"label_ja": "aのうち潜在株券等に係る議決権の数（個） (b)",
+"label_en": "Among (a), number of voting rights represented by residual shares, etc. (b)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:AmongBNumberOfVotingRightsRepresentedByTrustBeneficiaryRightsAndDepositoryReceiptsOfStocksEtcWhichRepresentRightsOfStocksC": {
+"label_ja": "bのうち株券の権利を表示する株券等信託受益証券及び株券等預託証券に係る議決権の数（個） (c)",
+"label_en": "Among (b), number of voting rights represented by trust beneficiary rights and depository receipts of stocks, etc. which represent rights of stocks (c)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NumberOfVotingRightsRepresentedByShareCertificatesEtcOwnedBySpecialInterestPartiesD": {
+"label_ja": "報告書提出日現在における特別関係者の所有株券等に係る議決権の数（個） (d)",
+"label_en": "Number of voting rights represented by share certificates, etc. owned by special interest parties (d)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:AmongDNumberOfVotingRightsRepresentedByResidualSharesEtcE": {
+"label_ja": "dのうち潜在株券等に係る議決権の数（個） (e)",
+"label_en": "Among (d), number of voting rights represented by residual shares, etc. (e)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:AmongENumberOfVotingRightsRepresentedByTrustBeneficiaryRightsAndDepositoryReceiptsOfStocksEtcWhichRepresentRightsOfStocksF": {
+"label_ja": "eのうち株券の権利を表示する株券等信託受益証券及び株券等預託証券に係る議決権の数（個） (f)",
+"label_en": "Among (e), number of voting rights represented by trust beneficiary rights and depository receipts of stocks, etc. which represent rights of stocks (f)",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:BaseDateNumberOfVotingRightsOwnedByAllShareholdersEtcOfSubjectCompanyG": {
+"label_ja": "基準日",
+"label_en": "Base date",
+"type": "dateItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NumberNumberOfVotingRightsOwnedByAllShareholdersEtcOfSubjectCompanyG": {
+"label_ja": "個数",
+"label_en": "Number",
+"type": "nonNegativeIntegerItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtc": {
+"label_ja": "買付け等後における株券等所有割合 ((a＋d)／(g＋(b－c)＋(e－f))×100)（％）",
+"label_en": "Holding ratio of share certificates, etc. after purchase, etc.",
+"type": "percentItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:NotesHoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:CalculationForPurchaseEtcByMethodOfProportionalDistributionTextBlock": {
+"label_ja": "あん分比例方式により買付け等を行う場合の計算",
+"label_en": "Calculation for purchase, etc. by method of proportional distribution",
+"type": "textBlockItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-tor_cor:CalculationForPurchaseEtcByMethodOfProportionalDistributionNA": {
+"label_ja": "あん分比例方式により買付け等を行う場合の計算（該当なし）",
+"label_en": "Calculation for purchase, etc. by method of proportional distribution (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-tor"
+]
+},
+"jptoo-toa_cor:DocumentTitleCoverPage": {
+"label_ja": "提出書類",
+"label_en": "Document title",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:PlaceOfFilingCoverPage": {
+"label_ja": "提出先",
+"label_en": "Place of filing",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:DateWhenPositionStatementWasReceivedCoverPage": {
+"label_ja": "意見表明報告書受理日",
+"label_en": "Date when position statement was received",
+"type": "dateItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:FilingDateCoverPage": {
+"label_ja": "提出日",
+"label_en": "Filing date",
+"type": "dateItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:FullNameOrNameOfFilerCoverPage": {
+"label_ja": "報告者の氏名又は名称",
+"label_en": "Full name or name of filer",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:ResidentialAddressOrLocationOfFilerCoverPage": {
+"label_ja": "報告者の住所又は所在地",
+"label_en": "Residential address or location of filer",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:NearestPlaceOfContactCoverPage": {
+"label_ja": "最寄りの連絡場所",
+"label_en": "Nearest place of contact",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:NearestPlaceOfContactCoverPageNA": {
+"label_ja": "最寄りの連絡場所（該当なし）",
+"label_en": "Nearest place of contact (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:TelephoneNumberCoverPage": {
+"label_ja": "電話番号",
+"label_en": "Telephone number",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:TelephoneNumberCoverPageNA": {
+"label_ja": "電話番号（該当なし）",
+"label_en": "Telephone number (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:NameOfContactPersonCoverPage": {
+"label_ja": "事務連絡者氏名",
+"label_en": "Name of contact person",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:PlaceForPublicInspectionCoverPageTextBlock": {
+"label_ja": "縦覧に供する場所",
+"label_en": "Place for public inspection",
+"type": "textBlockItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:PlaceForPublicInspectionCoverPageNA": {
+"label_ja": "縦覧に供する場所（該当なし）",
+"label_en": "Place for public inspection (N/A)",
+"type": "stringItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:NotesCoverPageTextBlock": {
+"label_ja": "脚注",
+"label_en": "Notes",
+"type": "textBlockItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:NameOfSubjectCompanyTextBlock": {
+"label_ja": "対象者名",
+"label_en": "Name of subject company",
+"type": "textBlockItemType",
+"forms": [
+"too-toa"
+]
+},
+"jptoo-toa_cor:ResponsesToInquiriesTextBlock": {
+"label_ja": "質問に対する回答",
+"label_en": "Responses to inquiries",
+"type": "textBlockItemType",
+"forms": [
+"too-toa"
+]
+}
+}
+}

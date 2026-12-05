@@ -189,3 +189,52 @@ export function parseIxbrl(html: string, file = ""): IxFact[] {
   }
   return out;
 }
+
+/** An ix:nonNumeric of a report: its element, context and content as plain text (tables as tab-separated lines). */
+export interface IxText {
+  name: string;
+  contextRef: string;
+  text: string;
+  file: string;
+}
+
+/** HTML to plain text, keeping the shape: block ends and <br> become line breaks, table cells tabs. Pure. */
+export function htmlToText(html: string): string {
+  // Inside a table cell, paragraphs and line breaks stay on the cell's line (a cell is one tab-separated field).
+  // Line breaks in the HTML source are spaces, as a browser shows them; lines come from the markup only.
+  const cells = html.replace(/\s+/g, " ").replace(/<(t[dh])\b[^>]*>([\s\S]*?)<\/\1>/gi, (_m, tag: string, inner: string) =>
+    `<${tag}>${inner.replace(/<br\s*\/?>|<\/(p|div|h\d|li)>/gi, " ")}</${tag}>`,
+  );
+  return decode(
+    cells
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|tr|h\d|li|table|caption)>/gi, "\n")
+      .replace(/<\/t[dh]>/gi, "\t")
+      .replace(/<[^>]+>/g, ""),
+  )
+    .split("\n")
+    .map((l) => l.replace(/[ 　 ]+/g, " ").replace(/ ?\t ?/g, "\t").replace(/\t+$/, "").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Every ix:nonNumeric (text, dates, text blocks) with its content as plain text. Nested ones are read too. Pure. */
+export function parseIxText(html: string, file = ""): IxText[] {
+  const out: IxText[] = [];
+  const open: { name: string; contextRef: string; start: number }[] = [];
+  const rx = /<(\/?)ix:nonNumeric\b([^>]*?)(\/?)>/gi;
+  for (const m of html.matchAll(rx)) {
+    if (!m[1]) {
+      if (m[3]) {
+        out.push({ name: attr(m[2], "name") ?? "", contextRef: attr(m[2], "contextRef") ?? "", text: "", file });
+        continue;
+      }
+      open.push({ name: attr(m[2], "name") ?? "", contextRef: attr(m[2], "contextRef") ?? "", start: m.index! + m[0].length });
+    } else {
+      const o = open.pop();
+      if (o) out.push({ name: o.name, contextRef: o.contextRef, text: htmlToText(html.slice(o.start, m.index)), file });
+    }
+  }
+  return out;
+}
