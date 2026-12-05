@@ -52,3 +52,9 @@ test("financials normalized: the year issued shares jump 1.5x and the years befo
   const bad = splitYears([row("TotalNumberOfIssuedSharesSummaryOfBusinessResults", ["1261082000", "1261082000", "1261232000", "6149811000", "6149811000"])], fys, labels);
   assert.deepEqual([...bad].sort(), ["FY2022/3", "FY2023/3", "FY2024/3", "FY2025/3"]);
 });
+
+test("financials: a holding company's own table heading is the parent scope (Resona)", async () => {
+  const { tableScope } = await import("../../lib/edinet-verify.ts");
+  assert.equal(tableScope("(2) 当社の当事業年度の前4事業年度及び当事業年度に係る主要な経営指標等の推移"), "non_consolidated");
+  assert.equal(tableScope("(1) 当連結会計年度の前4連結会計年度及び当連結会計年度に係る主要な経営指標等の推移"), "consolidated");
+});

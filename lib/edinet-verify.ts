@@ -60,7 +60,8 @@ export function periodMatches(end: string | null, column: string): boolean {
 export function tableScope(preceding: string): "consolidated" | "non_consolidated" | null {
   const p = preceding.normalize("NFKC");
   // 「当社の主要な経営指標等の推移」 (a holding company's own table, e.g. Resona) as well as 「提出会社の経営指標等」.
-  if (/提出会社|当社(単体)?の(主要な)?経営指標|単体|個別/.test(p)) return "non_consolidated";
+  // 「当社の当事業年度の前4事業年度及び当事業年度に係る主要な経営指標等の推移」 (Resona) as well as 「提出会社の経営指標等」.
+  if (/提出会社|当社の[^。]{0,40}経営指標|単体|個別/.test(p)) return "non_consolidated";
   if (/連結/.test(p)) return "consolidated";
   if (/【損益計算書】|【貸借対照表】/.test(p)) return "non_consolidated";
   return null;
