@@ -164,10 +164,22 @@ export function terms(sections: DocSection[]) {
   const ratio = find(sections, /^HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock$/);
   const after = ratio ? row(rows(ratio), "買付け等を行った後における株券等所有割合") : null;
   const purpose = row(o, "公開買付けの目的")?.[0] ?? null;
+  // Filings on the taxonomy before 2026 have no 買付け等の概要: the period and price are read from their own sections.
+  const anyRow = (head: string) => {
+    for (const sct of sections) {
+      const v = row(rows(sct.text), head);
+      if (v) return v;
+    }
+    return null;
+  };
+  const priceSection = find(sections, /^PriceOfPurchaseEtcTextBlock$/);
+  const classRows = priceSection
+    ? [...rows(priceSection)].filter(([k]) => /^(株券|投資証券|新株予約権証券|新投資口予約権証券|新株予約権付社債券)/.test(k)).map(([, v]) => v.join(" ")).join(" ")
+    : "";
   return {
     purpose: purpose ? { en: PURPOSE_EN.find(([r]) => r.test(purpose))?.[1] ?? null, ja: purpose } : null,
-    price: prices(row(o, "買付け等の価格")?.join(" ") ?? null),
-    period: period(row(o, "買付け等の期間")?.[0] ?? null),
+    price: row(o, "買付け等の価格") ? prices(row(o, "買付け等の価格")!.join(" ")) : prices(classRows),
+    period: period(row(o, "買付け等の期間")?.[0] ?? anyRow("買付け等の期間")?.[0] ?? null),
     planned: total ? count(total[0]) : null,
     minimum: count(total?.[1] ?? row(o, "買付予定数の下限")?.[0]),
     maximum: count(total?.[2] ?? row(o, "買付予定数の上限")?.[0]),
@@ -182,7 +194,7 @@ export function terms(sections: DocSection[]) {
 }
 
 export const opinionText = (sections: DocSection[]) =>
-  find(sections, /^OpinionRegardingSaidTenderOffer/, /当該公開買付けに関する意見/);
+  find(sections, /^Opinion\w*RegardingSaidTenderOffer/, /当該公開買付けに関する意見/);
 
 /** A result report's outcome and counts (row 合計 of 買付け等を行った株券等の数: tendered, purchased). Pure. */
 export function result(sections: DocSection[]) {
