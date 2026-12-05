@@ -127,6 +127,8 @@ export interface SummaryContext {
 export interface DocKind {
   /** The processed answer (the default). The documents as written stay available with ?sections=1. */
   summary?: (ctx: SummaryContext) => Promise<Record<string, unknown>>;
+  /** English text built mechanically from the summary (put first in the response). */
+  text?: (body: any) => string; // eslint-disable-line @typescript-eslint/no-explicit-any
   path: string;
   codes: string[];
   windowDays: number;
@@ -210,7 +212,7 @@ export function codeDocsRoute(kind: DocKind) {
           return new Map(got.map((g) => [g.doc.doc_id, g.ok ? g.value : null]));
         };
         const body = await kind.summary({ code, company: company(code, names, docs), docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
-        return NextResponse.json(body);
+        return NextResponse.json(kind.text ? { text: kind.text(body), ...body } : body);
       }
       // One page of a long section.
       if (docId && !sectionId) {

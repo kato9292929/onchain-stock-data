@@ -1,4 +1,5 @@
 import { codeDocsRoute } from "@/lib/edinet-code-docs-route";
+import { extraordinaryText } from "@/lib/edinet-text";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { esrSummary } from "@/lib/edinet-esr";
 import { ESR_REASONS, DOC_TYPE_EN } from "@/lib/edinet-docs";
@@ -14,6 +15,7 @@ export const maxDuration = 60;
  */
 const route = codeDocsRoute({
   summary: esrSummary,
+  text: extraordinaryText,
   path: "/api/edinet/extraordinary",
   codes: ["180", "190"],
   windowDays: 365,

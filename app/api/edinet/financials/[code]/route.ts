@@ -6,6 +6,7 @@ import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
 import { chatRows, sourceColumns, sourceRows } from "@/lib/edinet-financials-layout";
+import { financialsText } from "@/lib/edinet-text";
 import { normalize, KEYS } from "@/lib/edinet-financials-normalized";
 
 export const runtime = "nodejs";
@@ -123,7 +124,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
       });
     }
     const n = normalize([...summary.series, ...operating.series]);
-    return NextResponse.json({
+    const payoutGap = (n.ratios.payout_ratio as { not_computed?: string[]; not_computed_reason?: string }).not_computed;
+    const body = {
       company,
       report: reportInfo,
       periods: n.periods,
@@ -135,6 +137,9 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         "operating_income comes from the income statement, which shows the current and prior year only.",
         "Ratios marked computed: true are calculated here from the values above (formula given); the others are the report's own.",
         "null: the report does not carry the item (e.g. a bank has no net sales), or the value is not shown for that year.",
+        ...(payoutGap?.length
+          ? [`payout_ratio is null for ${payoutGap.join(", ")}: ${(n.ratios.payout_ratio as { not_computed_reason?: string }).not_computed_reason}.`]
+          : []),
       ],
       source: {
         ...sourceBase,
@@ -144,7 +149,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         mapping: n.mapping,
         as_filed: `/api/edinet/financials/${code}?as_filed=1 returns every item of the table as the report shows it (same price)`,
       },
-    });
+    };
+    return NextResponse.json({ text: financialsText(body as Parameters<typeof financialsText>[0]), ...body });
   } catch (err) {
     return NextResponse.json(
       { error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE },

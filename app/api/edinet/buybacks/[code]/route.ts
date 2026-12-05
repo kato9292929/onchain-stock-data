@@ -1,4 +1,5 @@
 import { codeDocsRoute } from "@/lib/edinet-code-docs-route";
+import { buybacksText } from "@/lib/edinet-text";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { buybackSummary } from "@/lib/edinet-buyback";
 
@@ -15,6 +16,7 @@ const ymdOf = (s: string) =>
   [...s.normalize("NFKC").matchAll(/(\d{4})年(\d{1,2})月(\d{1,2})日/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
 const route = codeDocsRoute({
   summary: buybackSummary,
+  text: buybacksText,
   path: "/api/edinet/buybacks",
   codes: ["220", "230"],
   windowDays: 180,
