@@ -171,7 +171,12 @@ export function terms(sections: DocSection[]) {
     planned: total ? count(total[0]) : null,
     minimum: count(total?.[1] ?? row(o, "買付予定数の下限")?.[0]),
     maximum: count(total?.[2] ?? row(o, "買付予定数の上限")?.[0]),
-    ownership_after_pct: after ? (/([\d.]+)/.exec(nfkc(after.at(-1) ?? ""))?.[1] ?? null) : null,
+    // The table's row: the ownership if every share planned is bought.
+    ownership_after_if_all_bought_pct: after ? (/([\d.]+)/.exec(nfkc(after.at(-1) ?? ""))?.[1] ?? null) : null,
+    // The overview's note: the ownership if only the minimum is bought (「当該買付予定数の下限…株券等所有割合…は、66.80％」).
+    ownership_after_at_minimum_pct: overview
+      ? (/買付予定数の下限[\s\S]{0,600}?株券等所有割合[\s\S]{0,600}?は、?\s*([\d.]+)\s*[%％]/.exec(nfkc(overview))?.[1] ?? null)
+      : null,
     opinion_stated_by_offeror: opinionFromOverview(row(o, "対象者の意見")?.[0] ?? null),
   };
 }
@@ -193,7 +198,7 @@ export function result(sections: DocSection[]) {
 }
 
 const OFFER_CARDS = 3;
-const MAX_READS = 12;
+const MAX_READS = 14;
 const pdf = (id: string) => `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(id)}.pdf`;
 const day = (d: EdinetDoc) => d.submit_datetime?.slice(0, 10) ?? null;
 const newest = (docs: EdinetDoc[], codes: string[]) => [...docs].reverse().find((d) => codes.includes(d.doc_type_code ?? "")) ?? null;
@@ -213,7 +218,10 @@ export async function tobSummary(ctx: SummaryContext) {
   const must: EdinetDoc[] = [];
   const more: EdinetDoc[] = [];
   for (const o of offers) {
-    for (const d of [newest(o.docs, ["240", "250"]), newest(o.docs, ["290", "300"]), newest(o.docs, ["270", "280"])]) if (d) must.push(d);
+    // An amendment states only what it changes: the original registration and position statement are read too.
+    const first = (codes: string[]) => o.docs.find((d) => codes.includes(d.doc_type_code ?? "")) ?? null;
+    for (const d of [newest(o.docs, ["240", "250"]), first(["240"]), newest(o.docs, ["290", "300"]), first(["290"]), newest(o.docs, ["270", "280"])])
+      if (d && !must.includes(d)) must.push(d);
     more.push(...[...o.docs].reverse().filter((d) => ["240", "250"].includes(d.doc_type_code ?? "") && !must.includes(d)));
   }
   const toRead = [...must, ...more].slice(0, MAX_READS);
@@ -227,11 +235,17 @@ export async function tobSummary(ctx: SummaryContext) {
     const [offerorCode, subjectCode] = o.party.split("|");
     const offerorDoc = o.docs.find((d) => d.edinet_code === offerorCode);
     const subjectDoc = o.docs.find((d) => d.edinet_code === subjectCode);
-    const termsDoc = newest(o.docs, ["240", "250"]) ?? newest(o.docs, ["290", "300"]);
-    const t = termsDoc && read.get(termsDoc.doc_id) ? terms(read.get(termsDoc.doc_id)!.sections) : null;
-    const pos = newest(o.docs, ["290", "300"]);
-    const posRead = pos ? read.get(pos.doc_id) : null;
-    const op = posRead ? opinion(opinionText(posRead.sections)) : null;
+    // The newest filing that states the terms (an amendment may state only a change).
+    const stated = (codes: string[]) =>
+      [...o.docs].reverse().filter((d) => codes.includes(d.doc_type_code ?? "") && read.get(d.doc_id)).map((d) => ({ d, t: terms(read.get(d.doc_id)!.sections) })).find((x) => x.t.period);
+    const st = stated(["240", "250"]) ?? stated(["290", "300"]);
+    const termsDoc = st?.d ?? null;
+    const t = st?.t ?? null;
+    // The subject's newest position statement that states its opinion.
+    const ops = [...o.docs].reverse().filter((d) => ["290", "300"].includes(d.doc_type_code ?? "") && read.get(d.doc_id)).map((d) => ({ d, op: opinion(opinionText(read.get(d.doc_id)!.sections)) }));
+    const found = ops.find((x) => x.op?.stance) ?? ops.find((x) => x.op) ?? null;
+    const pos = found?.d ?? null;
+    const op = found?.op ?? null;
     const resDoc = newest(o.docs, ["270", "280"]);
     const res = resDoc && read.get(resDoc.doc_id) ? result(read.get(resDoc.doc_id)!.sections) : null;
     const withdrawn = o.docs.some((d) => d.doc_type_code === "260");
@@ -239,10 +253,10 @@ export async function tobSummary(ctx: SummaryContext) {
     const history = offerorFiled
       .map((d) => ({ d, r: read.get(d.doc_id) as ReadDoc | null | undefined }))
       .filter((x) => x.r)
-      .map(({ d, r }) => {
-        const x = terms(r!.sections);
-        return { filed: day(d), document: d.doc_type_code === "240" ? "registration" : "amendment", end: x.period?.end ?? null, business_days: x.period?.business_days ?? null, price_jpy: x.price.map((p) => p.jpy) };
-      });
+      .map(({ d, r }) => ({ d, x: terms(r!.sections) }))
+      // An amendment that does not restate the overview says nothing here.
+      .filter(({ x }) => x.period?.end)
+      .map(({ d, x }) => ({ filed: day(d), document: d.doc_type_code === "240" ? "registration" : "amendment", end: x.period!.end, business_days: x.period!.business_days, price_jpy: x.price.map((p) => p.jpy) }));
     const end = t?.period?.end ?? null;
     return {
       ref: `T${i + 1}`,
@@ -253,11 +267,13 @@ export async function tobSummary(ctx: SummaryContext) {
       price: t?.price ?? [],
       period: t?.period ?? null,
       period_history: history,
-      ...(history.length < offerorFiled.length ? { period_history_note: `${history.length} of ${offerorFiled.length} registration filings read (newest first)` } : {}),
+      ...(history.length < offerorFiled.length
+        ? { period_history_note: `${offerorFiled.length} registration / amendment filings; ${history.length} state the period (others were not read, or state only other changes)` }
+        : {}),
       planned: t?.planned ?? null,
       minimum: t?.minimum ?? null,
       maximum: t?.maximum ?? null,
-      ownership_after_pct: t?.ownership_after_pct ?? null,
+      ownership_after_pct: t ? { if_all_bought: t.ownership_after_if_all_bought_pct, at_minimum: t.ownership_after_at_minimum_pct } : null,
       subject_opinion: op?.stance
         ? { ...op, filed: pos ? day(pos) : null, by: "subject (position statement)" }
         : t?.opinion_stated_by_offeror?.stance

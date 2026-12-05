@@ -1,0 +1,164 @@
+/**
+ * Share buybacks as progress (docs/work-orders: 原本をそのまま返す → 加工したデータを返す). A company files a
+ * 自己株券買付状況報告書 every month while a buyback runs; each resolution becomes one row with the months as columns.
+ * Read mechanically from the fixed rows of 取得の状況 and 保有状況:
+ *
+ *   取締役会(2026年７月31日)での決議状況 (取得期間2026年８月３日～2027年１月31日)   cap shares, cap yen
+ *   計                                         shares and yen bought in the month
+ *   報告月末現在の累計取得自己株式                   cumulative shares and yen
+ *   自己株式取得の進捗状況(％)                      progress (shares, yen) as written
+ *   発行済株式総数 / 保有自己株式数                   issued and treasury shares
+ *
+ * Numbers are the reports' (commas removed). One value is computed: the cap as a share of issued shares.
+ */
+import { SOURCE_LABEL, EDITED_LABEL, PDL_URL, type EdinetDoc } from "./edinet";
+import type { DocSection } from "./edinet-docs";
+import type { SummaryContext } from "./edinet-code-docs-route";
+import { jaDates } from "./edinet-tob";
+
+const nfkc = (s: string) => s.normalize("NFKC");
+const nums = (cells: string[]) => cells.map((c) => nfkc(c).replace(/[,\s]/g, "")).filter((c) => /^\d+(\.\d+)?%?$/.test(c)).map((c) => c.replace(/%$/, ""));
+
+export interface ResolutionMonth {
+  as_of: string | null;
+  resolved_by: "board" | "shareholders";
+  resolved_on: string | null;
+  period: { start: string | null; end: string | null };
+  cap: { shares: string | null; jpy: string | null };
+  month: { shares: string | null; jpy: string | null };
+  cumulative: { shares: string | null; jpy: string | null };
+  progress_pct: { shares: string | null; jpy: string | null };
+}
+
+/** One report's 取得の状況 section: a block per resolution row. Pure. */
+export function acquisitions(text: string, resolvedBy: "board" | "shareholders"): ResolutionMonth[] {
+  if (/該当事項はありません/.test(text) && !/決議状況/.test(text)) return [];
+  const asOf = /(\d{4}年\s*\d{1,2}月\s*\d{1,2}日)\s*現在/.exec(nfkc(text));
+  const out: ResolutionMonth[] = [];
+  let cur: ResolutionMonth | null = null;
+  for (const line of text.split("\n")) {
+    const cells = line.split("\t").map((c) => c.trim());
+    const head = nfkc(cells[0] ?? "").replace(/\s+/g, "");
+    if (/決議状況/.test(head)) {
+      const [resolvedOn = null, start = null, end = null] = jaDates(cells[0]);
+      const n = nums(cells.slice(1));
+      cur = {
+        as_of: asOf ? jaDates(asOf[1])[0] ?? null : null,
+        resolved_by: resolvedBy,
+        resolved_on: resolvedOn,
+        period: { start, end },
+        cap: { shares: n.length >= 2 ? n[n.length - 2] : n[0] ?? null, jpy: n.length >= 2 ? n[n.length - 1] : null },
+        month: { shares: null, jpy: null },
+        cumulative: { shares: null, jpy: null },
+        progress_pct: { shares: null, jpy: null },
+      };
+      out.push(cur);
+      continue;
+    }
+    if (!cur) continue;
+    const n = nums(cells.slice(1));
+    if (head === "計" && n.length >= 2) cur.month = { shares: n[n.length - 2], jpy: n[n.length - 1] };
+    else if (head.startsWith("報告月末現在の累計取得自己株式") && n.length >= 2) cur.cumulative = { shares: n[n.length - 2], jpy: n[n.length - 1] };
+    else if (head.startsWith("自己株式取得の進捗状況") && n.length >= 2) cur.progress_pct = { shares: n[n.length - 2], jpy: n[n.length - 1] };
+  }
+  // No purchase in the month: the 計 row is absent or dashes.
+  return out;
+}
+
+/** 発行済株式総数 and 保有自己株式数 of a report's 保有状況. Pure. */
+export function holdings(text: string | null) {
+  const get = (label: string) => {
+    if (!text) return null;
+    for (const line of text.split("\n")) {
+      const cells = line.split("\t");
+      if (nfkc(cells[0] ?? "").replace(/\s+/g, "").startsWith(label)) return nums(cells.slice(1))[0] ?? null;
+    }
+    return null;
+  };
+  return { issued_shares: get("発行済株式総数"), treasury_shares: get("保有自己株式数") };
+}
+
+const sec = (sections: DocSection[], local: RegExp) => sections.find((s) => local.test(s.element_id.split(":").pop() ?? ""))?.text ?? null;
+
+/** Everything one report says, by resolution. Pure. */
+export function readReport(sections: DocSection[]) {
+  const board = sec(sections, /^AcquisitionsByResolutionOfBoardOfDirectorsMeeting/);
+  const meeting = sec(sections, /^AcquisitionsByResolutionOfShareholdersMeeting/);
+  return {
+    resolutions: [...(meeting ? acquisitions(meeting, "shareholders") : []), ...(board ? acquisitions(board, "board") : [])],
+    ...holdings(sec(sections, /^HoldingOfTreasuryShares/)),
+  };
+}
+
+/** cap / issued × 100, rounded to 2 decimals (computed). Pure. */
+export function capPct(cap: string | null, issued: string | null) {
+  if (!cap || !issued || Number(issued) === 0) return null;
+  return { value: (Math.round((Number(cap) / Number(issued)) * 10000) / 100).toFixed(2), computed: true, formula: "cap shares / issued shares × 100 (issued shares of the latest report)" };
+}
+
+const MAX_READS = 8;
+const pdf = (id: string) => `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(id)}.pdf`;
+
+export const BUYBACK_PROCESSED_BY =
+  "onchain-stock-data — EDINET の書類一覧（直近 180 日）から、その銘柄の自己株券買付状況報告書（220）と訂正（230）を集め、各報告書のインライン XBRL の" +
+  "「取得の状況」の表（決議状況の行、計、報告月末現在の累計取得自己株式、自己株式取得の進捗状況）と「保有状況」（発行済株式総数、保有自己株式数）を機械で読み、" +
+  "決議（決議日と上限）ごとに 1 行、報告月を列にしたもの。数字は原本の値（桁区切りを外しただけ）。計算した値は発行済株式総数に対する上限の割合だけ（computed）。モデルは使っていない。";
+
+/** The buyback rows of a company (newest resolution first). */
+export async function buybackSummary(ctx: SummaryContext) {
+  // Newest first; an amended report (230) replaces the report of its month.
+  const docs = ctx.docs.slice(0, MAX_READS);
+  const read = await ctx.readMany(docs);
+  const rows = new Map<string, {
+    resolved_by: string; resolved_on: string | null; period: { start: string | null; end: string | null }; cap: { shares: string | null; jpy: string | null };
+    months: Record<string, { shares: string | null; jpy: string | null; doc_id: string }>; latest: ResolutionMonth | null; issued: string | null; treasury: string | null; docs: string[];
+  }>();
+  for (const d of [...docs].reverse()) {
+    const r = read.get(d.doc_id);
+    if (!r) continue;
+    const rep = readReport(r.sections);
+    for (const x of rep.resolutions) {
+      const key = `${x.resolved_by}|${x.resolved_on}|${x.cap.shares}|${x.cap.jpy}`;
+      const row = rows.get(key) ?? { resolved_by: x.resolved_by, resolved_on: x.resolved_on, period: x.period, cap: x.cap, months: {}, latest: null, issued: null, treasury: null, docs: [] };
+      const month = x.as_of?.slice(0, 7) ?? d.submit_datetime?.slice(0, 7) ?? "?";
+      row.months[month] = { ...x.month, doc_id: d.doc_id };
+      if (!row.latest || (x.as_of ?? "") >= (row.latest.as_of ?? "")) {
+        row.latest = x;
+        row.issued = rep.issued_shares;
+        row.treasury = rep.treasury_shares;
+      }
+      row.docs.push(d.doc_id);
+      rows.set(key, row);
+    }
+  }
+  const out = [...rows.values()]
+    .sort((a, b) => (b.resolved_on ?? "").localeCompare(a.resolved_on ?? ""))
+    .map((r) => ({
+      resolved_by: r.resolved_by,
+      resolved_on: r.resolved_on,
+      period: r.period,
+      cap: r.cap,
+      cap_pct_of_issued: capPct(r.cap.shares, r.issued),
+      months: Object.fromEntries(Object.entries(r.months).sort(([a], [b]) => a.localeCompare(b)).map(([m, v]) => [m, { shares: v.shares, jpy: v.jpy }])),
+      cumulative: { as_of: r.latest?.as_of ?? null, ...(r.latest?.cumulative ?? { shares: null, jpy: null }) },
+      progress_pct: r.latest?.progress_pct ?? null,
+      issued_shares: r.issued,
+      treasury_shares: r.treasury,
+    }));
+  return {
+    company: ctx.company,
+    unit: { shares: "shares", jpy: "JPY (yen, as filed)" },
+    buybacks: out,
+    source: {
+      provider: "EDINET (Financial Services Agency, Japan)",
+      attribution: SOURCE_LABEL,
+      terms: PDL_URL,
+      edited: EDITED_LABEL,
+      processed_by: BUYBACK_PROCESSED_BY,
+      pipeline: "edinet-buybacks-v3",
+      documents: docs.map((d: EdinetDoc) => ({ doc_id: d.doc_id, doc_type_code: d.doc_type_code, filed: d.submit_datetime?.slice(0, 10) ?? null, read: !!read.get(d.doc_id), url: pdf(d.doc_id) })),
+      ...(ctx.docs.length > docs.length ? { older_reports: ctx.docs.length - docs.length } : {}),
+      sections: `/api/edinet/buybacks/${ctx.code}?sections=1 returns the reports' sections as written (same price)`,
+    },
+  };
+}
