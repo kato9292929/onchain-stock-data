@@ -17,7 +17,8 @@ test("tob: terms from the registration's fixed rows (9110, NYK)", () => {
   assert.equal(t.minimum.count, "3524275");
   assert.equal(t.minimum.unit, "shares");
   assert.equal(t.maximum.count, null);
-  assert.equal(t.ownership_after_pct, "100.00");
+  assert.equal(t.ownership_after_if_all_bought_pct, "100.00");
+  assert.equal(t.ownership_after_at_minimum_pct, "66.80");
   assert.deepEqual(t.opinion_stated_by_offeror, { stance: "support", tendering: "recommended", as_written: "賛同及び応募推奨" });
 });
 
