@@ -66,3 +66,22 @@ test("docs: investment trusts' extraordinary reports (府令 030) are left out; 
   assert.ok(pages.length > 3 && pages.every((p) => p.length <= PAGE_CHARS));
   assert.equal(pages.join("\n"), text, "nothing cut or changed");
 });
+
+test("docs: an investment corporation (J-REIT) is found by its TSE code from the fund code list", async () => {
+  const { companyDocuments } = await import("../../lib/edinet-code-docs-route.ts");
+  const { addFundCodes } = await import("../../lib/edinet-codelist.ts");
+  const { reshape } = await import("../../lib/edinet.ts");
+  const fund = [
+    "ダウンロード実行日,2026年12月05日現在,件数,3件",
+    "ファンドコード,証券コード,ファンド名,ファンド名（ヨミ）,特定有価証券区分名,特定期1,特定期2,ＥＤＩＮＥＴコード,発行者名",
+    '"G13256","29720","サンケイリアルエステート投資法人","サンケイ","内国投資証券","8月末日","2月末日","E34684","サンケイリアルエステート投資法人"',
+    '"G00001","13060","ＴＯＰＩＸ連動型上場投資信託","トピックス","内国投資信託受益証券","7月10日","","E12345","野村アセットマネジメント株式会社"',
+  ].join("\n");
+  const names = addFundCodes({ byCode: new Map(), byName: new Map(), entries: new Map([["E34684", { name: "サンケイリアルエステート投資法人", name_en: null, code: null }]]) }, fund);
+  assert.equal(names.entries.get("E34684").code, "2972");
+  assert.equal(names.entries.get("E12345"), undefined, "an ETF's EDINET code is its manager's: not taken");
+  const raw = (o) => reshape({ withdrawalStatus: "0", ...o });
+  const lists = { "2026-12-01": [raw({ docID: "R1", edinetCode: "E34684", secCode: null, docTypeCode: "300", submitDateTime: "2026-12-01 15:30" })] };
+  const docs = await companyDocuments("2972", { codes: ["290", "300"], windowDays: 3, asSubject: true, names, now: new Date("2026-12-02T00:00:00Z"), list: async (d) => lists[d] ?? [] });
+  assert.deepEqual(docs.map((d) => d.doc_id), ["R1"]);
+});
