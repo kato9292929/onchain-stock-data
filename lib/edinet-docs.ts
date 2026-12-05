@@ -129,7 +129,7 @@ export function docMeta(d: EdinetDoc, names: CodeList | null) {
 
 /** The day's documents of these 書類種別コード, withdrawn and duplicates left out, oldest first. */
 export async function dayDocuments(date: string, codes: string[]) {
-  const seen = new Map<string, DocSection>();
+  const seen = new Set<string>();
   return (await getDocumentsForDate(date))
     .filter((d) => {
       if (d.withdrawn || !d.doc_id || seen.has(d.doc_id) || !d.doc_type_code || !codes.includes(d.doc_type_code)) return false;
