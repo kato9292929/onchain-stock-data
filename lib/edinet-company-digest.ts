@@ -1,0 +1,66 @@
+/**
+ * One company, one call (/api/edinet/company/{code}): what its EDINET filings say — the latest annual report's figures,
+ * its share buybacks, tender offers on or by it, and its extraordinary reports — as one English text, with the same
+ * processed JSON as each kind's own endpoint. Everything is read mechanically (lib/edinet-text.ts); no model.
+ */
+import { SOURCE_LABEL, EDITED_LABEL, PDL_URL } from "./edinet";
+import { financialsFor } from "./edinet-financials-body";
+import { summaryFor } from "./edinet-code-docs-route";
+import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-kinds";
+import { financialsText } from "./edinet-text";
+
+type Company = { code: string; name_en: string | null; name_ja: string | null };
+
+export class DigestUnavailable extends Error {}
+
+export async function companyDigest(code: string, now = new Date()) {
+  const parts = await Promise.allSettled([
+    financialsFor(code),
+    summaryFor(BUYBACKS_KIND, code),
+    summaryFor(TENDER_OFFERS_KIND, code),
+    summaryFor(EXTRAORDINARY_KIND, code),
+  ]);
+  // A part EDINET could not serve: no answer (and nothing charged) rather than an incomplete one.
+  const failed = parts.find((p) => p.status === "rejected") as PromiseRejectedResult | undefined;
+  if (failed) throw new DigestUnavailable(failed.reason instanceof Error ? failed.reason.message : String(failed.reason));
+  const [fin, bb, tob, esr] = parts.map((p) => (p as PromiseFulfilledResult<unknown>).value) as [
+    Awaited<ReturnType<typeof financialsFor>>,
+    Awaited<ReturnType<typeof summaryFor>>,
+    Awaited<ReturnType<typeof summaryFor>>,
+    Awaited<ReturnType<typeof summaryFor>>,
+  ];
+  if (!fin && !bb && !tob && !esr) return null;
+  const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
+  const name = company.name_en || company.name_ja || code;
+  const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
+  const text = [
+    `# ${name} (${code}) — from its filings on EDINET (Japan's FSA), as of ${now.toISOString().slice(0, 10)}`,
+    part("Financials (latest annual securities report)", fin ? financialsText(fin) : null, "No annual securities report in the last 400 days."),
+    part("Share buybacks (last 180 days)", bb?.text ?? null, "No share buyback status report in the last 180 days."),
+    part("Tender offers (last 365 days)", tob?.text ?? null, "No tender offer by or for this company in the last 365 days."),
+    part("Extraordinary reports (last 365 days)", esr?.text ?? null, "No extraordinary report in the last 365 days."),
+    "Source: EDINET (Financial Services Agency, Japan), PDL1.0. Numbers are the filings' own or computed from them where marked; no model is used.",
+  ].join("\n\n");
+  const strip = (b: Record<string, unknown> | undefined) => {
+    if (!b) return null;
+    const { company: _c, ...rest } = b; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return rest;
+  };
+  return {
+    text,
+    company,
+    financials: strip(fin ?? undefined),
+    buybacks: strip(bb?.body),
+    tender_offers: strip(tob?.body),
+    extraordinary: strip(esr?.body),
+    source: {
+      provider: "EDINET (Financial Services Agency, Japan)",
+      attribution: SOURCE_LABEL,
+      terms: PDL_URL,
+      edited: EDITED_LABEL,
+      processed_by:
+        "onchain-stock-data — その銘柄の最新の有価証券報告書・自己株券買付状況報告書・公開買付の書類・臨時報告書を、それぞれの口（financials / buybacks / tender-offers / extraordinary）と同じ処理で読み、1 つの英文と JSON にまとめたもの。モデルは使っていない。",
+      pipeline: "edinet-company-v1",
+    },
+  };
+}

@@ -1,7 +1,6 @@
 import { codeDocsRoute } from "@/lib/edinet-code-docs-route";
-import { extraordinaryText } from "@/lib/edinet-text";
+import { EXTRAORDINARY_KIND } from "@/lib/edinet-kinds";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
-import { esrSummary } from "@/lib/edinet-esr";
 import { ESR_REASONS, DOC_TYPE_EN } from "@/lib/edinet-docs";
 
 export const runtime = "nodejs";
@@ -14,13 +13,8 @@ export const maxDuration = 60;
  * Japanese original. Investment trusts' reports are not returned. lib/edinet-code-docs-route.ts.
  */
 const route = codeDocsRoute({
-  summary: esrSummary,
-  text: extraordinaryText,
-  path: "/api/edinet/extraordinary",
-  codes: ["180", "190"],
-  windowDays: 365,
+  ...EXTRAORDINARY_KIND,
   maxDocuments: 5,
-  excludeFunds: true,
   units: EDINET_PRICE_UNITS.extraordinary,
   pipeline: "edinet-extraordinary-v2",
   description:

@@ -11,7 +11,9 @@ export function commas(v: string | null | undefined): string {
   if (!m) return v;
   return `${m[1]}${m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${m[3] ?? ""}`;
 }
-const name = (x: { name_en?: string | null; name_ja?: string | null } | null | undefined) => x?.name_en || x?.name_ja || "–";
+// Full-width letters and digits (Ｔｉｇｅｒ) as plain ASCII; the name itself is not translated.
+const name = (x: { name_en?: string | null; name_ja?: string | null } | null | undefined) =>
+  x?.name_en || x?.name_ja?.replace(/[Ａ-Ｚａ-ｚ０-９　]/g, (c) => c.normalize("NFKC")) || "–";
 const pct = (v: string | null | undefined) => (v == null ? "–" : `${v}%`);
 const signed = (v: string | null | undefined) => (v == null ? "–" : `${v.startsWith("-") ? "" : "+"}${v}%`);
 
@@ -36,7 +38,8 @@ const RATIO_ROWS: [string, string][] = [
   ["payout_ratio", "Payout ratio %"], ["revenue_growth", "Revenue YoY %"], ["net_income_growth", "Net income YoY %"],
 ];
 
-export function financialsText(b: Fin): string {
+export function financialsText(input: object): string {
+  const b = input as Fin;
   const p = b.periods;
   const last = p.at(-1) ?? "";
   const f = (k: string, fy = last) => b.figures[k]?.values[fy] ?? null;
@@ -132,6 +135,7 @@ type Buyback = {
   cumulative: { as_of: string | null; shares: string | null; jpy: string | null };
   progress_pct: { shares: string | null; jpy: string | null } | null;
   issued_shares: string | null; treasury_shares: string | null;
+  before_months_shown?: { before: string | null; shares: string; jpy: string | null };
 };
 
 export function buybacksText(b: { company: { code: string; name_en: string | null; name_ja: string | null }; buybacks: Buyback[] }): string {
@@ -140,8 +144,10 @@ export function buybacksText(b: { company: { code: string; name_en: string | nul
     lines.push("");
     const cap = [x.cap.shares && `${commas(x.cap.shares)} shares`, x.cap.jpy && `JPY ${commas(x.cap.jpy)}`].filter(Boolean).join(" / ");
     lines.push(`${x.resolved_by === "board" ? "Board" : "Shareholders' meeting"} resolution of ${x.resolved_on ?? "–"}: up to ${cap || "–"}${x.cap_pct_of_issued ? ` (${x.cap_pct_of_issued.value}% of issued shares)` : ""}, ${x.period.start ?? "–"} to ${x.period.end ?? "–"}.`);
+    const e = x.before_months_shown;
+    if (e) lines.push(`- Before ${e.before ?? "–"} (older reports, not shown month by month): ${commas(e.shares)} shares${e.jpy ? `, JPY ${commas(e.jpy)}` : ""} (total minus the months below)`);
     for (const [m, v] of Object.entries(x.months)) lines.push(`- ${m}: ${v.shares ? `${commas(v.shares)} shares, JPY ${commas(v.jpy)}` : "none bought"}`);
-    lines.push(`- Total to ${x.cumulative.as_of ?? "–"}: ${commas(x.cumulative.shares)} shares, JPY ${commas(x.cumulative.jpy)}${x.progress_pct ? ` — ${pct(x.progress_pct.shares)} of the share cap, ${pct(x.progress_pct.jpy)} of the yen cap` : ""}.`);
+    lines.push(`- Total to ${x.cumulative.as_of ?? "–"}: ${commas(x.cumulative.shares)} shares, JPY ${commas(x.cumulative.jpy)}${x.progress_pct ? ` — ${pct(x.progress_pct.shares)} of the share cap, ${pct(x.progress_pct.jpy)} of the yen cap, as reported` : ""}.`);
     if (x.issued_shares) lines.push(`- Issued shares ${commas(x.issued_shares)}; treasury shares ${commas(x.treasury_shares)}.`);
   }
   return lines.join("\n");
