@@ -90,3 +90,27 @@ test("ixbrl: 円銭 amounts, IFRS 移行日 columns (seen in production on 4063,
   assert.ok(periodMatches("2022-06-30", "国際会計基準 移行日 2022年7月1日"));
   assert.ok(!periodMatches("2024-03-31", "国際財務報告基準 第2期 2025年3月"));
 });
+
+test("financials layout: one row per item and scope, FY columns, the value as the table shows it with its unit", async () => {
+  const { chatRows, sourceRows, fyLabel, unitLabel } = await import("../../lib/edinet-financials-layout.ts");
+  assert.equal(fyLabel("2026-03-31"), "FY2026/3");
+  assert.equal(fyLabel("2025-12-31"), "FY2025/12");
+  assert.equal(unitLabel("JPY", 6, "x"), "JPY mn (百万円)");
+  assert.equal(unitLabel("pure", -2, "x"), "% (％)");
+  assert.equal(unitLabel("pure", 0, "jpcrp_cor:PriceEarningsRatioSummaryOfBusinessResults"), "times (倍)");
+  const series = [{
+    element_id: "jpcrp_cor:CashFlowsFromUsedInInvestingActivitiesIFRSSummaryOfBusinessResults", label_ja: "投資活動による キャッシュ・フロー (百万円)", label_en: "Cash flows from (used in) investing activities",
+    scope: "consolidated", unit: "円", unit_id: "JPY",
+    values: [
+      { period: "前期", context_id: "Prior1YearDuration", period_end: "2025-03-31", value: "-4189736000000", period_heading: "第121期 2025年3月", display: "4,189,736", scale: 6, unit_ref: "JPY", sign: "-" },
+      { period: "当期", context_id: "CurrentYearDuration", period_end: "2026-03-31", value: "-1520307000000", period_heading: "第122期 2026年3月", display: "1,520,307", scale: 6, unit_ref: "JPY", sign: "-" },
+    ],
+  }];
+  const [row] = chatRows(series);
+  assert.deepEqual(row, {
+    item: "Cash flows from (used in) investing activities", item_ja: "投資活動による キャッシュ・フロー (百万円)", scope: "Consolidated", unit: "JPY mn (百万円)",
+    values: { "FY2025/3": "-4,189,736", "FY2026/3": "-1,520,307" }, values_raw: { "FY2025/3": "-4189736000000", "FY2026/3": "-1520307000000" },
+  });
+  assert.ok(!("element_id" in row), "ids stay out of the rows");
+  assert.equal(sourceRows(series)[0].periods["FY2026/3"].context_id, "CurrentYearDuration");
+});

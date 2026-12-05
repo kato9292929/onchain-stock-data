@@ -53,3 +53,16 @@ test("docs: a company's documents of a kind, newest first; a tender offer also b
   const offeror = await companyDocuments("9101", { codes: tob, windowDays: 30, asSubject: true, names, now, list });
   assert.deepEqual(offeror.map((d) => d.doc_id), ["T1"]);
 });
+
+test("docs: investment trusts' extraordinary reports (府令 030) are left out; long sections page by whole lines", async () => {
+  const { companyDocuments, pagesOf, PAGE_CHARS } = await import("../../lib/edinet-code-docs-route.ts");
+  const { reshape } = await import("../../lib/edinet.ts");
+  const raw = (o) => reshape({ withdrawalStatus: "0", docTypeCode: "180", secCode: "13060", submitDateTime: "2026-12-01 10:00", ...o });
+  const lists = { "2026-12-01": [raw({ docID: "F1", ordinanceCode: "030" }), raw({ docID: "C1", ordinanceCode: "010" })] };
+  const docs = await companyDocuments("1306", { codes: ["180", "190"], windowDays: 3, excludeFunds: true, names: null, now: new Date("2026-12-02T00:00:00Z"), list: async (d) => lists[d] ?? [] });
+  assert.deepEqual(docs.map((d) => d.doc_id), ["C1"]);
+  const text = Array.from({ length: 400 }, (_, i) => `第${i}段落 ${"あ".repeat(90)}`).join("\n");
+  const pages = pagesOf(text);
+  assert.ok(pages.length > 3 && pages.every((p) => p.length <= PAGE_CHARS));
+  assert.equal(pages.join("\n"), text, "nothing cut or changed");
+});

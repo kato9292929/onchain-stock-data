@@ -98,6 +98,8 @@ export interface EdinetDoc {
   parent_doc_id?: string | null;
   /** 対象 EDINET コード: on a 公開買付 document, the company whose shares are bought. */
   subject_edinet_code?: string | null;
+  /** 府令コード: 010 企業内容等の開示, 030 特定有価証券 (investment trusts and other funds), … (API spec v2, 4-1). */
+  ordinance_code?: string | null;
   /** EDINET flags: a CSV (type=5) / XBRL (type=1) / PDF (type=2) exists for this document. */
   csv_flag?: boolean;
   xbrl_flag?: boolean;
@@ -119,6 +121,7 @@ interface RawResult {
   periodEnd?: string | null;
   parentDocID?: string | null;
   subjectEdinetCode?: string | null;
+  ordinanceCode?: string | null;
   csvFlag?: string | null;
   xbrlFlag?: string | null;
   pdfFlag?: string | null;
@@ -153,6 +156,7 @@ export function reshape(r: RawResult): EdinetDoc {
     period_end: r.periodEnd ?? null,
     parent_doc_id: r.parentDocID ?? null,
     subject_edinet_code: r.subjectEdinetCode ?? null,
+    ordinance_code: r.ordinanceCode ?? null,
     csv_flag: r.csvFlag === "1",
     xbrl_flag: r.xbrlFlag === "1",
     pdf_flag: r.pdfFlag === "1",

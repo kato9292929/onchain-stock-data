@@ -6,27 +6,31 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402, 0.005 USDC): one company's 自己株券買付状況報告書 (220) and corrections (230) on EDINET, each with its
- * reporting period and its sections as written — 取締役会決議による取得の状況 (the program and what was bought),
- * 処理状況, 保有状況. The form tags no numbers: the figures are in those sections' tables, returned as they are.
+ * PAID (x402, 0.005 USDC): one company's 自己株券買付状況報告書 (220, 訂正 230) on EDINET, newest first — the report
+ * period and each section (the board-authorised program and what was bought, disposals, treasury shares held) in
+ * English beside the Japanese original. The form tags no numbers: the figures are the original table's, never computed.
  */
-const KEEP_ITEMS = /DocumentTitleCoverPage|ReportingPeriodCoverPage|FilingDateCoverPage/;
+const ymdOf = (s: string) =>
+  [...s.normalize("NFKC").matchAll(/(\d{4})年(\d{1,2})月(\d{1,2})日/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
 const route = codeDocsRoute({
   path: "/api/edinet/buybacks",
-  windowDays: 180,
-  maxDocuments: 8,
   codes: ["220", "230"],
+  windowDays: 180,
+  maxDocuments: 3,
   units: EDINET_PRICE_UNITS.buybacks,
-  pipeline: "edinet-buybacks-v1",
+  pipeline: "edinet-buybacks-v2",
   description:
-    "One company's share buyback status reports (自己株券買付状況報告書, and corrections) on EDINET (source: EDINET, PDL1.0): for each, the company (English name from EDINET's code list), the reporting period, and its sections as written — acquisition under the board resolution (the authorised program and the shares and amounts bought), disposals, and treasury shares held — as plain text with tables as tab-separated lines. The form tags no numbers, so the figures are returned as the report's tables show them; nothing is computed. No such document in the last 180 days → 404, not charged. A section over 30,000 characters is not cut: it is listed with its length and fetched whole with ?doc_id=&section= at the same price. Settled per call in USDC on Solana (exact-svm).",
+    "One Japanese company's share buyback status reports (自己株券買付状況報告書) on EDINET (source: EDINET, PDL1.0), newest first (last 180 days, 3 in full, older ones listed): a one-line overview per report with its report period, and each section — the board-authorised program (shares and amount), the shares and amounts bought in the month day by day, the cumulative total and progress, disposals and treasury shares held — in English beside the Japanese original. Figures are the original table's (the form tags no numbers; nothing is computed); the English is machine-translated by Claude, marked so and checked to carry the same numbers; the Japanese prevails. No report → 404, not charged. Settled per call in USDC on Solana (exact-svm).",
   processedBy:
-    "onchain-stock-data — EDINET API v2 の書類一覧（直近 180 日）からその銘柄の自己株券買付状況報告書（220）・訂正（230）を取り出し、各書類のインライン XBRL（type=1）から、" +
-    "報告期間とタグの付いた節（取締役会決議による取得の状況・処理状況・保有状況など）を原文のまま（文字だけにして、表はタブ区切り）並べたもの。この様式には数値のタグがないため、数字は表のまま返し、計算しない。",
-  shape: (read) => ({
-    items: read.items.filter((i) => KEEP_ITEMS.test(i.element_id)),
-    sections: read.sections,
-  }),
+    "onchain-stock-data — EDINET API v2 の書類一覧（直近 180 日）から、その銘柄の自己株券買付状況報告書（220）・訂正（230）を取り出し、各書類のインライン XBRL（type=1）から、" +
+    "報告期間とタグの付いた節を原文のまま（文字だけにして、表はタブ区切り）並べ、Claude で英訳したもの。この様式には数値のタグがないため、数字は原文の表のまま（計算しない）。英訳の数字は原文と照合する。",
+  headline: (read) => {
+    const period = read.items.find((i) => /ReportingPeriodCoverPage/.test(i.element_id))?.value ?? "";
+    const d = ymdOf(period);
+    return d.length >= 2 ? `Report period ${d[0]} to ${d[1]}` : "Share buyback status report";
+  },
+  items: (read) =>
+    read.items.filter((i) => /ReportingPeriodCoverPage/.test(i.element_id)).map((i) => ({ item: i.label_en, item_ja: i.label_ja, value: i.value })),
 });
 export const GET = route.GET;
 export const OPTIONS = route.OPTIONS;
