@@ -15,6 +15,23 @@ import { docMeta, readAll, readDocument } from "./edinet-docs";
 type Read = Awaited<ReturnType<typeof readDocument>>;
 
 export const SECTION_INLINE_LIMIT = 30_000;
+
+/**
+ * A payment is signed against a recent blockhash and must settle within about a minute. Scanning a year of daily
+ * lists and reading the documents twice (the free check, then the paid call) ran past it ("BlockhashNotFound"), so
+ * this instance keeps what it found and read for a while: the paid call reuses the free check's work.
+ */
+const remembered = new Map<string, { at: number; value: Promise<unknown> }>();
+function remember<T>(key: string, ttlMs: number, make: () => Promise<T>): Promise<T> {
+  const hit = remembered.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const value = make();
+  remembered.set(key, { at: Date.now(), value });
+  value.catch(() => remembered.delete(key));
+  if (remembered.size > 500) remembered.delete(remembered.keys().next().value!);
+  return value;
+}
+const readRemembered = (docId: string) => remember(`doc:${docId}`, 30 * 60_000, () => readDocument(docId));
 const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -62,10 +79,11 @@ export function codeDocsRoute(opts: {
     const seg = new URL(req.url).pathname.split("/").filter(Boolean);
     return decodeURIComponent(seg[seg.length - 1] ?? "").trim().toUpperCase();
   };
-  const find = async (code: string) => {
-    const names = await getCodeList();
-    return { names, docs: await companyDocuments(code, { codes: opts.codes, windowDays: opts.windowDays, asSubject: opts.asSubject, names }) };
-  };
+  const find = (code: string) =>
+    remember(`find:${opts.path}:${code}`, 10 * 60_000, async () => {
+      const names = await getCodeList();
+      return { names, docs: await companyDocuments(code, { codes: opts.codes, windowDays: opts.windowDays, asSubject: opts.asSubject, names }) };
+    });
 
   const paidHandler = async (req: NextRequest): Promise<NextResponse> => {
     const url = new URL(req.url);
@@ -79,13 +97,13 @@ export function codeDocsRoute(opts: {
       if (docId || section) {
         const doc = docs.find((d) => d.doc_id === docId);
         if (!doc || !section) return NextResponse.json({ error: "no_such_section", code, doc_id: docId, section, source: SOURCE_LABEL }, { status: 404 });
-        const read = await readDocument(doc.doc_id);
+        const read = await readRemembered(doc.doc_id);
         const s = read.sections.find((x) => x.element_id === section || x.element_id.split(":").pop() === section);
         if (!s) return NextResponse.json({ error: "no_such_section", code, doc_id: docId, section, source: SOURCE_LABEL }, { status: 404 });
         return NextResponse.json({ ...base, requested_code: code, ...docMeta(doc, names), section: s });
       }
       const shown = docs.slice(0, opts.maxDocuments);
-      const read = await readAll(shown, (doc) => readDocument(doc.doc_id));
+      const read = await readAll(shown, (doc) => readRemembered(doc.doc_id));
       if (!read.some((r) => r.ok)) return NextResponse.json({ error: "documents_unreadable", code, source: SOURCE_LABEL }, { status: 502 });
       const documents = read.map((r) => {
         const meta = docMeta(r.doc, names);
