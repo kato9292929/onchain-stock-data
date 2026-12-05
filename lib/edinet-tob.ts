@@ -162,11 +162,11 @@ const find = (sections: DocSection[], local: RegExp, ja?: RegExp) =>
  */
 export function premium(sections: DocSection[]) {
   for (const sct of sections) {
-    const t = nfkc(sct.text);
+    const t = current(nfkc(sct.text));
     for (const sentence of t.split(/(?<=。)/)) {
       if (!/(プレミアム|ディスカウント)/.test(sentence) || !/(公表|発表)/.test(sentence) || !/[%％]/.test(sentence)) continue;
       const out: { base: string; pct: string; reference_price_jpy: string | null }[] = [];
-      const rx = /(終値|(\d{1,2})\s*(?:ヶ|か|カ|箇)月(?:間)?(?:の)?(?:終値)?(?:単純)?平均[^円]{0,12}?)\s*(?:の)?\s*([\d,]+(?:\.\d+)?)?\s*円?\s*に対して\s*([\d.]+)\s*[%％]\s*(\(?[^、。]{0,8}?ディスカウント)?/g;
+      const rx = /(終値|(\d{1,2})\s*(?:ヶ|か|カ|箇|ケ)月(?:間)?[^円%、。]{0,16}?平均[^円%、。]{0,12}?)\s*(?:の)?\s*([\d,]+(?:\.\d+)?)?\s*円?\s*に対して\s*([\d.]+)\s*[%％]\s*(\(?[^、。]{0,8}?ディスカウント)?/g;
       for (const m of sentence.matchAll(rx)) {
         const base = m[1].startsWith("終値") ? "close" : `${m[2]}-month average`;
         if (out.some((x) => x.base === base)) continue;
@@ -181,10 +181,16 @@ export function premium(sections: DocSection[]) {
   return null;
 }
 
+/** An amendment shows 訂正前 and 訂正後: only what follows the last 訂正後 is the filing's current statement. Pure. */
+const current = (t: string) => {
+  const i = t.lastIndexOf("訂正後");
+  return i >= 0 ? t.slice(i) : t;
+};
+
 /** 決済の開始日 as written (the first date after it). Pure. */
 export function settlementStart(sections: DocSection[]) {
   for (const sct of sections) {
-    const m = /決済の開始日[\s\S]{0,40}?(\d{4}年\s*\d{1,2}月\s*\d{1,2}日)/.exec(nfkc(sct.text));
+    const m = /決済の開始日[\s\S]{0,40}?(\d{4}年\s*\d{1,2}月\s*\d{1,2}日)/.exec(current(nfkc(sct.text)));
     if (m) return jaDates(m[1])[0] ?? null;
   }
   return null;
@@ -202,6 +208,7 @@ export function ownershipBefore(sections: DocSection[]) {
     for (const [k, v] of r) if (re.test(k) && !/潜在/.test(k)) {
       const x = nfkc(v[0] ?? "").replace(/[,\s]/g, "");
       if (/^\d+$/.test(x)) return Number(x);
+      if (/^[-－―ー]$/.test(x)) return 0;
     }
     return null;
   };
@@ -226,7 +233,8 @@ export function plans(sections: DocSection[]) {
       : /その他の関係会社/.test(t)
         ? "other affiliated company of the subject"
         : null;
-  const mbo = /マネジメント・バイアウト|MBO/.test(t);
+  // 「…いわゆるマネジメント・バイアウト（MBO）に該当します」, not 「…には該当しません」.
+  const mbo = t.split(/(?<=。)/).some((x) => /マネジメント・バイアウト|MBO/.test(x) && /該当(いた)?します|として(実施|行)/.test(x) && !/該当(いた)?しません|ではありません|ではなく/.test(x));
   return { delisting_expected: delisting, squeeze_out_planned: squeeze, squeeze_out_method: method, relation_to_subject: relation, mbo };
 }
 
@@ -376,7 +384,8 @@ export async function tobSummary(ctx: SummaryContext) {
       purpose: t?.purpose ?? null,
       price: t?.price ?? [],
       price_history: priceHistory,
-      premium: first(premium),
+      // The filing that states the premium against the most bases (an amendment may restate only the close).
+      premium: offerorRead.map((r) => premium(r.sections)).filter((x) => x).sort((a, b) => b!.values.length - a!.values.length)[0] ?? null,
       period: t?.period ?? null,
       period_history: history,
       ...(history.length < offerorFiled.length

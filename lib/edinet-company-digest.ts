@@ -30,12 +30,18 @@ export async function companyDigest(code: string, now = new Date()) {
     Awaited<ReturnType<typeof summaryFor>>,
   ];
   if (!fin && !bb && !tob && !esr) return null;
+  // An investment corporation's summary table carries no tagged figures: only stray statement items would show.
+  const finEmpty = !!fin && ["revenue", "net_income_parent", "total_assets"].every((k) => !fin.figures[k]);
   const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
   const name = company.name_en || company.name_ja || code;
   const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
   const text = [
     `# ${name} (${code}) — from its filings on EDINET (Japan's FSA), as of ${now.toISOString().slice(0, 10)}`,
-    part("Financials (latest annual securities report)", fin ? financialsText(fin) : null, "No annual securities report in the last 400 days."),
+    part(
+      "Financials (latest annual securities report)",
+      fin && !finEmpty ? financialsText(fin) : null,
+      fin ? "Not yet read for this kind of filer (an investment corporation's table is not tagged item by item)." : "No annual securities report in the last 400 days.",
+    ),
     part("Share buybacks (last 180 days)", bb?.text ?? null, "No share buyback status report in the last 180 days."),
     part("Tender offers (last 365 days)", tob?.text ?? null, "No tender offer by or for this company in the last 365 days."),
     part("Extraordinary reports (last 365 days)", esr?.text ?? null, "No extraordinary report in the last 365 days."),
@@ -49,7 +55,7 @@ export async function companyDigest(code: string, now = new Date()) {
   return {
     text,
     company,
-    financials: strip(fin ?? undefined),
+    financials: finEmpty ? null : strip(fin ?? undefined),
     buybacks: strip(bb?.body),
     tender_offers: strip(tob?.body),
     extraordinary: strip(esr?.body),

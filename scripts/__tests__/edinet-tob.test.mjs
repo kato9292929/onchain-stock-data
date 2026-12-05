@@ -95,3 +95,15 @@ test("tob: a discount is negative; settlement start; plans from fixed phrases", 
   assert.equal(p.squeeze_out_method, "share consolidation");
   assert.equal(p.relation_to_subject, "parent company of the subject");
 });
+
+test("tob: amendments read after 訂正後; MBO only when affirmed; a dash holding is zero", async () => {
+  const { settlementStart, plans, premium, ownershipBefore } = await import("../../lib/edinet-tob.ts");
+  const s = (element_id, text) => [{ element_id: `x:${element_id}`, label_ja: null, text }];
+  assert.equal(settlementStart(s("ATextBlock", "（訂正前）\n決済の開始日 2026年４月２日\n（訂正後）\n決済の開始日 2026年５月25日")), "2026-05-25");
+  assert.equal(plans(s("PurposeOfPurchaseEtcTextBlock", "本公開買付けは、いわゆるマネジメント・バイアウト（MBO）には該当しません。")).mbo, false);
+  assert.equal(plans(s("PurposeOfPurchaseEtcTextBlock", "本取引は、いわゆるマネジメント・バイアウト（MBO）に該当します。")).mbo, true);
+  const p = premium(s("BTextBlock", "公表日の前営業日である2026年９月25日の終値104,200円に対して19.96％、同日までの過去１ヶ月間の終値の単純平均値104,500円に対して19.62％のプレミアムを加えた価格です。"));
+  assert.deepEqual(p.values.map((v) => [v.base, v.pct]), [["close", "19.96"], ["1-month average", "19.62"]]);
+  const own = ownershipBefore(s("HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock", "公開買付者の所有株券等に係る議決権の数（2026年1月7日現在）（個）(d)\t－\n特別関係者の所有株券等に係る議決権の数（2026年1月7日現在）（個）(g)\t4,671\n対象者の総投資主等の議決権の数（2025年8月31日現在）（個）(j)\t467,099"));
+  assert.equal(own.value, "1.00");
+});
