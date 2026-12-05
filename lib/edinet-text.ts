@@ -62,7 +62,8 @@ export function financialsText(input: object): string {
   lines.push(`| | ${p.join(" | ")} |`);
   lines.push(`|---|${p.map(() => "---:").join("|")}|`);
   for (const [k, l] of FIN_ROWS) if (b.figures[k]) lines.push(`| ${l} | ${p.map((fy) => commas(f(k, fy))).join(" | ")} |`);
-  for (const [k, l] of RATIO_ROWS) if (b.ratios[k]?.values) lines.push(`| ${l} | ${p.map((fy) => r(k, fy) ?? "–").join(" | ")} |`);
+  // A ratio with no value in any year (a bank has no revenue to divide by) is left out of the table.
+  for (const [k, l] of RATIO_ROWS) if (b.ratios[k]?.values && p.some((fy) => r(k, fy) != null)) lines.push(`| ${l} | ${p.map((fy) => r(k, fy) ?? "–").join(" | ")} |`);
   lines.push("");
   const missing = FIN_ROWS.filter(([k]) => !b.figures[k]).map(([, l]) => l);
   if (missing.length) lines.push(`Not in this report: ${missing.join(", ")}.`);
