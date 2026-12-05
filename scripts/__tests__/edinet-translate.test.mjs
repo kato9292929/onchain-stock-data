@@ -61,3 +61,16 @@ test("translate: long texts in chunks of whole lines; past the deadline the rest
   await Promise.all(later);
   assert.equal((await translate("long", text, s.d)).status, "translated", "kept for the next buyer");
 });
+
+test("translate: a failure says which side failed, without the key", async () => {
+  const s = deps();
+  s.d.call = async () => { throw Object.assign(new Error("400 credit"), { status: 400, error: { error: { type: "invalid_request_error", message: "Your credit balance is too low (sk-ant-api03-abc)" } } }); };
+  const r = await translate("doc:S1:x", "本文", s.d);
+  assert.equal(r.status, "unavailable");
+  assert.match(r.reason, /^model: 400 invalid_request_error Your credit balance is too low/);
+  assert.ok(!r.reason.includes("sk-ant-api03"));
+  assert.equal(s.kv.size, 0, "a failure is not kept");
+  const t = deps();
+  t.d.store.get = async () => { throw new Error("upstash 401"); };
+  assert.equal((await translate("doc:S1:y", "本文", t.d)).reason, "store: upstash 401");
+});

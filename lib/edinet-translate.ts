@@ -71,6 +71,16 @@ export interface Translation {
   status: TranslationStatus;
   /** Original numbers missing from the English, when status is numbers_differ. */
   missing?: string[];
+  /** Why, when status is unavailable: which side failed and its error (no secrets: status codes and API error types). */
+  reason?: string;
+}
+
+/** A short, secret-free reason for a failed store or model call. Pure. */
+export function failureReason(where: "store" | "model", e: unknown): string {
+  const x = e as { status?: number; error?: { error?: { type?: string; message?: string } }; message?: string };
+  const type = x?.error?.error?.type;
+  const msg = (x?.error?.error?.message ?? x?.message ?? String(e)).replace(/sk-ant-[\w-]+/g, "[key]").replace(/https?:\/\/\S+/g, "[url]");
+  return `${where}: ${[x?.status, type].filter(Boolean).join(" ")}${x?.status || type ? " " : ""}${msg}`.slice(0, 160);
 }
 
 interface Store {
@@ -168,12 +178,18 @@ export async function translate(
   try {
     const kept = await deps.store.get(storeKey);
     if (kept) return JSON.parse(kept) as Translation;
-  } catch {
-    return { text_en: null, status: "unavailable" };
+  } catch (e) {
+    return { text_en: null, status: "unavailable", reason: failureReason("store", e) };
   }
   const month = (deps.now?.() ?? new Date()).toISOString().slice(0, 7);
   const work = async (): Promise<Translation> => {
-    if ((await deps.store!.spent(month)) >= MONTHLY_CAP_MICRO_USD) return { text_en: null, status: "monthly_cap" };
+    let spent: number;
+    try {
+      spent = await deps.store!.spent(month);
+    } catch (e) {
+      throw Object.assign(new Error("spend"), { reason: failureReason("store", e) });
+    }
+    if (spent >= MONTHLY_CAP_MICRO_USD) return { text_en: null, status: "monthly_cap" };
     const parts: string[] = [];
     for (const c of chunks(ja)) {
       try {
@@ -182,8 +198,8 @@ export async function translate(
         parts.push(r.en);
       } catch (e) {
         const micro = (e as { microUsd?: number }).microUsd;
-        if (micro) await deps.store!.addSpend(month, micro);
-        throw e;
+        if (micro) await deps.store!.addSpend(month, micro).catch(() => undefined);
+        throw Object.assign(new Error("model"), { reason: (e as { reason?: string }).reason ?? failureReason("model", e) });
       }
     }
     const en = parts.join("\n");
@@ -193,15 +209,16 @@ export async function translate(
     return result;
   };
   const running = work();
+  const failed = (e: unknown): Translation => ({ text_en: null, status: "unavailable", reason: (e as { reason?: string })?.reason ?? failureReason("model", e) });
   if (!opts.deadline) {
     try {
       return await running;
-    } catch {
-      return { text_en: null, status: "unavailable" };
+    } catch (e) {
+      return failed(e);
     }
   }
   const late = new Promise<"late">((r) => setTimeout(() => r("late"), Math.max(0, opts.deadline! - Date.now())));
-  const first = await Promise.race([running.catch(() => ({ text_en: null, status: "unavailable" }) as Translation), late]);
+  const first = await Promise.race([running.catch(failed), late]);
   if (first === "late") {
     opts.background?.(() => running.catch(() => undefined));
     return { text_en: null, status: "pending" };

@@ -92,7 +92,7 @@ test("ixbrl: 円銭 amounts, IFRS 移行日 columns (seen in production on 4063,
 });
 
 test("financials layout: one row per item and scope, FY columns, the value as the table shows it with its unit", async () => {
-  const { chatRows, sourceRows, fyLabel, unitLabel } = await import("../../lib/edinet-financials-layout.ts");
+  const { chatRows, sourceRows, sourceColumns, fyLabel, unitLabel } = await import("../../lib/edinet-financials-layout.ts");
   assert.equal(fyLabel("2026-03-31"), "FY2026/3");
   assert.equal(fyLabel("2025-12-31"), "FY2025/12");
   assert.equal(unitLabel("JPY", 6, "x"), "JPY mn (百万円)");
@@ -112,5 +112,6 @@ test("financials layout: one row per item and scope, FY columns, the value as th
     values: { "FY2025/3": "-4,189,736", "FY2026/3": "-1,520,307" }, values_raw: { "FY2025/3": "-4189736000000", "FY2026/3": "-1520307000000" },
   });
   assert.ok(!("element_id" in row), "ids stay out of the rows");
-  assert.equal(sourceRows(series)[0].periods["FY2026/3"].context_id, "CurrentYearDuration");
+  assert.equal(sourceRows(series)[0].contexts["FY2026/3"], "CurrentYearDuration");
+  assert.deepEqual(sourceColumns(series)["FY2026/3"], { period_end: "2026-03-31", column_heading: ["第122期 2026年3月"] });
 });
