@@ -79,6 +79,40 @@ export interface Row {
   values: Record<string, string | null>;
 }
 
+export const SPLIT_REASON =
+  "dps is the amount actually paid on the shares of that time, while eps is restated for later share splits; " +
+  "in these years the two are not on the same share basis (the parent company's own dps / eps differs from its reported payout ratio, " +
+  "or its issued shares changed 1.5x or more after the year), so dps / eps would be wrong";
+
+/**
+ * Years whose dividends per share are not on the same share basis as eps (a share split or consolidation): the parent
+ * company's dps / its eps differs from its own reported payout ratio by more than 1 point, or the parent's issued
+ * shares change by 1.5x or more from one year to the next (then every year before the change is flagged). Pure.
+ */
+export function splitYears(series: Placed[], fys: string[], labels: string[]) {
+  const parent = (re: RegExp) => series.find((x) => x.scope === "non_consolidated" && re.test(local(x.element_id)) && x.values.length);
+  const val = (s: Placed | undefined, end: string) => {
+    const v = s?.values.find((x) => x.period_end === end)?.value;
+    return v == null ? null : Number(v);
+  };
+  const dps = parent(/^DividendPaidPerShareSummaryOfBusinessResults$/);
+  const eps = parent(/^BasicEarningsLossPerShareSummaryOfBusinessResults$/);
+  const payout = parent(/^PayoutRatioSummaryOfBusinessResults$/);
+  const issued = parent(/^TotalNumberOfIssuedSharesSummaryOfBusinessResults$/);
+  const bad = new Set<string>();
+  fys.forEach((end, i) => {
+    const d = val(dps, end), e = val(eps, end), p = val(payout, end);
+    // The payout ratio is filed as a fraction (0.426) or in percent (42.6).
+    if (d != null && e != null && e > 0 && p != null && p > 0) {
+      const pct = p <= 5 ? p * 100 : p;
+      if (Math.abs((d / e) * 100 - pct) > 1) bad.add(labels[i]);
+    }
+    const a = val(issued, end), b = i + 1 < fys.length ? val(issued, fys[i + 1]) : null;
+    if (a && b && (b / a >= 1.5 || a / b >= 1.5)) for (let j = 0; j <= i; j++) bad.add(labels[j]);
+  });
+  return bad;
+}
+
 /** Normalize a report's confirmed series to the fixed keys and ratios. Pure. */
 export function normalize(series: Placed[]) {
   const fys = [...new Set(series.flatMap((s) => s.values.map((v) => v.period_end)).filter((x): x is string => !!x))].sort().slice(-5);
@@ -156,7 +190,12 @@ export function normalize(series: Placed[]) {
   ratios.payout_ratio = (() => {
     const r = reported("payout_ratio");
     if (r && Object.values(r.values).some((v) => v != null)) return r;
-    return { unit: "%", computed: true, formula: "dps / eps × 100", values: series2((fy) => div(n("dps", fy), n("eps", fy))) };
+    const bad = splitYears(series, fys, labels);
+    const values = series2((fy) => (bad.has(fy) ? null : div(n("dps", fy), n("eps", fy))));
+    return {
+      unit: "%", computed: true, formula: "dps / eps × 100", values,
+      ...(bad.size ? { not_computed: [...bad].filter((fy) => labels.includes(fy)).sort(), not_computed_reason: SPLIT_REASON } : {}),
+    };
   })();
   ratios.revenue_growth = {
     unit: "%", computed: true, formula: "revenue / previous year's revenue × 100 − 100",

@@ -33,3 +33,13 @@ test("financials normalized: Toyota (IFRS) under the common keys", () => {
   assert.equal(n.ratios.revenue_growth.values["FY2026/3"], (Math.round(((50684952 / 48036704) * 100 - 100) * 100) / 100).toFixed(2));
   assert.equal(n.ratios.revenue_cagr_3y.value, (Math.round((Math.pow(50684952 / 37154298, 1 / 3) - 1) * 10000) / 100).toFixed(2));
 });
+
+test("financials normalized: no payout ratio for a year whose dps is on a pre-split share basis", () => {
+  // Toyota split 1:5 on 2021-10-01: FY2022/3 dps 148 = interim 120 (pre-split) + year-end 28, eps 205.23 is post-split.
+  // The parent's own 148 / 121.98 = 121% against its reported 42.6% flags the year.
+  const p = normalize(TOYOTA).ratios.payout_ratio;
+  assert.equal(p.values["FY2022/3"], null);
+  assert.deepEqual(p.not_computed, ["FY2022/3"]);
+  assert.equal(p.values["FY2026/3"], "32.18");
+  assert.equal(p.values["FY2023/3"], "33.43");
+});

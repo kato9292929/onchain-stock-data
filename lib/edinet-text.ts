@@ -1,0 +1,165 @@
+/**
+ * The English text at the top of each EDINET response, so a buyer reading it in a chat can read it as it is.
+ * Built mechanically from the response's own fields: every number, date and judgement is the JSON value put into a
+ * fixed sentence. No model, nothing added or left out beyond what the fields hold.
+ */
+
+/** "50684952" → "50,684,952"; "-1520307.5" → "-1,520,307.5". Pure. */
+export function commas(v: string | null | undefined): string {
+  if (v == null) return "–";
+  const m = /^(-?)(\d+)(\.\d+)?$/.exec(v);
+  if (!m) return v;
+  return `${m[1]}${m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${m[3] ?? ""}`;
+}
+const name = (x: { name_en?: string | null; name_ja?: string | null } | null | undefined) => x?.name_en || x?.name_ja || "–";
+const pct = (v: string | null | undefined) => (v == null ? "–" : `${v}%`);
+const signed = (v: string | null | undefined) => (v == null ? "–" : `${v.startsWith("-") ? "" : "+"}${v}%`);
+
+// ---------- financials ----------
+
+type Fin = {
+  company: { code: string; name_en: string | null; name_ja: string | null };
+  report: { type: string; submitted: string | null; fiscal_year_end: string | null; accounting_standard: string | null };
+  periods: string[];
+  figures: Record<string, { label: string; unit: string; values: Record<string, string | null> } | null>;
+  ratios: Record<string, { values?: Record<string, string | null>; value?: string | null; computed?: boolean; not_computed?: string[] }>;
+};
+
+const FIN_ROWS: [string, string][] = [
+  ["revenue", "Revenue"], ["operating_income", "Operating income"], ["ordinary_income", "Ordinary income"], ["pretax_income", "Pretax income"],
+  ["net_income_parent", "Net income (owners of parent)"], ["total_assets", "Total assets"], ["equity", "Equity"],
+  ["operating_cf", "Operating CF"], ["investing_cf", "Investing CF"], ["financing_cf", "Financing CF"], ["cash", "Cash & equivalents"],
+  ["eps", "EPS (JPY)"], ["bps", "BPS (JPY)"], ["dps", "DPS (JPY)"], ["employees", "Employees"],
+];
+const RATIO_ROWS: [string, string][] = [
+  ["roe", "ROE %"], ["roa", "ROA %"], ["operating_margin", "Operating margin %"], ["equity_ratio", "Equity ratio %"],
+  ["payout_ratio", "Payout ratio %"], ["revenue_growth", "Revenue YoY %"], ["net_income_growth", "Net income YoY %"],
+];
+
+export function financialsText(b: Fin): string {
+  const p = b.periods;
+  const last = p.at(-1) ?? "";
+  const f = (k: string, fy = last) => b.figures[k]?.values[fy] ?? null;
+  const r = (k: string, fy = last) => b.ratios[k]?.values?.[fy] ?? null;
+  const lines: string[] = [];
+  lines.push(`${name(b.company)} (${b.company.code}) — ${b.report.type} filed ${b.report.submitted ?? "–"}, fiscal year ended ${b.report.fiscal_year_end ?? "–"}, ${b.report.accounting_standard ?? "–"}. Amounts in JPY mn.`);
+  lines.push("");
+  const latest: string[] = [];
+  if (f("revenue")) latest.push(`revenue ${commas(f("revenue"))} (${signed(r("revenue_growth"))} YoY)`);
+  if (f("operating_income")) latest.push(`operating income ${commas(f("operating_income"))} (margin ${pct(r("operating_margin"))})`);
+  if (f("ordinary_income")) latest.push(`ordinary income ${commas(f("ordinary_income"))}`);
+  if (f("net_income_parent")) latest.push(`net income attributable to owners of the parent ${commas(f("net_income_parent"))} (${signed(r("net_income_growth"))} YoY)`);
+  if (f("eps")) latest.push(`EPS JPY ${commas(f("eps"))}`);
+  if (f("dps")) latest.push(`DPS JPY ${commas(f("dps"))}`);
+  for (const [k, l] of [["roe", "ROE"], ["equity_ratio", "equity ratio"], ["payout_ratio", "payout ratio"]]) if (r(k)) latest.push(`${l} ${pct(r(k))}`);
+  if (latest.length) lines.push(`${last}: ${latest.join("; ")}.`);
+  const cagr = [["revenue_cagr_3y", "revenue"], ["net_income_cagr_3y", "net income"]].filter(([k]) => b.ratios[k]?.value != null);
+  if (cagr.length) lines.push(`3-year CAGR (${p.at(-4)}→${last}): ${cagr.map(([k, l]) => `${l} ${pct(b.ratios[k].value)}`).join(", ")}.`);
+  lines.push("");
+  lines.push(`| | ${p.join(" | ")} |`);
+  lines.push(`|---|${p.map(() => "---:").join("|")}|`);
+  for (const [k, l] of FIN_ROWS) if (b.figures[k]) lines.push(`| ${l} | ${p.map((fy) => commas(f(k, fy))).join(" | ")} |`);
+  for (const [k, l] of RATIO_ROWS) if (b.ratios[k]?.values) lines.push(`| ${l} | ${p.map((fy) => r(k, fy) ?? "–").join(" | ")} |`);
+  lines.push("");
+  const missing = FIN_ROWS.filter(([k]) => !b.figures[k]).map(([, l]) => l);
+  if (missing.length) lines.push(`Not in this report: ${missing.join(", ")}.`);
+  const nc = b.ratios.payout_ratio?.not_computed;
+  if (nc?.length) lines.push(`Payout ratio not computed for ${nc.join(", ")}: dividends per share there are on the share count before a stock split, EPS after it.`);
+  lines.push("Ratios are the report's own where it states them; the others are computed here (formulas in the JSON). – = not shown.");
+  return lines.join("\n");
+}
+
+// ---------- tender offers ----------
+
+type Count = { count: string | null; unit: string | null; as_written?: string | null } | null;
+type Card = {
+  ref: string;
+  offeror: { name_en: string | null; name_ja: string | null; code: string | null };
+  subject: { name_en: string | null; name_ja: string | null; code: string | null };
+  status: string | null;
+  purpose: { en: string | null; ja: string | null } | null;
+  price: { per: string; jpy: string | null; as_written?: string }[];
+  period: { start: string | null; end: string | null; business_days: number | null } | null;
+  period_history: { filed: string; end: string | null }[];
+  planned: Count; minimum: Count; maximum: Count;
+  ownership_after_pct: { if_all_bought: string | null; at_minimum: string | null } | null;
+  subject_opinion: { stance: string | null; tendering: string | null; filed?: string | null; by?: string | null } | null;
+  result: { outcome: string | null; tendered: Count; purchased: Count; filed?: string | null } | null;
+  filings: { count: number; first: string | null; last: string | null };
+};
+
+const who = (x: Card["offeror"]) => `${name(x)}${x.code ? ` (${x.code})` : ""}`;
+const cnt = (c: Count) => (c?.count ? `${commas(c.count)}${c.unit ? ` ${c.unit}` : ""}` : null);
+const STANCE: Record<string, string> = { support: "supports the offer", oppose: "opposes the offer", neutral: "is neutral", reserved: "reserves its opinion" };
+const TENDER: Record<string, string> = { recommended: "recommends tendering", "left to holders": "leaves tendering to holders", "recommends not tendering": "recommends not tendering" };
+
+export function tenderOffersText(b: { company: { code: string; name_en: string | null; name_ja: string | null }; tender_offers: Card[]; older_offers?: number }): string {
+  const lines = [`Tender offers involving ${name(b.company)} (${b.company.code}): ${b.tender_offers.length}${b.older_offers ? ` (+${b.older_offers} older not shown)` : ""}.`];
+  for (const c of b.tender_offers) {
+    lines.push("");
+    lines.push(`${c.ref}: ${who(c.offeror)} → ${who(c.subject)}. Status: ${c.status ?? "–"}.`);
+    if (c.purpose?.en) lines.push(`- Purpose: ${c.purpose.en}.`);
+    if (c.price.length) lines.push(`- Price: ${c.price.map((x) => `JPY ${commas(x.jpy)} per ${x.per}`).join("; ")}.`);
+    if (c.period) lines.push(`- Period: ${c.period.start ?? "–"} to ${c.period.end ?? "–"}${c.period.business_days ? ` (${c.period.business_days} business days)` : ""}.`);
+    const ends = c.period_history.map((h) => h.end).filter((e, i, a) => e && e !== a[i - 1]);
+    if (ends.length > 1) lines.push(`- End date changed: ${ends.join(" → ")}.`);
+    const q = [cnt(c.planned) && `planned ${cnt(c.planned)}`, cnt(c.minimum) ? `minimum ${cnt(c.minimum)}` : c.minimum ? "no minimum" : null, cnt(c.maximum) ? `maximum ${cnt(c.maximum)}` : c.maximum ? "no maximum" : null].filter(Boolean);
+    if (q.length) lines.push(`- Shares sought: ${q.join("; ")}.`);
+    const o = c.ownership_after_pct;
+    if (o && (o.if_all_bought || o.at_minimum)) lines.push(`- Offeror's ownership after: ${[o.if_all_bought && `${o.if_all_bought}% if all are bought`, o.at_minimum && `${o.at_minimum}% at the minimum`].filter(Boolean).join(", ")}.`);
+    const s = c.subject_opinion;
+    if (s?.stance || s?.tendering) {
+      lines.push(`- Subject's opinion${s.filed ? ` (${s.filed}${s.by && !/^subject/.test(s.by) ? `, as stated by the ${s.by}` : ""})` : ""}: ${[s.stance && (STANCE[s.stance] ?? s.stance), s.tendering && (TENDER[s.tendering] ?? s.tendering)].filter(Boolean).join(", ")}.`);
+    } else lines.push("- Subject's opinion: not read mechanically (see subject_opinion.as_written).");
+    if (c.result) {
+      const t = c.result.tendered?.count ? `${commas(c.result.tendered.count)} tendered` : null;
+      const pu = c.result.purchased?.count ? `${commas(c.result.purchased.count)} purchased` : null;
+      lines.push(`- Result${c.result.filed ? ` (${c.result.filed})` : ""}: ${c.result.outcome ?? "–"}${t || pu ? ` — ${[t, pu].filter(Boolean).join(", ")}` : ""}.`);
+    }
+    lines.push(`- Filings: ${c.filings.count}, ${c.filings.first ?? "–"} to ${c.filings.last ?? "–"}.`);
+  }
+  lines.push("");
+  lines.push("Names are as in EDINET's code list (Japanese where it has no English name). Opinions and results are read from fixed phrases of the filings; the original sentence is in the JSON.");
+  return lines.join("\n");
+}
+
+// ---------- buybacks ----------
+
+type Buyback = {
+  resolved_by: string; resolved_on: string | null; period: { start: string | null; end: string | null };
+  cap: { shares: string | null; jpy: string | null }; cap_pct_of_issued: { value: string } | null;
+  months: Record<string, { shares: string | null; jpy: string | null }>;
+  cumulative: { as_of: string | null; shares: string | null; jpy: string | null };
+  progress_pct: { shares: string | null; jpy: string | null } | null;
+  issued_shares: string | null; treasury_shares: string | null;
+};
+
+export function buybacksText(b: { company: { code: string; name_en: string | null; name_ja: string | null }; buybacks: Buyback[] }): string {
+  const lines = [`Share buybacks of ${name(b.company)} (${b.company.code}) from its monthly buyback reports: ${b.buybacks.length} resolution${b.buybacks.length === 1 ? "" : "s"}.`];
+  for (const x of b.buybacks) {
+    lines.push("");
+    const cap = [x.cap.shares && `${commas(x.cap.shares)} shares`, x.cap.jpy && `JPY ${commas(x.cap.jpy)}`].filter(Boolean).join(" / ");
+    lines.push(`${x.resolved_by === "board" ? "Board" : "Shareholders' meeting"} resolution of ${x.resolved_on ?? "–"}: up to ${cap || "–"}${x.cap_pct_of_issued ? ` (${x.cap_pct_of_issued.value}% of issued shares)` : ""}, ${x.period.start ?? "–"} to ${x.period.end ?? "–"}.`);
+    for (const [m, v] of Object.entries(x.months)) lines.push(`- ${m}: ${v.shares ? `${commas(v.shares)} shares, JPY ${commas(v.jpy)}` : "none bought"}`);
+    lines.push(`- Total to ${x.cumulative.as_of ?? "–"}: ${commas(x.cumulative.shares)} shares, JPY ${commas(x.cumulative.jpy)}${x.progress_pct ? ` — ${pct(x.progress_pct.shares)} of the share cap, ${pct(x.progress_pct.jpy)} of the yen cap` : ""}.`);
+    if (x.issued_shares) lines.push(`- Issued shares ${commas(x.issued_shares)}; treasury shares ${commas(x.treasury_shares)}.`);
+  }
+  return lines.join("\n");
+}
+
+// ---------- extraordinary reports ----------
+
+export function extraordinaryText(b: {
+  company: { code: string; name_en: string | null; name_ja: string | null };
+  reports: { filed: string | null; type: string | null; reasons: { reason: string | null; reason_ja: string | null }[] | null }[];
+  older?: unknown[];
+}): string {
+  const lines = [`Extraordinary reports of ${name(b.company)} (${b.company.code}), newest first: ${b.reports.length}${b.older?.length ? ` (+${b.older.length} older, dates only in the JSON)` : ""}.`, ""];
+  for (const r of b.reports) {
+    const reasons = (r.reasons ?? []).map((x) => x.reason ?? x.reason_ja).filter(Boolean);
+    lines.push(`- ${r.filed ?? "–"}${r.type && r.type !== "Extraordinary report" ? ` (${r.type})` : ""}: ${r.reasons == null ? "could not be read" : reasons.length ? reasons.join("; ") : "reason not tagged"}`);
+  }
+  lines.push("");
+  lines.push("Reasons are the filing's tagged reasons under EDINET's taxonomy labels.");
+  return lines.join("\n");
+}
