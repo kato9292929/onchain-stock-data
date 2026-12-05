@@ -9,7 +9,10 @@
  *             checked against the original, else Japanese only), and the numbers the form tags as displayed
  *   source    every id needed to check it (EDINET doc ids, URLs, XBRL elements) and the terms, in one place
  *
- * A section longer than INLINE_CHARS is not cut: it is returned page by page (?doc_id=&section=&page=, same price).
+ * Size (AgentPay402 reads at most 100,000 characters; English runs about three times the Japanese): a document's
+ * sections are packed into pages of at most PAGE_CHARS Japanese characters (?doc_id=&page=, same price); the list
+ * response carries whole first pages up to INLINE_BUDGET Japanese characters in all, and links the rest. A section
+ * longer than INLINE_CHARS is not cut: it is returned page by page on its own (?doc_id=&section=&page=).
  * No such document → 404 before payment. Investment trusts' reports (府令 030) are not returned where `excludeFunds`.
  */
 import { NextRequest, NextResponse, after } from "next/server";
@@ -21,9 +24,11 @@ import { chunks, defaultDeps, translate, TRANSLATION_MODEL, TRANSLATION_NOTE, ty
 
 type Read = Awaited<ReturnType<typeof readDocument>>;
 
-/** Sections up to this many characters come inline; longer ones page by page. */
+/** Sections up to this many characters come with the document; longer ones page by page on their own. */
 export const INLINE_CHARS = 6_000;
 export const PAGE_CHARS = 8_000;
+/** Japanese characters with text in one list response (with English at ~3x, well under 100,000 in all). */
+export const INLINE_BUDGET = 12_000;
 /** Translation inside the paid call stops here; the rest finishes after the response and is kept for the next buyer. */
 const TRANSLATE_BUDGET_MS = 20_000;
 const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
@@ -79,10 +84,31 @@ export async function companyDocuments(
 /** The pages of a long section: whole lines, at most PAGE_CHARS each. Pure. */
 export const pagesOf = (text: string) => chunks(text, PAGE_CHARS);
 
+/** Japanese characters a section brings into a response (a long section is only a link to its own pages). Pure. */
+const weight = (s: DocSection) => (s.text.length > INLINE_CHARS ? 0 : s.text.length);
+
+/** A document's sections, in order, packed into pages of at most PAGE_CHARS Japanese characters. Pure. */
+export function docPages(sections: DocSection[]): DocSection[][] {
+  const pages: DocSection[][] = [];
+  let cur: DocSection[] = [];
+  let n = 0;
+  for (const s of sections) {
+    if (cur.length && n + weight(s) > PAGE_CHARS) {
+      pages.push(cur);
+      cur = [];
+      n = 0;
+    }
+    cur.push(s);
+    n += weight(s);
+  }
+  if (cur.length) pages.push(cur);
+  return pages;
+}
+
 const translated = (t: Translation) => ({
   text_en: t.text_en,
   machine_translated: t.text_en != null,
-  ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}), ...(t.reason ? { english_error: t.reason } : {}) } : {}),
+  ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}) } : {}),
 });
 
 export interface DocKind {
@@ -144,6 +170,19 @@ export function codeDocsRoute(kind: DocKind) {
     const deps = defaultDeps();
     const deadline = Date.now() + TRANSLATE_BUDGET_MS;
     const background = (work: () => Promise<unknown>) => after(work);
+    // Why English is missing, once per response (not on every section).
+    const errors = new Set<string>();
+    const translation = () => ({ model: TRANSLATION_MODEL, note: TRANSLATION_NOTE, ...(errors.size ? { errors: [...errors] } : {}) });
+    const pageUrl = (doc: EdinetDoc, page: number) => `${kind.path}/${code}?doc_id=${doc.doc_id}&page=${page}`;
+    const render = async (doc: EdinetDoc, s: DocSection) => {
+      const local = s.element_id.split(":").pop()!;
+      if (s.text.length > INLINE_CHARS) {
+        return { title: s.label_en, title_ja: s.label_ja, chars: s.text.length, pages: pagesOf(s.text).length, page_url: `${kind.path}/${code}?doc_id=${doc.doc_id}&section=${local}&page=1` };
+      }
+      const t = await translate(`${doc.doc_id}:${local}:all`, s.text, deps, { deadline, background });
+      if (t.reason) errors.add(t.reason);
+      return { title: s.label_en, title_ja: s.label_ja, ...translated(t), text_ja: s.text };
+    };
     try {
       const { names, docs } = await find(code);
       if (!docs.length) return NextResponse.json({ error: "no_documents", code, window_days: kind.windowDays, source: SOURCE_LABEL }, { status: 404 });
@@ -151,6 +190,35 @@ export function codeDocsRoute(kind: DocKind) {
       // One page of a long section.
       const docId = url.searchParams.get("doc_id");
       const sectionId = url.searchParams.get("section");
+      if (docId && !sectionId) {
+        // One page of a document: its sections in order, at most PAGE_CHARS Japanese characters.
+        const doc = docs.find((d) => d.doc_id === docId);
+        const read = doc ? await readRemembered(doc.doc_id) : null;
+        const pages = read ? docPages(read.sections) : [];
+        const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+        if (!doc || !read || page > pages.length) {
+          return NextResponse.json({ error: "no_such_page", code, doc_id: docId, page, source: SOURCE_LABEL }, { status: 404 });
+        }
+        const meta = docMeta(doc, names);
+        const sections = await Promise.all(pages[page - 1].map((s) => render(doc, s)));
+        return NextResponse.json({
+          company: company(code, names, docs),
+          document: {
+            ref: "D1",
+            date: doc.submit_datetime?.slice(0, 10) ?? null,
+            type: DOC_TYPE_EN[doc.doc_type_code ?? ""] ?? null,
+            type_ja: meta.doc_type_name,
+            headline: kind.headline(read, doc, names),
+            ...("counterparty" in meta ? { counterparty: meta.counterparty } : {}),
+            page,
+            pages: pages.length,
+            sections,
+          },
+          ...(page < pages.length ? { next_page: pageUrl(doc, page + 1) } : {}),
+          translation: translation(),
+          source: sourceBlock([{ ref: "D1", doc, sections: pages[page - 1] }]),
+        });
+      }
       if (docId || sectionId) {
         const doc = docs.find((d) => d.doc_id === docId);
         const read = doc ? await readRemembered(doc.doc_id) : null;
@@ -162,12 +230,13 @@ export function codeDocsRoute(kind: DocKind) {
         }
         const local = s.element_id.split(":").pop()!;
         const t = await translate(`${doc.doc_id}:${local}:p${page}of${pages.length}`, pages[page - 1], deps, { deadline, background });
+        if (t.reason) errors.add(t.reason);
         return NextResponse.json({
           company: company(code, names, docs),
           document: { ref: "D1", date: doc.submit_datetime?.slice(0, 10) ?? null, type: DOC_TYPE_EN[doc.doc_type_code ?? ""] ?? null, type_ja: docMeta(doc, null).doc_type_name, headline: kind.headline(read, doc, names) },
           section: { title: s.label_en, title_ja: s.label_ja, page, pages: pages.length, ...translated(t), text_ja: pages[page - 1], chars: pages[page - 1].length },
           ...(page < pages.length ? { next_page: `${kind.path}/${code}?doc_id=${doc.doc_id}&section=${local}&page=${page + 1}` } : {}),
-          translation: { model: TRANSLATION_MODEL, note: TRANSLATION_NOTE },
+          translation: translation(),
           source: sourceBlock([{ ref: "D1", doc, sections: [s] }]),
         });
       }
@@ -175,6 +244,16 @@ export function codeDocsRoute(kind: DocKind) {
       const shown = docs.slice(0, kind.maxDocuments);
       const read = await readAll(shown, (doc) => readRemembered(doc.doc_id));
       if (!read.some((r) => r.ok)) return NextResponse.json({ error: "documents_unreadable", code, source: SOURCE_LABEL }, { status: 502 });
+      // Whole first pages, newest document first, while the response's budget lasts; the rest by link.
+      let budget = INLINE_BUDGET;
+      const plan = read.map((r) => {
+        if (!r.ok) return { pages: [] as DocSection[][], shown: [] as DocSection[] };
+        const pages = docPages(r.value.sections);
+        const cost = (pages[0] ?? []).reduce((a, s) => a + weight(s), 0);
+        const fits = cost <= budget;
+        if (fits) budget -= cost;
+        return { pages, shown: fits ? pages[0] ?? [] : [] };
+      });
       const documents = await Promise.all(
         read.map(async (r, i) => {
           const ref = `D${i + 1}`;
@@ -186,24 +265,18 @@ export function codeDocsRoute(kind: DocKind) {
             type_ja: meta.doc_type_name,
           };
           if (!r.ok) return { ...head, headline: null, read_error: r.error };
-          const sections = await Promise.all(
-            r.value.sections.map(async (s) => {
-              const local = s.element_id.split(":").pop()!;
-              if (s.text.length > INLINE_CHARS) {
-                const pages = pagesOf(s.text);
-                return { title: s.label_en, title_ja: s.label_ja, chars: s.text.length, pages: pages.length, page_url: `${kind.path}/${code}?doc_id=${r.doc.doc_id}&section=${local}&page=1` };
-              }
-              const t = await translate(`${r.doc.doc_id}:${local}:all`, s.text, deps, { deadline, background });
-              return { title: s.label_en, title_ja: s.label_ja, ...translated(t), text_ja: s.text };
-            }),
-          );
+          const { pages, shown } = plan[i];
+          const sections = await Promise.all(shown.map((s) => render(r.doc, s)));
+          const rest = shown.length ? (pages.length > 1 ? 2 : null) : pages.length ? 1 : null;
           return {
             ...head,
             headline: kind.headline(r.value, r.doc, names),
             ...("counterparty" in meta ? { counterparty: meta.counterparty } : {}),
             ...(kind.items ? { items: kind.items(r.value) } : {}),
             ...(kind.figures ? { figures: kind.figures(r.value) } : {}),
+            pages: pages.length,
             sections,
+            ...(rest ? { [rest === 1 ? "page_url" : "next_page"]: pageUrl(r.doc, rest) } : {}),
           };
         }),
       );
@@ -214,8 +287,8 @@ export function codeDocsRoute(kind: DocKind) {
         ...(docs.length > shown.length
           ? { older: docs.slice(shown.length).map((d) => ({ date: d.submit_datetime?.slice(0, 10) ?? null, type: DOC_TYPE_EN[d.doc_type_code ?? ""] ?? null, doc_id: d.doc_id })) }
           : {}),
-        translation: { model: TRANSLATION_MODEL, note: TRANSLATION_NOTE },
-        source: { ...sourceBlock(read.map((r, i) => ({ ref: `D${i + 1}`, doc: r.doc, sections: r.ok ? r.value.sections : undefined }))), window_days: kind.windowDays, total: docs.length },
+        translation: translation(),
+        source: { ...sourceBlock(read.map((r, i) => ({ ref: `D${i + 1}`, doc: r.doc, sections: plan[i].shown }))), window_days: kind.windowDays, total: docs.length },
       });
     } catch (err) {
       return NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE_LABEL }, { status: 502 });
