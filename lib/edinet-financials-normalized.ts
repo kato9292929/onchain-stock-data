@@ -82,12 +82,12 @@ export interface Row {
 export const SPLIT_REASON =
   "dps is the amount actually paid on the shares of that time, while eps is restated for later share splits; " +
   "in these years the two are not on the same share basis (the parent company's own dps / eps differs from its reported payout ratio, " +
-  "or its issued shares changed 1.5x or more after the year), so dps / eps would be wrong";
+  "or its issued shares changed 1.5x or more in or after the year), so dps / eps would be wrong";
 
 /**
  * Years whose dividends per share are not on the same share basis as eps (a share split or consolidation): the parent
  * company's dps / its eps differs from its own reported payout ratio by more than 1 point, or the parent's issued
- * shares change by 1.5x or more from one year to the next (then every year before the change is flagged). Pure.
+ * shares change by 1.5x or more from one year to the next (then the year of the change and every year before it). Pure.
  */
 export function splitYears(series: Placed[], fys: string[], labels: string[]) {
   const parent = (re: RegExp) => series.find((x) => x.scope === "non_consolidated" && re.test(local(x.element_id)) && x.values.length);
@@ -96,7 +96,8 @@ export function splitYears(series: Placed[], fys: string[], labels: string[]) {
     return v == null ? null : Number(v);
   };
   const dps = parent(/^DividendPaidPerShareSummaryOfBusinessResults$/);
-  const eps = parent(/^BasicEarningsLossPerShareSummaryOfBusinessResults$/);
+  // Basic eps; Sony's parent table shows diluted only.
+  const eps = parent(/^BasicEarningsLossPerShareSummaryOfBusinessResults$/) ?? parent(/^DilutedEarnings(Loss)?PerShareSummaryOfBusinessResults$/);
   const payout = parent(/^PayoutRatioSummaryOfBusinessResults$/);
   const issued = parent(/^TotalNumberOfIssuedSharesSummaryOfBusinessResults$/);
   const bad = new Set<string>();
@@ -108,7 +109,8 @@ export function splitYears(series: Placed[], fys: string[], labels: string[]) {
       if (Math.abs((d / e) * 100 - pct) > 1) bad.add(labels[i]);
     }
     const a = val(issued, end), b = i + 1 < fys.length ? val(issued, fys[i + 1]) : null;
-    if (a && b && (b / a >= 1.5 || a / b >= 1.5)) for (let j = 0; j <= i; j++) bad.add(labels[j]);
+    // The change falls in year i+1: its dividends may be part before, part after; every earlier year is before.
+    if (a && b && (b / a >= 1.5 || a / b >= 1.5)) for (let j = 0; j <= i + 1; j++) bad.add(labels[j]);
   });
   return bad;
 }
@@ -191,9 +193,9 @@ export function normalize(series: Placed[]) {
     const r = reported("payout_ratio");
     if (r && Object.values(r.values).some((v) => v != null)) return r;
     const bad = splitYears(series, fys, labels);
-    const values = series2((fy) => (bad.has(fy) ? null : div(n("dps", fy), n("eps", fy))));
+    const values = series2((fy) => (bad.has(fy) || !((n("eps", fy) ?? 0) > 0) ? null : div(n("dps", fy), n("eps", fy))));
     return {
-      unit: "%", computed: true, formula: "dps / eps × 100", values,
+      unit: "%", computed: true, formula: "dps / eps × 100 (null when eps is zero or negative)", values,
       ...(bad.size ? { not_computed: [...bad].filter((fy) => labels.includes(fy)).sort(), not_computed_reason: SPLIT_REASON } : {}),
     };
   })();
