@@ -1,25 +1,37 @@
 /**
- * The per-company endpoints that read documents (extraordinary, buybacks, tender-offers): GET …/{code} returns that
- * company's documents of the kind in a window, newest first, each read from its inline XBRL (lib/edinet-docs.ts).
+ * The per-company document endpoints (extraordinary, buybacks, tender-offers): GET /api/edinet/{kind}/{code} returns a
+ * company's documents of the kind, newest first, laid out to be read in a chat (docs/work-orders: 銘柄ごと・英語・チャット):
  *
- * - No such document in the window → 404 before any payment.
- * - A section longer than SECTION_INLINE_LIMIT characters (a tender offer's 買付け等の目的 runs past 100,000) is not cut:
- *   its text is left out of the list and fetched whole on its own, …/{code}?doc_id=…&section=…, at the same price.
+ *   company   the company (English and Japanese names)
+ *   overview  one line per document: date, type, an English headline built only from the filing's facts (taxonomy
+ *             English labels, names from EDINET's code list, dates as written) — no model, no opinion
+ *   documents each document's sections, English beside the Japanese original (machine translation, marked; numbers
+ *             checked against the original, else Japanese only), and the numbers the form tags as displayed
+ *   source    every id needed to check it (EDINET doc ids, URLs, XBRL elements) and the terms, in one place
+ *
+ * A section longer than INLINE_CHARS is not cut: it is returned page by page (?doc_id=&section=&page=, same price).
+ * No such document → 404 before payment. Investment trusts' reports (府令 030) are not returned where `excludeFunds`.
  */
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "./x402-route";
-import { SOURCE_LABEL, EDITED_LABEL, getDocumentsForDate, secCodeFor, type EdinetDoc } from "./edinet";
-import { getCodeList, NAMES_EN_SOURCE, type CodeList } from "./edinet-codelist";
-import { docMeta, readAll, readDocument } from "./edinet-docs";
+import { SOURCE_LABEL, EDITED_LABEL, PDL_URL, getDocumentsForDate, secCodeFor, type EdinetDoc } from "./edinet";
+import { getCodeList, nameEn, NAMES_EN_SOURCE, type CodeList } from "./edinet-codelist";
+import { DOC_TYPE_EN, docMeta, readAll, readDocument, type DocSection } from "./edinet-docs";
+import { chunks, defaultDeps, translate, TRANSLATION_MODEL, TRANSLATION_NOTE, type Translation } from "./edinet-translate";
 
 type Read = Awaited<ReturnType<typeof readDocument>>;
 
-export const SECTION_INLINE_LIMIT = 30_000;
+/** Sections up to this many characters come inline; longer ones page by page. */
+export const INLINE_CHARS = 6_000;
+export const PAGE_CHARS = 8_000;
+/** Translation inside the paid call stops here; the rest finishes after the response and is kept for the next buyer. */
+const TRANSLATE_BUDGET_MS = 20_000;
+const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * A payment is signed against a recent blockhash and must settle within about a minute. Scanning a year of daily
- * lists and reading the documents twice (the free check, then the paid call) ran past it ("BlockhashNotFound"), so
- * this instance keeps what it found and read for a while: the paid call reuses the free check's work.
+ * A payment is signed against a recent blockhash and must settle within about a minute: what the free check found
+ * and read is kept a while in this instance so the paid call does not redo it.
  */
 const remembered = new Map<string, { at: number; value: Promise<unknown> }>();
 function remember<T>(key: string, ttlMs: number, make: () => Promise<T>): Promise<T> {
@@ -32,13 +44,11 @@ function remember<T>(key: string, ttlMs: number, make: () => Promise<T>): Promis
   return value;
 }
 const readRemembered = (docId: string) => remember(`doc:${docId}`, 30 * 60_000, () => readDocument(docId));
-const TSE_CODE = /^[0-9][0-9A-Z]{3}$/;
-const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-/** The company's documents of these 書類種別コード in the window, newest first (also as the subject of a tender offer). */
+/** The company's documents of these 書類種別コード in the window, newest first (also as a tender offer's subject). */
 export async function companyDocuments(
   code: string,
-  opts: { codes: string[]; windowDays: number; asSubject?: boolean; names: CodeList | null; now?: Date; list?: (d: string) => Promise<EdinetDoc[]> },
+  opts: { codes: string[]; windowDays: number; asSubject?: boolean; excludeFunds?: boolean; names: CodeList | null; now?: Date; list?: (d: string) => Promise<EdinetDoc[]> },
 ): Promise<EdinetDoc[]> {
   const sec = secCodeFor(code);
   const list = opts.list ?? getDocumentsForDate;
@@ -54,6 +64,8 @@ export async function companyDocuments(
     for (const docs of await Promise.all(dates.map((d) => list(d)))) {
       for (const d of docs) {
         if (d.withdrawn || !d.doc_id || !d.doc_type_code || !opts.codes.includes(d.doc_type_code)) continue;
+        // 特定有価証券 (investment trusts, other funds): not a company's report.
+        if (opts.excludeFunds && d.ordinance_code === "030") continue;
         const subject = opts.asSubject && d.subject_edinet_code ? opts.names?.entries?.get(d.subject_edinet_code)?.code ?? null : null;
         if (d.sec_code === sec || subject === code) out.set(d.doc_id, d);
       }
@@ -62,71 +74,146 @@ export async function companyDocuments(
   return [...out.values()].sort((a, b) => (b.submit_datetime ?? "").localeCompare(a.submit_datetime ?? ""));
 }
 
-export function codeDocsRoute(opts: {
+/** The pages of a long section: whole lines, at most PAGE_CHARS each. Pure. */
+export const pagesOf = (text: string) => chunks(text, PAGE_CHARS);
+
+const translated = (t: Translation) => ({
+  text_en: t.text_en,
+  machine_translated: t.text_en != null,
+  ...(t.text_en == null ? { english: t.status, ...(t.missing ? { numbers_not_carried_over: t.missing } : {}) } : {}),
+});
+
+export interface DocKind {
   path: string;
   codes: string[];
   windowDays: number;
   maxDocuments: number;
   asSubject?: boolean;
+  excludeFunds?: boolean;
   units: string;
   pipeline: string;
   description: string;
   processedBy: string;
-  shape: (read: Read, doc: EdinetDoc) => Record<string, unknown>;
-}) {
-  const base = { source: SOURCE_LABEL, edited: EDITED_LABEL, processed_by: opts.processedBy, pipeline: opts.pipeline };
+  /** One English line from the filing's facts only (labels, names, dates). */
+  headline: (read: Read, doc: EdinetDoc, names: CodeList | null) => string;
+  /** The tagged numbers to show, if the form has any. */
+  figures?: (read: Read) => Record<string, unknown>[];
+  /** Short tagged items to show (report period, base dates), if any. */
+  items?: (read: Read) => Record<string, unknown>[];
+}
+
+export function codeDocsRoute(kind: DocKind) {
   const codeOf = (req: NextRequest) => {
     const seg = new URL(req.url).pathname.split("/").filter(Boolean);
     return decodeURIComponent(seg[seg.length - 1] ?? "").trim().toUpperCase();
   };
   const find = (code: string) =>
-    remember(`find:${opts.path}:${code}`, 10 * 60_000, async () => {
+    remember(`find:${kind.path}:${code}`, 10 * 60_000, async () => {
       const names = await getCodeList();
-      return { names, docs: await companyDocuments(code, { codes: opts.codes, windowDays: opts.windowDays, asSubject: opts.asSubject, names }) };
+      return { names, docs: await companyDocuments(code, { codes: kind.codes, windowDays: kind.windowDays, asSubject: kind.asSubject, excludeFunds: kind.excludeFunds, names }) };
     });
+  const company = (code: string, names: CodeList | null, docs: EdinetDoc[]) => {
+    const own = docs.find((d) => d.sec_code === secCodeFor(code));
+    const entry = own?.edinet_code ? names?.entries?.get(own.edinet_code) : [...(names?.entries?.values() ?? [])].find((e) => e.code === code);
+    return { code, name_en: entry?.name_en ?? (own ? nameEn(names, own.filer_name, own.edinet_code) : null), name_ja: entry?.name ?? own?.filer_name ?? null };
+  };
+  const sourceBlock = (docs: { ref: string; doc: EdinetDoc; sections?: DocSection[] }[]) => ({
+    provider: "EDINET (Financial Services Agency, Japan)",
+    attribution: SOURCE_LABEL,
+    terms: PDL_URL,
+    edited: EDITED_LABEL,
+    processed_by: kind.processedBy,
+    pipeline: kind.pipeline,
+    names_en: NAMES_EN_SOURCE,
+    documents: docs.map(({ ref, doc, sections }) => ({
+      ref,
+      doc_id: doc.doc_id,
+      doc_type_code: doc.doc_type_code,
+      submitted: doc.submit_datetime,
+      parent_doc_id: doc.parent_doc_id ?? null,
+      url: docMeta(doc, null).source_url,
+      ...(sections ? { sections: sections.map((s) => ({ title: s.label_en ?? s.label_ja, element_id: s.element_id })) } : {}),
+    })),
+  });
 
   const paidHandler = async (req: NextRequest): Promise<NextResponse> => {
     const url = new URL(req.url);
     const code = codeOf(req);
+    const deps = defaultDeps();
+    const deadline = Date.now() + TRANSLATE_BUDGET_MS;
+    const background = (work: () => Promise<unknown>) => after(work);
     try {
       const { names, docs } = await find(code);
-      if (!docs.length) return NextResponse.json({ error: "no_documents", code, window_days: opts.windowDays, source: SOURCE_LABEL }, { status: 404 });
-      // One long section, whole.
+      if (!docs.length) return NextResponse.json({ error: "no_documents", code, window_days: kind.windowDays, source: SOURCE_LABEL }, { status: 404 });
+
+      // One page of a long section.
       const docId = url.searchParams.get("doc_id");
-      const section = url.searchParams.get("section");
-      if (docId || section) {
+      const sectionId = url.searchParams.get("section");
+      if (docId || sectionId) {
         const doc = docs.find((d) => d.doc_id === docId);
-        if (!doc || !section) return NextResponse.json({ error: "no_such_section", code, doc_id: docId, section, source: SOURCE_LABEL }, { status: 404 });
-        const read = await readRemembered(doc.doc_id);
-        const s = read.sections.find((x) => x.element_id === section || x.element_id.split(":").pop() === section);
-        if (!s) return NextResponse.json({ error: "no_such_section", code, doc_id: docId, section, source: SOURCE_LABEL }, { status: 404 });
-        return NextResponse.json({ ...base, requested_code: code, ...docMeta(doc, names), section: s });
+        const read = doc ? await readRemembered(doc.doc_id) : null;
+        const s = read?.sections.find((x) => x.element_id === sectionId || x.element_id.split(":").pop() === sectionId);
+        const pages = s ? pagesOf(s.text) : [];
+        const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+        if (!doc || !read || !s || page > pages.length) {
+          return NextResponse.json({ error: "no_such_section", code, doc_id: docId, section: sectionId, page, source: SOURCE_LABEL }, { status: 404 });
+        }
+        const local = s.element_id.split(":").pop()!;
+        const t = await translate(`${doc.doc_id}:${local}:p${page}of${pages.length}`, pages[page - 1], deps, { deadline, background });
+        return NextResponse.json({
+          company: company(code, names, docs),
+          document: { ref: "D1", date: doc.submit_datetime?.slice(0, 10) ?? null, type: DOC_TYPE_EN[doc.doc_type_code ?? ""] ?? null, type_ja: docMeta(doc, null).doc_type_name, headline: kind.headline(read, doc, names) },
+          section: { title: s.label_en, title_ja: s.label_ja, page, pages: pages.length, ...translated(t), text_ja: pages[page - 1], chars: pages[page - 1].length },
+          ...(page < pages.length ? { next_page: `${kind.path}/${code}?doc_id=${doc.doc_id}&section=${local}&page=${page + 1}` } : {}),
+          translation: { model: TRANSLATION_MODEL, note: TRANSLATION_NOTE },
+          source: sourceBlock([{ ref: "D1", doc, sections: [s] }]),
+        });
       }
-      const shown = docs.slice(0, opts.maxDocuments);
+
+      const shown = docs.slice(0, kind.maxDocuments);
       const read = await readAll(shown, (doc) => readRemembered(doc.doc_id));
       if (!read.some((r) => r.ok)) return NextResponse.json({ error: "documents_unreadable", code, source: SOURCE_LABEL }, { status: 502 });
-      const documents = read.map((r) => {
-        const meta = docMeta(r.doc, names);
-        if (!r.ok) return { ...meta, read_error: r.error };
-        const shaped = opts.shape(r.value, r.doc) as { sections?: { element_id: string; text: string }[] };
-        const sections = (shaped.sections ?? []).map((s) =>
-          s.text.length > SECTION_INLINE_LIMIT
-            ? { ...s, text: null, text_chars: s.text.length, section_url: `${opts.path}/${code}?doc_id=${r.doc.doc_id}&section=${encodeURIComponent(s.element_id.split(":").pop()!)}` }
-            : { ...s, text_chars: s.text.length },
-        );
-        return { ...meta, ...shaped, sections };
-      });
+      const documents = await Promise.all(
+        read.map(async (r, i) => {
+          const ref = `D${i + 1}`;
+          const meta = docMeta(r.doc, names);
+          const head = {
+            ref,
+            date: r.doc.submit_datetime?.slice(0, 10) ?? null,
+            type: DOC_TYPE_EN[r.doc.doc_type_code ?? ""] ?? null,
+            type_ja: meta.doc_type_name,
+          };
+          if (!r.ok) return { ...head, headline: null, read_error: r.error };
+          const sections = await Promise.all(
+            r.value.sections.map(async (s) => {
+              const local = s.element_id.split(":").pop()!;
+              if (s.text.length > INLINE_CHARS) {
+                const pages = pagesOf(s.text);
+                return { title: s.label_en, title_ja: s.label_ja, chars: s.text.length, pages: pages.length, page_url: `${kind.path}/${code}?doc_id=${r.doc.doc_id}&section=${local}&page=1` };
+              }
+              const t = await translate(`${r.doc.doc_id}:${local}:all`, s.text, deps, { deadline, background });
+              return { title: s.label_en, title_ja: s.label_ja, ...translated(t), text_ja: s.text };
+            }),
+          );
+          return {
+            ...head,
+            headline: kind.headline(r.value, r.doc, names),
+            ...("counterparty" in meta ? { counterparty: meta.counterparty } : {}),
+            ...(kind.items ? { items: kind.items(r.value) } : {}),
+            ...(kind.figures ? { figures: kind.figures(r.value) } : {}),
+            sections,
+          };
+        }),
+      );
       return NextResponse.json({
-        ...base,
-        names_en_source: NAMES_EN_SOURCE,
-        code,
-        window_days: opts.windowDays,
-        total: docs.length,
-        shown: shown.length,
-        // Older ones beyond maxDocuments: listed, not read.
-        older: docs.slice(opts.maxDocuments).map((d) => docMeta(d, names)),
-        section_inline_limit: SECTION_INLINE_LIMIT,
+        company: company(code, names, docs),
+        overview: documents.map((d) => ({ date: d.date, type: d.type, headline: d.headline, ref: d.ref })),
         documents,
+        ...(docs.length > shown.length
+          ? { older: docs.slice(shown.length).map((d) => ({ date: d.submit_datetime?.slice(0, 10) ?? null, type: DOC_TYPE_EN[d.doc_type_code ?? ""] ?? null, doc_id: d.doc_id })) }
+          : {}),
+        translation: { model: TRANSLATION_MODEL, note: TRANSLATION_NOTE },
+        source: { ...sourceBlock(read.map((r, i) => ({ ref: `D${i + 1}`, doc: r.doc, sections: r.ok ? r.value.sections : undefined }))), window_days: kind.windowDays, total: docs.length },
       });
     } catch (err) {
       return NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE_LABEL }, { status: 502 });
@@ -134,8 +221,8 @@ export function codeDocsRoute(opts: {
   };
 
   const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
-    units: opts.units,
-    description: opts.description,
+    units: kind.units,
+    description: kind.description,
     resourceOf: (req) => {
       const u = new URL(req.url);
       return `${u.pathname}${u.search}`;
@@ -148,17 +235,17 @@ export function codeDocsRoute(opts: {
       return withPublicCors(async () => NextResponse.json({ error: "bad_code", message: "code must be a 4-character TSE code such as 7203 or 593A", code }, { status: 400 }))(req);
     }
     let docs: EdinetDoc[];
+    let names: CodeList | null;
     try {
-      docs = (await find(code)).docs;
+      ({ docs, names } = await find(code));
     } catch (err) {
       return withPublicCors(async () =>
         NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE_LABEL }, { status: 502 }),
       )(req);
     }
-    // Nothing of this kind for the company in the window: 404 before any payment.
     if (!docs.length) {
       return withPublicCors(async () =>
-        NextResponse.json({ error: "no_documents", message: `No such documents by or on this company in the last ${opts.windowDays} days.`, code, source: SOURCE_LABEL }, { status: 404 }),
+        NextResponse.json({ error: "no_documents", message: `No such documents by or on this company in the last ${kind.windowDays} days.`, code, source: SOURCE_LABEL }, { status: 404 }),
       )(req);
     }
     const res = await paid(req);
@@ -172,7 +259,13 @@ export function codeDocsRoute(opts: {
       const headers = new Headers(res.headers);
       headers.delete("content-length");
       headers.set("content-type", "application/json");
-      const free = { source: SOURCE_LABEL, code, window_days: opts.windowDays, total: docs.length, latest: docs[0]?.submit_datetime ?? null };
+      const free = {
+        source: SOURCE_LABEL,
+        company: company(code, names, docs),
+        window_days: kind.windowDays,
+        total: docs.length,
+        overview: docs.slice(0, kind.maxDocuments).map((d) => ({ date: d.submit_datetime?.slice(0, 10) ?? null, type: DOC_TYPE_EN[d.doc_type_code ?? ""] ?? null })),
+      };
       return new NextResponse(JSON.stringify({ ...body, free }), { status: 402, headers });
     }
     return res;

@@ -75,7 +75,7 @@ export interface Check {
   value: string;
   label_ja: string;
   found: boolean;
-  html?: { value: string | null; display: string; row_heading: string; row_group: string; column_heading: string; table_scope: string | null; file: string };
+  html?: { value: string | null; display: string; scale: number; unit_ref: string | null; sign: "-" | null; row_heading: string; row_group: string; column_heading: string; table_scope: string | null; file: string };
   value_ok: boolean;
   label_ok: boolean;
   period_ok: boolean;
@@ -110,7 +110,7 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
       out.push({
         ...base,
         found: true,
-        html: { value: f.value, display: f.display, row_heading: f.row_heading, row_group: f.row_group, column_heading: f.column_heading, table_scope: tableScope(f.preceding), file: f.file },
+        html: { value: f.value, display: f.display, scale: f.scale, unit_ref: f.unitRef, sign: f.sign, row_heading: f.row_heading, row_group: f.row_group, column_heading: f.column_heading, table_scope: tableScope(f.preceding), file: f.file },
         ...c,
         ok: c.value_ok && c.label_ok && c.period_ok && c.scope_ok,
       });
@@ -129,10 +129,11 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
 export function placeOnPage(series: FinancialSeries[], facts: IxFact[]) {
   const checks = verifySeries(series, facts);
   const byKey = new Map(checks.map((c) => [`${c.element_id}|${c.scope}|${c.period_end}|${c.value}`, c]));
-  const kept: (Omit<FinancialSeries, "values"> & { values: (FinancialSeries["values"][number] & { period_heading: string })[] })[] = [];
+  type Placed = FinancialSeries["values"][number] & { period_heading: string; display: string; scale: number; unit_ref: string | null; sign: "-" | null };
+  const kept: (Omit<FinancialSeries, "values"> & { values: Placed[] })[] = [];
   const notVerified: { element_id: string; scope: string; period_end: string | null; value: string; reason: string[] }[] = [];
   for (const s of series) {
-    const values: (FinancialSeries["values"][number] & { period_heading: string })[] = [];
+    const values: Placed[] = [];
     let label: string | null = null;
     for (const v of s.values) {
       const c = byKey.get(`${s.element_id}|${s.scope}|${v.period_end}|${v.value}`);
@@ -147,7 +148,7 @@ export function placeOnPage(series: FinancialSeries[], facts: IxFact[]) {
       }
       const h = c.html!;
       label ??= h.row_group && !labelMatches(s.label_ja, h.row_heading) && labelMatches(s.label_ja, h.row_heading, h.row_group) ? `${h.row_group} ${h.row_heading}` : h.row_heading;
-      values.push({ ...v, period_heading: h.column_heading });
+      values.push({ ...v, period_heading: h.column_heading, display: h.display, scale: h.scale, unit_ref: h.unit_ref, sign: h.sign });
     }
     if (values.length) kept.push({ ...s, label_ja: label ?? s.label_ja, values });
   }

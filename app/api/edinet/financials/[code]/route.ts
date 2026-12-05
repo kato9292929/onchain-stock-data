@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
-import { EDITED_LABEL, PDL_URL } from "@/lib/edinet";
+import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
 import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
+import { chatRows, sourceRows } from "@/lib/edinet-financials-layout";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,29 +76,37 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     const summary = placeOnPage(read.summary_of_business_results, read.facts);
     const operating = placeOnPage(read.operating_income, read.facts);
     const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
+    const pdfUrl = `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(report.doc_id)}.pdf`;
     return NextResponse.json({
-      source: SOURCE,
-      source_url: `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(report.doc_id)}.pdf`,
-      terms_url: PDL_URL,
-      edited: EDITED_LABEL,
-      processed_by: PROCESSED_BY,
-      pipeline: "edinet-financials-v1",
-      edinet_code: report.edinet_code,
-      sec_code: code,
-      company_name: { ja: entry?.name ?? report.filer_name, en: entry?.name_en ?? null },
-      names_en_source: NAMES_EN_SOURCE,
-      doc_id: report.doc_id,
-      doc_type: { code: report.doc_type_code, name: DOC_TYPE[report.doc_type_code ?? ""] ?? null },
-      corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
-      submitted_at: report.submit_datetime,
-      fiscal_year_end: read.fiscal_year_end,
-      accounting_standard: read.accounting_standard,
-      consolidated_statements: read.whether_consolidated,
-      summary_of_business_results: summary.series,
-      operating_income: operating.series,
-      // Values in the CSV that the report's pages do not confirm (no tag, another value, period or table): not returned.
-      not_verified: [...summary.not_verified, ...operating.not_verified],
-      not_numeric: read.not_numeric,
+      company: { code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name },
+      report: {
+        type: report.doc_type_code === "130" ? "Amended annual securities report" : "Annual securities report",
+        type_ja: DOC_TYPE[report.doc_type_code ?? ""] ?? null,
+        submitted: report.submit_datetime?.slice(0, 10) ?? null,
+        fiscal_year_end: read.fiscal_year_end,
+        accounting_standard: read.accounting_standard,
+      },
+      // 主要な経営指標等の推移, as the report's table shows it.
+      key_figures: chatRows(summary.series),
+      // From the income statement (current and prior year).
+      operating_profit: chatRows(operating.series),
+      source: {
+        provider: SOURCE,
+        attribution: SOURCE_LABEL,
+        terms: PDL_URL,
+        edited: EDITED_LABEL,
+        processed_by: PROCESSED_BY,
+        pipeline: "edinet-financials-v2",
+        doc_id: report.doc_id,
+        url: pdfUrl,
+        corrects_doc_id: report.doc_id === original.doc_id ? null : original.doc_id,
+        names_en: NAMES_EN_SOURCE,
+        labels: "item: the EDINET taxonomy's English label (a filer's own element: its own taxonomy's); item_ja: the row heading as the report words it",
+        verification: "every value was found on the report's inline XBRL pages: same element and context, same value, under the column of its year, in the table of its scope",
+        elements: [...sourceRows(summary.series), ...sourceRows(operating.series)],
+        not_verified: [...summary.not_verified, ...operating.not_verified],
+        not_numeric: read.not_numeric,
+      },
     });
   } catch (err) {
     return NextResponse.json(

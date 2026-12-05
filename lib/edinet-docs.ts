@@ -33,6 +33,23 @@ export const ESR_REASONS = new Set(
     .map(([id]) => id.split(":")[1]),
 );
 
+/** English names of the document types these endpoints return (OSD's wording, fixed; not machine-translated). */
+export const DOC_TYPE_EN: Record<string, string> = {
+  "180": "Extraordinary report",
+  "190": "Amended extraordinary report",
+  "220": "Share buyback status report",
+  "230": "Amended share buyback status report",
+  "240": "Tender offer registration statement",
+  "250": "Amended tender offer registration statement",
+  "260": "Tender offer withdrawal notice",
+  "270": "Tender offer result report",
+  "280": "Amended tender offer result report",
+  "290": "Position statement (subject company's opinion)",
+  "300": "Amended position statement",
+  "310": "Answers to questions report",
+  "320": "Amended answers to questions report",
+};
+
 const tse = (sec: string | null | undefined) => (sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null);
 
 export interface DocSection {
