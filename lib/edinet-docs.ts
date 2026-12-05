@@ -66,19 +66,29 @@ export async function readDocument(docId: string) {
   const sections: DocSection[] = [];
   const items: { element_id: string; label_ja: string | null; label_en: string | null; context: string; value: string }[] = [];
   const numbers: { element_id: string; label_ja: string | null; label_en: string | null; context: string; value: string | null; display: string; row_heading: string; column_heading: string }[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, DocSection>();
   const files = Object.keys(zip).filter((n) => /PublicDoc\/.+_ixbrl\.htm$/.test(n)).sort();
   for (const n of files) {
     const html = strFromU8(zip[n]);
     for (const t of parseIxText(html, n)) {
       const key = `${t.name}|${t.contextRef}`;
-      if (seen.has(key) || t.name.startsWith("jpdei_cor:")) continue;
-      seen.add(key);
+      if (t.name.startsWith("jpdei_cor:")) continue;
+      const had = seen.get(key);
+      if (had) {
+        // The same element again (e.g. an empty copy first): keep the text, add a different one after it.
+        if (t.text && !had.text.includes(t.text)) had.text = had.text ? `${had.text}\n${t.text}` : t.text;
+        continue;
+      }
       const labels = labelsOf(t.name);
       if (/TextBlock$/.test(t.name)) {
         if (/CoverPage/.test(t.name)) continue;
-        sections.push({ element_id: t.name, ...labels, text: t.text });
-      } else items.push({ element_id: t.name, ...labels, context: t.contextRef, value: t.text });
+        const sec = { element_id: t.name, ...labels, text: t.text };
+        seen.set(key, sec);
+        sections.push(sec);
+      } else {
+        seen.set(key, { element_id: t.name, ...labels, text: t.text });
+        items.push({ element_id: t.name, ...labels, context: t.contextRef, value: t.text });
+      }
     }
     for (const f of parseIxbrl(html, n)) {
       numbers.push({ element_id: f.name, ...labelsOf(f.name), context: f.contextRef, value: f.value, display: f.display, row_heading: f.row_heading, column_heading: f.column_heading });
@@ -119,7 +129,7 @@ export function docMeta(d: EdinetDoc, names: CodeList | null) {
 
 /** The day's documents of these 書類種別コード, withdrawn and duplicates left out, oldest first. */
 export async function dayDocuments(date: string, codes: string[]) {
-  const seen = new Set<string>();
+  const seen = new Map<string, DocSection>();
   return (await getDocumentsForDate(date))
     .filter((d) => {
       if (d.withdrawn || !d.doc_id || seen.has(d.doc_id) || !d.doc_type_code || !codes.includes(d.doc_type_code)) return false;

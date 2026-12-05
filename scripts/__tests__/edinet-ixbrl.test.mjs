@@ -115,3 +115,12 @@ test("financials layout: one row per item and scope, FY columns, the value as th
   assert.equal(sourceRows(series)[0].contexts["FY2026/3"], "CurrentYearDuration");
   assert.deepEqual(sourceColumns(series)["FY2026/3"], { period_end: "2026-03-31", column_heading: ["第122期 2026年3月"] });
 });
+
+test("ixbrl text: a text block continued elsewhere (ix:continuation, chained) is read whole", async () => {
+  const { parseIxText } = await import("../../lib/edinet-ixbrl.ts");
+  const html = `<ix:nonNumeric name="a:OpinionTextBlock" contextRef="C" continuedAt="c1"><p>当社は、</p></ix:nonNumeric>
+    <p>page break</p><ix:continuation id="c1" continuedAt="c2"><p>本公開買付けに賛同する旨の意見を表明し、</p></ix:continuation>
+    <ix:continuation id="c2"><p>応募を推奨する旨を決議しました。</p></ix:continuation>`;
+  const [t] = parseIxText(html);
+  assert.equal(t.text, "当社は、\n本公開買付けに賛同する旨の意見を表明し、\n応募を推奨する旨を決議しました。");
+});

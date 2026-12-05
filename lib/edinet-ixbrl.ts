@@ -222,7 +222,22 @@ export function htmlToText(html: string): string {
 /** Every ix:nonNumeric (text, dates, text blocks) with its content as plain text. Nested ones are read too. Pure. */
 export function parseIxText(html: string, file = ""): IxText[] {
   const out: IxText[] = [];
-  const open: { name: string; contextRef: string; start: number }[] = [];
+  // ix:continuation: a long text goes on elsewhere in the file (continuedAt → id, chained).
+  const cont = new Map<string, { html: string; next: string | null }>();
+  for (const m of html.matchAll(/<ix:continuation\b([^>]*)>([\s\S]*?)<\/ix:continuation>/gi)) {
+    const id = attr(m[1], "id");
+    if (id) cont.set(id, { html: m[2], next: attr(m[1], "continuedAt") });
+  }
+  const continued = (first: string | null) => {
+    let extra = "";
+    const seen = new Set<string>();
+    for (let id = first; id && cont.has(id) && !seen.has(id); id = cont.get(id)!.next) {
+      seen.add(id);
+      extra += cont.get(id)!.html;
+    }
+    return extra;
+  };
+  const open: { name: string; contextRef: string; start: number; next: string | null }[] = [];
   const rx = /<(\/?)ix:nonNumeric\b([^>]*?)(\/?)>/gi;
   for (const m of html.matchAll(rx)) {
     if (!m[1]) {
@@ -230,10 +245,10 @@ export function parseIxText(html: string, file = ""): IxText[] {
         out.push({ name: attr(m[2], "name") ?? "", contextRef: attr(m[2], "contextRef") ?? "", text: "", file });
         continue;
       }
-      open.push({ name: attr(m[2], "name") ?? "", contextRef: attr(m[2], "contextRef") ?? "", start: m.index! + m[0].length });
+      open.push({ name: attr(m[2], "name") ?? "", contextRef: attr(m[2], "contextRef") ?? "", start: m.index! + m[0].length, next: attr(m[2], "continuedAt") });
     } else {
       const o = open.pop();
-      if (o) out.push({ name: o.name, contextRef: o.contextRef, text: htmlToText(html.slice(o.start, m.index)), file });
+      if (o) out.push({ name: o.name, contextRef: o.contextRef, text: htmlToText(html.slice(o.start, m.index) + continued(o.next)), file });
     }
   }
   return out;
