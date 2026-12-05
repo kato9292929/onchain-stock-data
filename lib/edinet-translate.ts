@@ -29,7 +29,7 @@ const SYSTEM =
   "documents) into plain English for investors. Rules: (1) Translate faithfully and completely; add, omit or summarize nothing. " +
   "(2) Copy every number exactly as written in the original: the same digits, commas and decimal points. Never convert units, " +
   "currencies or eras: 3.8億円 → 'JPY 3.8 hundred million (億)', 令和8年 → 'Reiwa 8', 第122期 → 'the 122nd fiscal period', １株につき → 'per 1 share' (keep the 1), 1万口当たり → 'per 1 man (万) units' (not 'per 10,000 units'). " +
-  "(3) Write a full date 2026年11月30日 as 2026-11-30. (4) Keep the line structure: one output line per input line, and keep " +
+  "(3) Write a full date 2026年11月30日 as 2026-11-30, a month 2026年8月 as 2026-08, and keep every count and ordinal in digits (4名 → 4 persons, 第1四半期 → Q1). (4) Keep the line structure: one output line per input line, and keep " +
   "tab characters between table cells. (5) Company and person names: use the romanized or official English name if obvious, " +
   "otherwise romanize. Return JSON only.";
 
@@ -45,9 +45,30 @@ export function numbersIn(text: string): Set<string> {
   return out;
 }
 
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const ORDINALS = ["zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+
+/**
+ * The numbers an English text contains: its digits (numbersIn), and the values of month names (October → 10) and of
+ * the words for 0–12 (four → 4, first → 1), which English writes for the same values. Pure.
+ */
+export function numbersInEnglish(text: string): Set<string> {
+  const out = numbersIn(text);
+  for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    const m = MONTHS.findIndex((x) => x === w || (w.length >= 3 && x.startsWith(w)));
+    if (m >= 0) out.add(String(m + 1));
+    const n = WORDS.indexOf(w);
+    if (n >= 0) out.add(String(n));
+    const o = ORDINALS.indexOf(w);
+    if (o >= 0) out.add(String(o));
+  }
+  return out;
+}
+
 /** The original's numbers that the English lacks (empty: every number carried over). Pure. */
 export function numbersMissing(ja: string, en: string): string[] {
-  const have = numbersIn(en);
+  const have = numbersInEnglish(en);
   return [...numbersIn(ja)].filter((n) => !have.has(n));
 }
 
@@ -71,6 +92,8 @@ export interface Translation {
   status: TranslationStatus;
   /** Original numbers missing from the English, when status is numbers_differ. */
   missing?: string[];
+  /** The English that failed the number check: kept so it can be checked again, never returned. */
+  rejected_en?: string;
   /** Why, when status is unavailable: which side failed and its error (no secrets: status codes and API error types). */
   reason?: string;
 }
@@ -154,6 +177,8 @@ function claude(): Call | null {
   };
 }
 
+const withoutRejected = ({ rejected_en: _r, ...t }: Translation): Translation => t;
+
 export interface TranslateDeps {
   store: Store | null;
   call: Call | null;
@@ -177,7 +202,18 @@ export async function translate(
   const storeKey = `edinet:tr:v1:${key}`;
   try {
     const kept = await deps.store.get(storeKey);
-    if (kept) return JSON.parse(kept) as Translation;
+    if (kept) {
+      const t = JSON.parse(kept) as Translation;
+      if (t.status !== "numbers_differ") return t;
+      // A kept failure is checked again (the check may have learnt a form, e.g. month names): no model call.
+      if (t.rejected_en != null) {
+        const missing = numbersMissing(ja, t.rejected_en);
+        const again: Translation = missing.length ? { ...t, missing } : { text_en: t.rejected_en, status: "translated" };
+        if (!missing.length) await deps.store.set(storeKey, JSON.stringify(again));
+        return withoutRejected(again);
+      }
+      // Kept before the English was kept with it: translated once more below.
+    }
   } catch (e) {
     return { text_en: null, status: "unavailable", reason: failureReason("store", e) };
   }
@@ -204,9 +240,9 @@ export async function translate(
     }
     const en = parts.join("\n");
     const missing = numbersMissing(ja, en);
-    const result: Translation = missing.length ? { text_en: null, status: "numbers_differ", missing } : { text_en: en, status: "translated" };
+    const result: Translation = missing.length ? { text_en: null, status: "numbers_differ", missing, rejected_en: en } : { text_en: en, status: "translated" };
     await deps.store!.set(storeKey, JSON.stringify(result));
-    return result;
+    return withoutRejected(result);
   };
   const running = work();
   const failed = (e: unknown): Translation => ({ text_en: null, status: "unavailable", reason: (e as { reason?: string })?.reason ?? failureReason("model", e) });
