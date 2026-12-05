@@ -20,6 +20,7 @@ import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "./x
 import { SOURCE_LABEL, EDITED_LABEL, PDL_URL, getDocumentsForDate, secCodeFor, type EdinetDoc } from "./edinet";
 import { getCodeList, nameEn, NAMES_EN_SOURCE, type CodeList } from "./edinet-codelist";
 import { DOC_TYPE_EN, docMeta, readAll, readDocument, type DocSection } from "./edinet-docs";
+import { fillName } from "./edinet-names";
 import { chunks, defaultDeps, translate, TRANSLATION_MODEL, TRANSLATION_NOTE, type Translation } from "./edinet-translate";
 
 type Read = Awaited<ReturnType<typeof readDocument>>;
@@ -115,7 +116,7 @@ export type ReadDoc = Read;
 /** What a summary gets: the company's documents (newest first), the code list, and a reader (cached, EDINET-gentle). */
 export interface SummaryContext {
   code: string;
-  company: { code: string; name_en: string | null; name_ja: string | null };
+  company: { code: string; name_en: string | null; name_ja: string | null; name_en_source?: string; name_romaji?: string };
   docs: EdinetDoc[];
   names: CodeList | null;
   read: (doc: EdinetDoc) => Promise<Read>;
@@ -163,8 +164,13 @@ const readMany = async (list: EdinetDoc[]) => {
   const got = await readAll(list, (d) => readRemembered(d.doc_id));
   return new Map(got.map((g) => [g.doc.doc_id, g.ok ? g.value : null]));
 };
-const summarize = (kind: Pick<DocKind, "summary">, code: string, names: CodeList | null, docs: EdinetDoc[]) =>
-  kind.summary!({ code, company: company(code, names, docs), docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
+const summarize = async (kind: Pick<DocKind, "summary">, code: string, names: CodeList | null, docs: EdinetDoc[]) => {
+  const own = docs.find((d) => d.sec_code === secCodeFor(code) || (!d.sec_code && !!d.edinet_code && names?.entries?.get(d.edinet_code)?.code === code));
+  const edinet = own?.edinet_code ?? [...(names?.entries?.entries() ?? [])].find(([, e]) => e.code === code)?.[0] ?? null;
+  const named = await fillName({ ...company(code, names, docs), edinet_code: edinet }, names);
+  delete named.edinet_code;
+  return kind.summary!({ code, company: named as SummaryContext["company"], docs, names, read: (d) => readRemembered(d.doc_id), readMany, now: new Date() });
+};
 
 /** A kind's processed answer for a company without going through its paid route; null when it has no such document. */
 export async function summaryFor(kind: FindKind & Pick<DocKind, "summary" | "text">, code: string) {

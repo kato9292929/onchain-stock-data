@@ -59,7 +59,8 @@ export function periodMatches(end: string | null, column: string): boolean {
 /** The scope of the table a fact is in, from the text before it. */
 export function tableScope(preceding: string): "consolidated" | "non_consolidated" | null {
   const p = preceding.normalize("NFKC");
-  if (/提出会社|当社の経営指標|単体|個別/.test(p)) return "non_consolidated";
+  // 「当社の主要な経営指標等の推移」 (a holding company's own table, e.g. Resona) as well as 「提出会社の経営指標等」.
+  if (/提出会社|当社(単体)?の(主要な)?経営指標|単体|個別/.test(p)) return "non_consolidated";
   if (/連結/.test(p)) return "consolidated";
   if (/【損益計算書】|【貸借対照表】/.test(p)) return "non_consolidated";
   return null;
@@ -90,11 +91,14 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
     byKey.set(k, [...(byKey.get(k) ?? []), f]);
   }
   const out: Check[] = [];
+  // A filer without consolidated statements (an investment corporation) heads its table without 連結 / 提出会社.
+  const onlyParent = !series.some((s) => s.scope === "consolidated");
+  const scopeOk = (f: IxFact, scope: string) => tableScope(f.preceding) === scope || (onlyParent && scope === "non_consolidated" && tableScope(f.preceding) === null);
   for (const s of series) {
     for (const v of s.values) {
       const cands = byKey.get(`${s.element_id}|${v.context_id}`) ?? [];
       const score = (f: IxFact) =>
-        (sameValue(v.value, f.value) ? 8 : 0) + (labelMatches(s.label_ja, f.row_heading, f.row_group) ? 4 : 0) + (periodMatches(v.period_end, f.column_heading) ? 2 : 0) + (tableScope(f.preceding) === s.scope ? 1 : 0);
+        (sameValue(v.value, f.value) ? 8 : 0) + (labelMatches(s.label_ja, f.row_heading, f.row_group) ? 4 : 0) + (periodMatches(v.period_end, f.column_heading) ? 2 : 0) + (scopeOk(f, s.scope) ? 1 : 0);
       const f = [...cands].sort((a, b) => score(b) - score(a))[0];
       const base = { element_id: s.element_id, scope: s.scope, period: v.period, period_end: v.period_end, value: v.value, label_ja: s.label_ja };
       if (!f) {
@@ -105,7 +109,7 @@ export function verifySeries(series: FinancialSeries[], facts: IxFact[]): Check[
         value_ok: sameValue(v.value, f.value),
         label_ok: labelMatches(s.label_ja, f.row_heading, f.row_group),
         period_ok: periodMatches(v.period_end, f.column_heading),
-        scope_ok: tableScope(f.preceding) === s.scope,
+        scope_ok: scopeOk(f, s.scope),
       };
       out.push({
         ...base,

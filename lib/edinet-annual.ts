@@ -21,6 +21,7 @@ import {
   type CsvRow,
   type EdinetDoc,
 } from "./edinet";
+import type { CodeList } from "./edinet-codelist";
 import elements from "./edinet-summary-elements.json";
 import { parseIxbrl, type IxFact } from "./edinet-ixbrl";
 
@@ -45,7 +46,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
  */
 export async function findLatestAnnualReport(
   code: string,
-  opts: { now?: Date; windowDays?: number; list?: (d: string) => Promise<EdinetDoc[]> } = {},
+  opts: { now?: Date; windowDays?: number; list?: (d: string) => Promise<EdinetDoc[]>; names?: CodeList | null } = {},
 ): Promise<{ report: EdinetDoc; original: EdinetDoc } | null> {
   const sec = secCodeFor(code);
   const list = opts.list ?? getDocumentsForDate;
@@ -63,7 +64,10 @@ export async function findLatestAnnualReport(
     }
     const days = await Promise.all(dates.map((d) => list(d)));
     for (const docs of days) {
-      const mine = docs.filter((d) => !d.withdrawn && d.sec_code === sec);
+      // An investment corporation's documents carry no 証券コード: its code comes from the fund code list.
+      const mine = docs.filter(
+        (d) => !d.withdrawn && (d.sec_code === sec || (!d.sec_code && !!d.edinet_code && opts.names?.entries?.get(d.edinet_code)?.code === code)),
+      );
       corrections.push(...mine.filter((d) => d.doc_type_code === "130"));
       const original = mine
         .filter((d) => d.doc_type_code === "120")

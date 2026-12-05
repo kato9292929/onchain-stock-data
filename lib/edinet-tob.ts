@@ -12,6 +12,7 @@
  *
  * Numbers are the documents' (commas removed); dates written 2026年12月１日 become 2026-12-01.
  */
+import { fillName, type Party } from "./edinet-names";
 import { SOURCE_LABEL, EDITED_LABEL, PDL_URL, type EdinetDoc } from "./edinet";
 import type { DocSection } from "./edinet-docs";
 import type { ReadDoc, SummaryContext } from "./edinet-code-docs-route";
@@ -240,7 +241,7 @@ export async function tobSummary(ctx: SummaryContext) {
   const read = await ctx.readMany(toRead);
   const party = (edinet: string | null | undefined, fallback: string | null) => {
     const e = edinet ? ctx.names?.entries?.get(edinet) : null;
-    return { name_en: e?.name_en ?? null, name_ja: e?.name ?? fallback, code: e?.code ?? null };
+    return { name_en: e?.name_en ?? null, name_ja: e?.name ?? fallback, code: e?.code ?? null, edinet_code: edinet ?? null } as Party;
   };
   const today = new Date(ctx.now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
   const cards = offers.map((o, i) => {
@@ -297,6 +298,9 @@ export async function tobSummary(ctx: SummaryContext) {
       filings: { count: o.docs.length, first: day(o.docs[0]), last: day(o.docs[o.docs.length - 1]) },
     };
   });
+  // English names: the code list's, else the one the company states in its own annual report, else romaji beside the Japanese.
+  await Promise.all(cards.flatMap((c) => [c.offeror, c.subject]).map((p) => fillName(p, ctx.names)));
+  for (const c of cards) for (const p of [c.offeror, c.subject]) delete p.edinet_code;
   return {
     company: ctx.company,
     tender_offers: cards,

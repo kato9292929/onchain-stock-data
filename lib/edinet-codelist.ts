@@ -13,7 +13,7 @@ export interface CodeList {
   byCode: Map<string, string>;
   byName: Map<string, string>;
   /** EDINET code → the filer as listed (Japanese name, English name, 4-character TSE code or null). */
-  entries?: Map<string, { name: string; name_en: string | null; code: string | null }>;
+  entries?: Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null }>;
 }
 
 /** Split one CSV line with quoted fields. Pure. */
@@ -45,7 +45,7 @@ const key = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 export function parseCodeList(text: string): CodeList {
   const byCode = new Map<string, string>();
   const byName = new Map<string, string>();
-  const entries = new Map<string, { name: string; name_en: string | null; code: string | null }>();
+  const entries = new Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null }>();
   const lines = text.split(/\r?\n/);
   const head = lines.findIndex((l) => l.includes("提出者名（英字）"));
   for (const line of lines.slice(head + 1)) {
@@ -53,7 +53,7 @@ export function parseCodeList(text: string): CodeList {
     const f = splitCsv(line);
     const en = (f[7] ?? "").trim();
     const sec = (f[11] ?? "").trim();
-    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null });
+    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null, yomi: (f[8] ?? "").trim() || null });
     if (!f[0] || !en) continue;
     byCode.set(f[0], en);
     if (f[6]) byName.set(key(f[6]), en);
@@ -78,7 +78,7 @@ export function addFundCodes(list: CodeList, text: string): CodeList {
     if (!sec || !edinet || (f[4] ?? "").trim() !== "内国投資証券") continue;
     const code = sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1");
     const had = entries.get(edinet);
-    entries.set(edinet, { name: had?.name || f[8] || f[2] || "", name_en: had?.name_en ?? null, code: had?.code || code });
+    entries.set(edinet, { name: had?.name || f[8] || f[2] || "", name_en: had?.name_en ?? null, code: had?.code || code, yomi: had?.yomi ?? null });
   }
   return { ...list, entries };
 }
