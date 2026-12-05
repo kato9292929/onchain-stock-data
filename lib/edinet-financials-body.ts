@@ -7,6 +7,7 @@ import { findLatestAnnualReport, readAnnualReport } from "./edinet-annual";
 import { getCodeList } from "./edinet-codelist";
 import { placeOnPage } from "./edinet-verify";
 import { normalize, KEYS } from "./edinet-financials-normalized";
+import { fillName } from "./edinet-names";
 
 const SOURCE = "EDINET (Financial Services Agency, Japan)";
 
@@ -19,7 +20,7 @@ type Series = Parameters<typeof normalize>[0];
 
 export function normalizedBody(a: {
   code: string;
-  company: { code: string; name_en: string | null; name_ja: string | null };
+  company: { code: string | null; name_en: string | null; name_ja: string | null };
   report: { type: string; type_ja: string | null; submitted: string | null; fiscal_year_end: string | null; accounting_standard: string | null };
   sourceBase: Record<string, unknown>;
   series: Series;
@@ -53,17 +54,18 @@ export function normalizedBody(a: {
 
 /** The normalized financials of a company's latest annual report; null when it has none (or its pages cannot be read). */
 export async function financialsFor(code: string) {
-  const found = await findLatestAnnualReport(code);
+  const names = await getCodeList();
+  const found = await findLatestAnnualReport(code, { names });
   if (!found) return null;
   const { report, original } = found;
-  const [read, names] = await Promise.all([readAnnualReport(report.doc_id, { ixbrl: true }), getCodeList()]);
+  const read = await readAnnualReport(report.doc_id, { ixbrl: true });
   if (!read.facts?.length) return null;
   const summary = placeOnPage(read.summary_of_business_results, read.facts);
   const operating = placeOnPage(read.operating_income, read.facts);
   const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
   return normalizedBody({
     code,
-    company: { code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name },
+    company: await fillName({ code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name, edinet_code: report.edinet_code ?? null }, names).then(({ edinet_code: _e, ...c }) => c), // eslint-disable-line @typescript-eslint/no-unused-vars
     report: {
       type: report.doc_type_code === "130" ? "Amended annual securities report" : "Annual securities report",
       type_ja: report.doc_type_code === "130" ? "訂正有価証券報告書" : "有価証券報告書",

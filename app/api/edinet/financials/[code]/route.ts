@@ -7,6 +7,7 @@ import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { placeOnPage, verifySeries } from "@/lib/edinet-verify";
 import { chatRows, sourceColumns, sourceRows } from "@/lib/edinet-financials-layout";
 import { financialsText } from "@/lib/edinet-text";
+import { fillName } from "@/lib/edinet-names";
 import { normalizedBody } from "@/lib/edinet-financials-body";
 
 export const runtime = "nodejs";
@@ -43,7 +44,7 @@ const DOC_TYPE = { "120": "有価証券報告書", "130": "訂正有価証券報
 async function handler(req: NextRequest): Promise<NextResponse> {
   const code = codeOf(req);
   try {
-    const found = await findLatestAnnualReport(code);
+    const found = await findLatestAnnualReport(code, { names: await getCodeList() });
     // Checked before the 402 too; a 4xx here cancels settlement (@x402/next handleSettlement).
     if (!found) return NextResponse.json({ error: "no_annual_report", code, source: SOURCE }, { status: 404 });
     const { report, original } = found;
@@ -79,7 +80,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     const operating = placeOnPage(read.operating_income, read.facts);
     const entry = report.edinet_code ? names?.entries?.get(report.edinet_code) ?? null : null;
     const pdfUrl = `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(report.doc_id)}.pdf`;
-    const company = { code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name };
+    const company = await fillName({ code, name_en: entry?.name_en ?? null, name_ja: entry?.name ?? report.filer_name, edinet_code: report.edinet_code ?? null }, names);
+    delete company.edinet_code;
     const reportInfo = {
       type: report.doc_type_code === "130" ? "Amended annual securities report" : "Annual securities report",
       type_ja: DOC_TYPE[report.doc_type_code ?? ""] ?? null,
@@ -145,7 +147,7 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
   }
   let found: Awaited<ReturnType<typeof findLatestAnnualReport>>;
   try {
-    found = await findLatestAnnualReport(code);
+    found = await findLatestAnnualReport(code, { names: await getCodeList() });
   } catch (err) {
     return withPublicCors(async () =>
       NextResponse.json({ error: "edinet_unavailable", message: err instanceof Error ? err.message : "edinet error", source: SOURCE }, { status: 502 }),

@@ -12,8 +12,9 @@ export function commas(v: string | null | undefined): string {
   return `${m[1]}${m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${m[3] ?? ""}`;
 }
 // Full-width letters and digits (Ｔｉｇｅｒ) as plain ASCII; the name itself is not translated.
-const name = (x: { name_en?: string | null; name_ja?: string | null } | null | undefined) =>
-  x?.name_en || x?.name_ja?.replace(/[Ａ-Ｚａ-ｚ０-９　]/g, (c) => c.normalize("NFKC")) || "–";
+const name = (x: { name_en?: string | null; name_ja?: string | null; name_romaji?: string } | null | undefined) =>
+  x?.name_en ||
+  (x?.name_ja ? `${x.name_ja.replace(/[Ａ-Ｚａ-ｚ０-９　]/g, (c) => c.normalize("NFKC"))}${x.name_romaji ? ` (${x.name_romaji})` : ""}` : "–");
 const pct = (v: string | null | undefined) => (v == null ? "–" : `${v}%`);
 const signed = (v: string | null | undefined) => (v == null ? "–" : `${v.startsWith("-") ? "" : "+"}${v}%`);
 
@@ -123,7 +124,7 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
     lines.push(`- Filings: ${c.filings.count}, ${c.filings.first ?? "–"} to ${c.filings.last ?? "–"}.`);
   }
   lines.push("");
-  lines.push("Names are as in EDINET's code list (Japanese where it has no English name). Opinions and results are read from fixed phrases of the filings; the original sentence is in the JSON.");
+  lines.push("Names: EDINET's code list English name, else the English name the company states in its own annual report, else the Japanese name with its reading in romaji. Opinions and results are read from fixed phrases of the filings; the original sentence is in the JSON.");
   return lines.join("\n");
 }
 
