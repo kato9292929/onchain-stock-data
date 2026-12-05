@@ -1,0 +1,64 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const { terms, result, opinion, groupOffers, jaDates, prices } = await import("../../lib/edinet-tob.ts");
+const { reshape } = await import("../../lib/edinet.ts");
+// Sections as read in production (2026-12-05): NYK's registration for NS United (S100ZL2Y, page 1), and the result
+// report of the January offer for Sankei Real Estate (S100Y52O).
+const FIX = JSON.parse(readFileSync("scripts/__tests__/fixtures/edinet-tob-sections.json", "utf8"));
+
+test("tob: terms from the registration's fixed rows (9110, NYK)", () => {
+  const t = terms(FIX.reg9110p1);
+  assert.deepEqual(t.purpose, { en: "Take private", ja: "非公開化" });
+  assert.deepEqual(t.price, [{ per: "share", jpy: "10600", as_written: "1株につき 金10,600円" }]);
+  assert.deepEqual(t.period, { start: "2026-12-01", end: "2027-01-04", business_days: 21 });
+  assert.equal(t.planned.count, "11379288");
+  assert.equal(t.minimum.count, "3524275");
+  assert.equal(t.minimum.unit, "shares");
+  assert.equal(t.maximum.count, null);
+  assert.equal(t.ownership_after_pct, "100.00");
+  assert.deepEqual(t.opinion_stated_by_offeror, { stance: "support", tendering: "recommended", as_written: "賛同及び応募推奨" });
+});
+
+test("tob: the position statement's overview gives the same terms (9110, NS United)", () => {
+  const t = terms(FIX.op9110);
+  assert.equal(t.price[0].jpy, "10600");
+  assert.equal(t.minimum.count, "3524275");
+  assert.equal(t.maximum.as_written, "なし");
+});
+
+test("tob: a result report — failed, tendered 138,376 units (2972, January offer)", () => {
+  const r = result(FIX.res2972);
+  assert.equal(r.outcome, "failed");
+  assert.equal(r.tendered.count, "138376");
+  assert.equal(r.tendered.unit, null);
+  assert.equal(r.purchased.count, null);
+});
+
+test("tob: the subject's opinion from its fixed wording; anything else is not judged", () => {
+  assert.deepEqual(
+    opinion("(1) 意見の内容\n当社は、2026年11月28日開催の取締役会において、本公開買付けに賛同する旨の意見を表明するとともに、当社の株主の皆様に対して、本公開買付けへの応募を推奨する旨を決議いたしました。"),
+    { stance: "support", tendering: "recommended", as_written: "当社は、2026年11月28日開催の取締役会において、本公開買付けに賛同する旨の意見を表明するとともに、当社の株主の皆様に対して、本公開買付けへの応募を推奨する旨を決議いたしました。" },
+  );
+  assert.equal(opinion("本公開買付けに賛同する旨の意見を表明するとともに、本公開買付けに応募するか否かについては、投資主の皆様のご判断に委ねる旨を決議しました。").tendering, "left to holders");
+  assert.equal(opinion("本公開買付けに反対する旨の意見を表明します。").stance, "oppose");
+  assert.equal(opinion("当社は検討中です。").stance, null);
+  assert.deepEqual(jaDates("2026年９月28日（月曜日）から2026年12月14日"), ["2026-09-28", "2026-12-14"]);
+  assert.deepEqual(prices("投資口１口当たり125,000円").map((p) => [p.per, p.jpy]), [["unit", "125000"]]);
+});
+
+test("tob: filings grouped into offers by their parent chain; a result report joins the earlier offer", () => {
+  const raw = (o) => reshape({ withdrawalStatus: "0", ...o });
+  const docs = [
+    raw({ docID: "R1", docTypeCode: "240", edinetCode: "EOFF", subjectEdinetCode: "ESUB", submitDateTime: "2026-01-07 09:00" }),
+    raw({ docID: "P1", docTypeCode: "290", edinetCode: "ESUB", subjectEdinetCode: "EOFF", parentDocID: "R1", submitDateTime: "2026-01-07 10:00" }),
+    raw({ docID: "A1", docTypeCode: "250", edinetCode: "EOFF", subjectEdinetCode: "ESUB", parentDocID: "R1", submitDateTime: "2026-02-19 09:00" }),
+    raw({ docID: "X1", docTypeCode: "270", edinetCode: "EOFF", subjectEdinetCode: "ESUB", submitDateTime: "2026-05-19 09:00" }),
+    raw({ docID: "R2", docTypeCode: "240", edinetCode: "EOFF", subjectEdinetCode: "ESUB", submitDateTime: "2026-09-28 09:00" }),
+    raw({ docID: "P2", docTypeCode: "290", edinetCode: "ESUB", subjectEdinetCode: "EOFF", parentDocID: "R2", submitDateTime: "2026-09-28 10:00" }),
+    raw({ docID: "Q2", docTypeCode: "300", edinetCode: "ESUB", subjectEdinetCode: "EOFF", parentDocID: "P2", submitDateTime: "2026-12-01 10:00" }),
+  ];
+  const g = groupOffers(docs);
+  assert.deepEqual(g.map((o) => [o.root, o.docs.map((d) => d.doc_id)]), [["R2", ["R2", "P2", "Q2"]], ["R1", ["R1", "P1", "A1", "X1"]]]);
+});
