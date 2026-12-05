@@ -63,3 +63,11 @@ test("tob: filings grouped into offers by their parent chain; a result report jo
   const g = groupOffers(docs);
   assert.deepEqual(g.map((o) => [o.root, o.docs.map((d) => d.doc_id)]), [["R2", ["R2", "P2", "Q2"]], ["R1", ["R1", "P1", "A1", "X1"]]]);
 });
+
+test("tob: a registration on the pre-2026 taxonomy (no 買付け等の概要): period and price from their own sections", () => {
+  const t = terms(FIX.jan240);
+  assert.deepEqual(t.period, { start: "2026-01-07", end: "2026-02-19", business_days: 30 });
+  assert.deepEqual(t.price.map((p) => [p.per, p.jpy]), [["unit", "125000"]]);
+  assert.equal(t.minimum.count, "247563");
+  assert.equal(t.purpose, null);
+});
