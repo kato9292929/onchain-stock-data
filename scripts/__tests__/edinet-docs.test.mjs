@@ -29,3 +29,27 @@ test("docs: source line breaks are spaces; <br> and block ends are lines", () =>
   assert.equal(htmlToText("<p>a\n b</p><p>c<br/>d</p>"), "a b\nc\nd");
   assert.equal(htmlToText("<table><tr><td><p>x</p>\n</td><td>y</td></tr></table>"), "x\ty");
 });
+
+test("docs: a company's documents of a kind, newest first; a tender offer also by its subject company", async () => {
+  const { companyDocuments } = await import("../../lib/edinet-code-docs-route.ts");
+  const { reshape } = await import("../../lib/edinet.ts");
+  const names = { byCode: new Map(), byName: new Map(), entries: new Map([["E04236", { name: "ＮＳユナイテッド海運株式会社", name_en: null, code: "9110" }]]) };
+  const raw = (o) => reshape({ withdrawalStatus: "0", ...o });
+  const lists = {
+    "2026-12-01": [
+      raw({ docID: "T1", secCode: "91010", docTypeCode: "240", submitDateTime: "2026-12-01 15:00", subjectEdinetCode: "E04236", filerName: "日本郵船株式会社" }),
+      raw({ docID: "T2", secCode: "91100", docTypeCode: "290", submitDateTime: "2026-12-01 15:30", filerName: "ＮＳユナイテッド海運株式会社" }),
+      raw({ docID: "X1", secCode: "91100", docTypeCode: "180", submitDateTime: "2026-12-01 16:00" }),
+    ],
+    "2026-11-20": [raw({ docID: "T0", secCode: "91100", docTypeCode: "290", submitDateTime: "2026-11-20 10:00", withdrawalStatus: "1" })],
+  };
+  const list = async (d) => lists[d] ?? [];
+  const tob = ["240", "250", "260", "270", "280", "290", "300", "310", "320"];
+  const now = new Date("2026-12-02T00:00:00Z");
+  const asSubject = await companyDocuments("9110", { codes: tob, windowDays: 30, asSubject: true, names, now, list });
+  assert.deepEqual(asSubject.map((d) => d.doc_id), ["T2", "T1"], "its own opinion report and the offer for its shares; withdrawn and other kinds left out");
+  const own = await companyDocuments("9110", { codes: tob, windowDays: 30, asSubject: false, names, now, list });
+  assert.deepEqual(own.map((d) => d.doc_id), ["T2"]);
+  const offeror = await companyDocuments("9101", { codes: tob, windowDays: 30, asSubject: true, names, now, list });
+  assert.deepEqual(offeror.map((d) => d.doc_id), ["T1"]);
+});
