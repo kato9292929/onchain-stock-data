@@ -62,6 +62,28 @@ export function parseCodeList(text: string): CodeList {
 }
 
 /**
+ * Investment corporations (J-REITs, 内国投資証券) carry their TSE code only in EDINET's fund code list
+ * (FundcodeDlInfo.csv: ファンドコード, 証券コード, ファンド名, …, 特定有価証券区分名 (4), …, ＥＤＩＮＥＴコード (7)), not in
+ * the filer code list nor in the document list. Their codes are added to `entries`. Other funds (investment trusts,
+ * ETFs) are left out: their EDINET code is the manager's, shared by many funds. Pure.
+ */
+export function addFundCodes(list: CodeList, text: string): CodeList {
+  const entries = list.entries ?? new Map();
+  const lines = text.split(/\r?\n/);
+  const head = lines.findIndex((l) => l.startsWith("ファンドコード"));
+  for (const line of lines.slice(head + 1)) {
+    const f = splitCsv(line);
+    const sec = (f[1] ?? "").trim();
+    const edinet = (f[7] ?? "").trim();
+    if (!sec || !edinet || (f[4] ?? "").trim() !== "内国投資証券") continue;
+    const code = sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1");
+    const had = entries.get(edinet);
+    entries.set(edinet, { name: had?.name || f[8] || f[2] || "", name_en: had?.name_en ?? null, code: had?.code || code });
+  }
+  return { ...list, entries };
+}
+
+/**
  * The English name for a filer or company: the code list's, by EDINET code or by its exact Japanese name; else the
  * name itself when it is written in Latin letters (full-width normalized), or the Latin name in its parentheses
  * (「エフィッシモ…（Ｅｆｆｉｓｓｉｍｏ Capital Management Pte Ltd）」); else null. Pure.
@@ -76,16 +98,27 @@ export function nameEn(list: CodeList | null, name: string | null | undefined, e
   return paren ? paren[1].trim() : null;
 }
 
-/** The code list, fetched weekly and parsed once per instance. null when it cannot be fetched (names_en stay null). */
+export const FUNDCODE_URL = "https://disclosure2dl.edinet-fsa.go.jp/searchdocument/codelist/Fundcode.zip";
+
+async function csvOf(url: string): Promise<string | null> {
+  const res = await fetch(url, { next: { revalidate: 7 * 24 * 3600 } });
+  if (!res.ok) return null;
+  const { unzipSync } = await import("fflate");
+  const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
+  const name = Object.keys(files).find((n) => n.toLowerCase().endsWith(".csv"));
+  return name ? new TextDecoder("shift_jis").decode(files[name]) : null;
+}
+
+/**
+ * The code list (with investment corporations' codes from the fund code list), fetched weekly and parsed once per
+ * instance. null when it cannot be fetched (names_en stay null); without the fund list, REIT codes are not found.
+ */
 export const getCodeList = memoize(async (): Promise<CodeList | null> => {
   try {
-    const res = await fetch(CODELIST_URL, { next: { revalidate: 7 * 24 * 3600 } });
-    if (!res.ok) return null;
-    const { unzipSync } = await import("fflate");
-    const files = unzipSync(new Uint8Array(await res.arrayBuffer()));
-    const name = Object.keys(files).find((n) => n.toLowerCase().endsWith(".csv"));
-    if (!name) return null;
-    return parseCodeList(new TextDecoder("shift_jis").decode(files[name]));
+    const [filers, funds] = await Promise.all([csvOf(CODELIST_URL), csvOf(FUNDCODE_URL).catch(() => null)]);
+    if (!filers) return null;
+    const list = parseCodeList(filers);
+    return funds ? addFundCodes(list, funds) : list;
   } catch {
     return null;
   }

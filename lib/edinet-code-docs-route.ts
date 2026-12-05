@@ -67,7 +67,9 @@ export async function companyDocuments(
         // 特定有価証券 (investment trusts, other funds): not a company's report.
         if (opts.excludeFunds && d.ordinance_code === "030") continue;
         const subject = opts.asSubject && d.subject_edinet_code ? opts.names?.entries?.get(d.subject_edinet_code)?.code ?? null : null;
-        if (d.sec_code === sec || subject === code) out.set(d.doc_id, d);
+        // An investment corporation's documents carry no 証券コード: its code comes from the fund code list.
+        const filer = !d.sec_code && d.edinet_code ? opts.names?.entries?.get(d.edinet_code)?.code ?? null : null;
+        if (d.sec_code === sec || filer === code || subject === code) out.set(d.doc_id, d);
       }
     }
   }
@@ -113,7 +115,7 @@ export function codeDocsRoute(kind: DocKind) {
       return { names, docs: await companyDocuments(code, { codes: kind.codes, windowDays: kind.windowDays, asSubject: kind.asSubject, excludeFunds: kind.excludeFunds, names }) };
     });
   const company = (code: string, names: CodeList | null, docs: EdinetDoc[]) => {
-    const own = docs.find((d) => d.sec_code === secCodeFor(code));
+    const own = docs.find((d) => d.sec_code === secCodeFor(code) || (!d.sec_code && !!d.edinet_code && names?.entries?.get(d.edinet_code)?.code === code));
     const entry = own?.edinet_code ? names?.entries?.get(own.edinet_code) : [...(names?.entries?.values() ?? [])].find((e) => e.code === code);
     return { code, name_en: entry?.name_en ?? (own ? nameEn(names, own.filer_name, own.edinet_code) : null), name_ja: entry?.name ?? own?.filer_name ?? null };
   };
