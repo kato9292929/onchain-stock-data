@@ -46,6 +46,10 @@ export default function DocsPage() {
           <Link href="/.well-known/x402.json" className="text-sky-700 hover:underline">
             /.well-known/x402.json
           </Link>
+          . Japanese companies (EDINET) in English, MCP and per call:{" "}
+          <Link href="/docs/edinet" className="text-sky-700 hover:underline">
+            /docs/edinet
+          </Link>
           .
         </p>
       </header>
