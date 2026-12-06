@@ -79,7 +79,8 @@ export function readingRomaji(yomi: string): string {
   for (const [re, en] of FORMS) s = s.replace(re, () => `\u0000${forms.push(en) - 1}\u0000`);
   return s
     .split("\u0000")
-    .map((part, i) => (i % 2 ? forms[Number(part)] : romaji(part)))
+    // Long vowels written short, as names usually are (ショウケン → Shoken, トウシ → Toshi).
+    .map((part, i) => (i % 2 ? forms[Number(part)] : romaji(part).replace(/ou/g, "o").replace(/uu/g, "u")))
     .join(" ")
     .replace(/\s+/g, " ")
     .trim()

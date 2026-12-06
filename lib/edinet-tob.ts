@@ -216,7 +216,7 @@ export function ownershipBefore(sections: DocSection[]) {
   const special = n(/^特別関係者の所有株券等に係る議決権の数/) ?? 0;
   const all = n(/^対象者の総(株主|投資主)(等)?の議決権の数/);
   if (own == null || !all) return null;
-  return { value: (Math.round(((own + special) / all) * 10000) / 100).toFixed(2), computed: true, formula: "(offeror's + specially related parties' voting rights) / all voting rights × 100, from the filing's ownership table" };
+  return { value: (Math.round(((own + special) / all) * 10000) / 100).toFixed(2), voting_rights_total: String(all), computed: true, formula: "(offeror's + specially related parties' voting rights) / all voting rights × 100, from the filing's ownership table" };
 }
 
 /** What the purpose text says about delisting, a squeeze-out, MBO and the offeror's relation to the subject (fixed phrases). Pure. */
@@ -400,6 +400,12 @@ export async function tobSummary(ctx: SummaryContext) {
       minimum: t?.minimum ?? null,
       maximum: t?.maximum ?? null,
       ownership_before_pct: first(ownershipBefore),
+      // The minimum as a share of all voting rights (computed): what tendering must reach for the offer to succeed.
+      minimum_pct_of_voting_rights: (() => {
+        const all = first(ownershipBefore)?.voting_rights_total;
+        const min = t?.minimum?.count;
+        return all && min ? { value: ((Number(min) / Number(all)) * 100).toFixed(2), computed: true, formula: "minimum / all voting rights × 100 (the registration's table)" } : null;
+      })(),
       delisting_expected: pl?.delisting_expected ?? null,
       squeeze_out: pl ? { planned: pl.squeeze_out_planned, method: pl.squeeze_out_method } : null,
       ownership_after_pct: t ? { if_all_bought: t.ownership_after_if_all_bought_pct, at_minimum: t.ownership_after_at_minimum_pct } : null,

@@ -20,3 +20,8 @@ test("names: the English name a filing states", () => {
   );
   assert.equal(statedEnglishName([{ elementId: "jpcrp_cor:X", value: "なし" }]), null);
 });
+
+test("names: long vowels short in a name's romaji", async () => {
+  const { readingRomaji } = await import("../../lib/edinet-names.ts");
+  assert.equal(readingRomaji("ノムラショウケンカブシキガイシャ"), "Nomurashoken Kabushiki Kaisha");
+});

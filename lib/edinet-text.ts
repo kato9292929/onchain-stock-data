@@ -99,6 +99,8 @@ type Card = {
   delisting_expected?: boolean | null;
   squeeze_out?: { planned: boolean | null; method: string | null } | null;
   competing_offers?: string[];
+  minimum_pct_of_voting_rights?: { value: string } | null;
+  offeror_side_in_large_holding_report?: { filed: string | null; filer: { name_en: string | null; name_ja: string | null; name_romaji?: string }; ratio_pct: number | null; holders: number; offeror_is: string };
 };
 
 const who = (x: Card["offeror"]) => `${name(x)}${x.code ? ` (${x.code})` : ""}`;
@@ -123,7 +125,10 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
     if (ends.length > 1) lines.push(`- End date changed: ${ends.join(" → ")}.`);
     const q = [cnt(c.planned) && `planned ${cnt(c.planned)}`, cnt(c.minimum) ? `minimum ${cnt(c.minimum)}` : c.minimum ? "no minimum" : null, cnt(c.maximum) ? `maximum ${cnt(c.maximum)}` : c.maximum ? "no maximum" : null].filter(Boolean);
     if (q.length) lines.push(`- Shares sought: ${q.join("; ")}.`);
-    if (c.ownership_before_pct) lines.push(`- Offeror's ownership before: ${c.ownership_before_pct.value}% (computed from the filing's voting-rights table).`);
+    if (c.ownership_before_pct) lines.push(`- Offeror's ownership before: ${c.ownership_before_pct.value}% (offeror and specially related parties as the registration counts them; computed from its voting-rights table).`);
+    const side = c.offeror_side_in_large_holding_report;
+    if (side) lines.push(`- Offeror's group in the latest large shareholding report naming it (${side.filed ?? "–"}): ${side.ratio_pct ?? "–"}% held by ${side.holders} holder${side.holders === 1 ? "" : "s"} jointly; the offeror is ${side.offeror_is}${side.offeror_is === "a joint holder" ? `, filer ${name(side.filer)}` : ""}.`);
+    if (c.minimum_pct_of_voting_rights) lines.push(`- The minimum is ${c.minimum_pct_of_voting_rights.value}% of all voting rights (computed): the offer succeeds only if tenders reach it.`);
     const o = c.ownership_after_pct;
     if (o && (o.if_all_bought || o.at_minimum)) lines.push(`- Offeror's ownership after: ${[o.if_all_bought && `${o.if_all_bought}% if all are bought`, o.at_minimum && `${o.at_minimum}% at the minimum`].filter(Boolean).join(", ")}.`);
     const yn = (b: boolean | null | undefined) => (b === true ? "yes" : b === false ? "no" : null);
