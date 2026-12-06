@@ -188,3 +188,42 @@ export function extraordinaryText(b: {
   lines.push("Reasons are the filing's tagged reasons under EDINET's taxonomy labels.");
   return lines.join("\n");
 }
+
+// ---------- large shareholders ----------
+
+type HolderRow = {
+  filed: string | null; kind: string; special_regime: boolean;
+  holder: { name_en: string | null; name_ja: string | null; name_romaji?: string };
+  ratio_pct: number | null; ratio_previous_pct: number | null; change_pt: number | null; ratio_computed?: string;
+  joint_holders: { name: string | null; ratio_pct: number | null }[];
+  purpose: { categories: string[]; as_written: string | null };
+  important_proposal: boolean | null;
+  borrowed_funds: { any: boolean; jpy: string | null } | null;
+  read: boolean;
+};
+
+const KIND: Record<string, string> = { initial: "new 5% report", change: "change report", correction: "correction" };
+
+export function largeHoldersText(b: { filings: HolderRow[]; total: number; older_not_read?: number }): string {
+  const lines = [`Large shareholding reports on this company: ${b.total}${b.older_not_read ? ` (${b.older_not_read} older not read)` : ""}, newest first.`, ""];
+  for (const r of b.filings) {
+    const ratio =
+      r.ratio_pct == null
+        ? "ratio not read"
+        : r.ratio_previous_pct != null
+          ? `${r.ratio_previous_pct}% → ${r.ratio_pct}% (${r.change_pt! >= 0 ? "+" : ""}${r.change_pt} pt)`
+          : `${r.ratio_pct}%`;
+    const extra = [
+      r.ratio_computed && "total = sum of joint holders",
+      r.joint_holders.length > 1 && `${r.joint_holders.length} holders jointly`,
+      r.purpose.categories.length ? `purpose: ${r.purpose.categories.join(", ")}` : r.purpose.as_written ? "purpose: see as_written" : null,
+      r.important_proposal ? "important proposals: yes" : null,
+      r.borrowed_funds?.any ? `borrowed funds JPY ${commas(r.borrowed_funds.jpy)}` : null,
+      r.special_regime && "special (institutional) regime",
+    ].filter(Boolean);
+    lines.push(`- ${r.filed ?? "–"} ${KIND[r.kind] ?? r.kind}: ${name(r.holder)} ${ratio}${extra.length ? `; ${extra.join("; ")}` : ""}${r.read ? "" : " (report not read)"}`);
+  }
+  lines.push("");
+  lines.push("Ratios are the reports' own (a joint report without a total: the holders' sum, marked). Borrowed funds = total acquisition funding − own funds.");
+  return lines.join("\n");
+}

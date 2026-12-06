@@ -66,9 +66,10 @@ test("large holdings: a report with one holder has no 総括表 — the ratio is
   assert.equal(d.ratio_pct, 4.26);
   assert.equal(d.shares_held, 980000);
   assert.equal(d.issuer_code, "8888", "the cover page still comes from the total");
-  // With two holders and no total, nothing is inferred.
+  // With two holders and no total: the holders' sum, marked computed (was null: #96).
   const two = drop(SAMPLE, /<jplvh_cor:HoldingRatioOfShareCertificatesEtc [^>]*contextRef="FilingDateInstant"[^>]*?(?:\/>|>[\s\S]*?<\/jplvh_cor:HoldingRatioOfShareCertificatesEtc>)/g);
-  assert.equal(parseLargeHoldingXbrl(two).ratio_pct, null);
+  assert.equal(parseLargeHoldingXbrl(two).ratio_pct, 5.13);
+  assert.equal(parseLargeHoldingXbrl(two).total_computed, true);
 });
 
 test("large holdings: a list still being filed into is refetched every 10 minutes, an older one weekly", async () => {

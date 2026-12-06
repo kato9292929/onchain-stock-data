@@ -7,7 +7,9 @@ import { SOURCE_LABEL, EDITED_LABEL, PDL_URL } from "./edinet";
 import { financialsFor } from "./edinet-financials-body";
 import { summaryFor } from "./edinet-code-docs-route";
 import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-kinds";
-import { financialsText } from "./edinet-text";
+import { financialsText, largeHoldersText } from "./edinet-text";
+import { largeShareholders } from "./edinet-holders";
+import { getCodeList } from "./edinet-codelist";
 
 type Company = { code: string; name_en: string | null; name_ja: string | null };
 
@@ -19,17 +21,19 @@ export async function companyDigest(code: string, now = new Date()) {
     summaryFor(BUYBACKS_KIND, code),
     summaryFor(TENDER_OFFERS_KIND, code),
     summaryFor(EXTRAORDINARY_KIND, code),
+    getCodeList().then((names) => largeShareholders(code, names)),
   ]);
   // A part EDINET could not serve: no answer (and nothing charged) rather than an incomplete one.
   const failed = parts.find((p) => p.status === "rejected") as PromiseRejectedResult | undefined;
   if (failed) throw new DigestUnavailable(failed.reason instanceof Error ? failed.reason.message : String(failed.reason));
-  const [fin, bb, tob, esr] = parts.map((p) => (p as PromiseFulfilledResult<unknown>).value) as [
+  const [fin, bb, tob, esr, lh] = parts.map((p) => (p as PromiseFulfilledResult<unknown>).value) as [
     Awaited<ReturnType<typeof financialsFor>>,
     Awaited<ReturnType<typeof summaryFor>>,
     Awaited<ReturnType<typeof summaryFor>>,
     Awaited<ReturnType<typeof summaryFor>>,
+    Awaited<ReturnType<typeof largeShareholders>>,
   ];
-  if (!fin && !bb && !tob && !esr) return null;
+  if (!fin && !bb && !tob && !esr && !lh) return null;
   // An investment corporation's summary table carries no tagged figures: only stray statement items would show.
   const finEmpty = !!fin && ["revenue", "net_income_parent", "total_assets"].every((k) => !fin.figures[k]);
   const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
@@ -37,14 +41,15 @@ export async function companyDigest(code: string, now = new Date()) {
   const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
   const text = [
     `# ${name} (${code}) — from its filings on EDINET (Japan's FSA), as of ${now.toISOString().slice(0, 10)}`,
+    part("Tender offers (last 365 days)", tob?.text ?? null, "No tender offer by or for this company in the last 365 days."),
+    part("Large shareholders (last 365 days)", lh ? largeHoldersText(lh) : null, "No large shareholding report on this company in the last 365 days."),
+    part("Share buybacks (last 180 days)", bb?.text ?? null, "No share buyback status report in the last 180 days."),
+    part("Extraordinary reports (last 365 days)", esr?.text ?? null, "No extraordinary report in the last 365 days."),
     part(
       "Financials (latest annual securities report)",
       fin && !finEmpty ? financialsText(fin) : null,
       fin ? "Not yet read for this kind of filer (an investment corporation's table is not tagged item by item)." : "No annual securities report in the last 400 days.",
     ),
-    part("Share buybacks (last 180 days)", bb?.text ?? null, "No share buyback status report in the last 180 days."),
-    part("Tender offers (last 365 days)", tob?.text ?? null, "No tender offer by or for this company in the last 365 days."),
-    part("Extraordinary reports (last 365 days)", esr?.text ?? null, "No extraordinary report in the last 365 days."),
     "Source: EDINET (Financial Services Agency, Japan), PDL1.0. Numbers are the filings' own or computed from them where marked; no model is used.",
   ].join("\n\n");
   const strip = (b: Record<string, unknown> | undefined) => {
@@ -58,6 +63,7 @@ export async function companyDigest(code: string, now = new Date()) {
     financials: finEmpty ? null : strip(fin ?? undefined),
     buybacks: strip(bb?.body),
     tender_offers: strip(tob?.body),
+    large_shareholders: lh,
     extraordinary: strip(esr?.body),
     source: {
       provider: "EDINET (Financial Services Agency, Japan)",
