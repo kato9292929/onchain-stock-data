@@ -214,7 +214,7 @@ export function ownershipBefore(sections: DocSection[]) {
   };
   const own = n(/^公開買付者の所有株券等に係る議決権の数/);
   const special = n(/^特別関係者の所有株券等に係る議決権の数/) ?? 0;
-  const all = n(/^対象者の総(株主|投資主)等の議決権の数/);
+  const all = n(/^対象者の総(株主|投資主)(等)?の議決権の数/);
   if (own == null || !all) return null;
   return { value: (Math.round(((own + special) / all) * 10000) / 100).toFixed(2), computed: true, formula: "(offeror's + specially related parties' voting rights) / all voting rights × 100, from the filing's ownership table" };
 }
@@ -391,7 +391,11 @@ export async function tobSummary(ctx: SummaryContext) {
       ...(history.length < offerorFiled.length
         ? { period_history_note: `${offerorFiled.length} registration / amendment filings; ${history.length} state the period (others were not read, or state only other changes)` }
         : {}),
-      settlement_start: first(settlementStart),
+      // Only from the filing that set the current period or a later one: an older filing's date predates an extension.
+      settlement_start: (() => {
+        const since = termsDoc?.submit_datetime ?? "";
+        return [...offerorFiled].reverse().filter((d) => (d.submit_datetime ?? "") >= since).map((d) => read.get(d.doc_id)).filter((r): r is ReadDoc => !!r).map((r) => settlementStart(r.sections)).find((x) => x) ?? null;
+      })(),
       planned: t?.planned ?? null,
       minimum: t?.minimum ?? null,
       maximum: t?.maximum ?? null,
