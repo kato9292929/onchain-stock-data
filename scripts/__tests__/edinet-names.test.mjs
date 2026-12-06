@@ -25,3 +25,14 @@ test("names: long vowels short in a name's romaji", async () => {
   const { readingRomaji } = await import("../../lib/edinet-names.ts");
   assert.equal(readingRomaji("ノムラショウケンカブシキガイシャ"), "Nomurashoken Kabushiki Kaisha");
 });
+
+test("names: a holder with no listed code is found by its EDINET code", async () => {
+  const { findLatestAnnualReport } = await import("../../lib/edinet-annual.ts");
+  const docs = [
+    { doc_id: "A", edinet_code: "E99999", sec_code: null, doc_type_code: "120", submit_datetime: "2026-06-20 10:00" },
+    { doc_id: "B", edinet_code: "E03810", sec_code: null, doc_type_code: "120", submit_datetime: "2026-06-20 11:00" },
+  ];
+  const names = { entries: new Map([["E99999", { code: "" }], ["E03810", { code: "" }]]) };
+  const r = await findLatestAnnualReport("", { names, edinetCode: "E03810", windowDays: 1, now: new Date("2026-06-20"), list: async () => docs });
+  assert.equal(r.report.doc_id, "B");
+});
