@@ -46,7 +46,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
  */
 export async function findLatestAnnualReport(
   code: string,
-  opts: { now?: Date; windowDays?: number; list?: (d: string) => Promise<EdinetDoc[]>; names?: CodeList | null } = {},
+  opts: { now?: Date; windowDays?: number; list?: (d: string) => Promise<EdinetDoc[]>; names?: CodeList | null; edinetCode?: string | null } = {},
 ): Promise<{ report: EdinetDoc; original: EdinetDoc } | null> {
   const sec = secCodeFor(code);
   const list = opts.list ?? getDocumentsForDate;
@@ -66,7 +66,7 @@ export async function findLatestAnnualReport(
     for (const docs of days) {
       // An investment corporation's documents carry no 証券コード: its code comes from the fund code list.
       const mine = docs.filter(
-        (d) => !d.withdrawn && (d.sec_code === sec || (!d.sec_code && !!d.edinet_code && opts.names?.entries?.get(d.edinet_code)?.code === code)),
+        (d) => !d.withdrawn && ((!!opts.edinetCode && d.edinet_code === opts.edinetCode) || (!!code && d.sec_code === sec) || (!!code && !d.sec_code && !!d.edinet_code && opts.names?.entries?.get(d.edinet_code)?.code === code)),
       );
       corrections.push(...mine.filter((d) => d.doc_type_code === "130"));
       const original = mine

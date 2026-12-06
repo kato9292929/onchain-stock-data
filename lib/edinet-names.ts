@@ -102,17 +102,19 @@ export function statedEnglishName(rows: { elementId: string; value: string }[]):
 
 const stated = new Map<string, Promise<string | null>>();
 /** The English name a listed company or investment corporation states in its latest 有価証券報告書 (kept per code). */
-export function filedEnglishName(code: string, names: CodeList | null): Promise<string | null> {
-  const hit = stated.get(code);
+export function filedEnglishName(code: string | null, names: CodeList | null, edinetCode: string | null = null): Promise<string | null> {
+  const id = code ?? edinetCode ?? "";
+  const hit = stated.get(id);
   if (hit) return hit;
   const p = (async () => {
-    const found = await findLatestAnnualReport(code, { names });
+    // A company with no listed shares (e.g. a securities house) is found by its EDINET code.
+    const found = await findLatestAnnualReport(code ?? "", { names, edinetCode: code ? null : edinetCode });
     if (!found) return null;
     const files = await fetchReportZip(found.report.doc_id);
     const rows = pickReportCsvNames(Object.keys(files)).flatMap((n) => parseCsv(files[n]));
     return statedEnglishName(rows);
   })().catch(() => null);
-  stated.set(code, p);
+  stated.set(id, p);
   if (stated.size > 2000) stated.delete(stated.keys().next().value!);
   return p;
 }
@@ -122,7 +124,7 @@ export type Party = { name_en: string | null; name_ja: string | null; code: stri
 /** Fill a party's English name by the order above (in place). */
 export async function fillName(p: Party, names: CodeList | null): Promise<Party> {
   if (p.name_en) return p;
-  const en = p.code ? await filedEnglishName(p.code, names) : null;
+  const en = p.code || p.edinet_code ? await filedEnglishName(p.code, names, p.edinet_code ?? null) : null;
   if (en) {
     p.name_en = en;
     p.name_en_source = "the English name the company states in its own annual securities report";
