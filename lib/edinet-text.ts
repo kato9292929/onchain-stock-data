@@ -12,7 +12,7 @@ export function commas(v: string | null | undefined): string {
   return `${m[1]}${m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${m[3] ?? ""}`;
 }
 // Full-width letters and digits (Ｔｉｇｅｒ) as plain ASCII; the name itself is not translated.
-const name = (x: { name_en?: string | null; name_ja?: string | null; name_romaji?: string } | null | undefined) =>
+export const name = (x: { name_en?: string | null; name_ja?: string | null; name_romaji?: string } | null | undefined) =>
   x?.name_en ||
   (x?.name_ja ? `${x.name_ja.replace(/[Ａ-Ｚａ-ｚ０-９　]/g, (c) => c.normalize("NFKC"))}${x.name_romaji ? ` (${x.name_romaji})` : ""}` : "–");
 const pct = (v: string | null | undefined) => (v == null ? "–" : `${v}%`);
