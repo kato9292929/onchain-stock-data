@@ -124,7 +124,9 @@ export type Party = { name_en: string | null; name_ja: string | null; code: stri
 /** Fill a party's English name by the order above (in place). */
 export async function fillName(p: Party, names: CodeList | null): Promise<Party> {
   if (p.name_en) return p;
-  const en = p.code || p.edinet_code ? await filedEnglishName(p.code, names, p.edinet_code ?? null) : null;
+  // By EDINET code only for a filer the code list marks as filing annual reports (others have none to read).
+  const byEdinet = !!p.edinet_code && names?.entries?.get(p.edinet_code)?.annual === true;
+  const en = p.code || byEdinet ? await filedEnglishName(p.code, names, byEdinet ? p.edinet_code ?? null : null) : null;
   if (en) {
     p.name_en = en;
     p.name_en_source = "the English name the company states in its own annual securities report";
