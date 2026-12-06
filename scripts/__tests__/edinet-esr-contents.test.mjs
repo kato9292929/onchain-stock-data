@@ -38,3 +38,10 @@ test("esr contents: major shareholder change", async () => {
   assert.deepEqual(r, { name_ja: "株式会社ABC", ratio_before_pct: "9.50", ratio_after_pct: "11.40", date: "2026-07-01" });
   assert.equal(contentsLine(r), "株式会社ABC: 9.50% → 11.40% of voting rights on 2026-07-01");
 });
+
+test("esr contents: names spaced for alignment are closed up", async () => {
+  const { personName } = await import("../../lib/edinet-esr-contents.ts");
+  assert.equal(personName("伊 佐 真一郎"), "伊佐真一郎");
+  assert.equal(personName("岩 舘 伸 樹"), "岩舘伸樹");
+  assert.equal(personName("南 昌宏"), "南 昌宏");
+});

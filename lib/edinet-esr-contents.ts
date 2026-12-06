@@ -30,6 +30,11 @@ function after(text: string, heading: RegExp): string | null {
   const end = rest.search(/\n\s*[(（]\s*\d+\s*[)）]/);
   return (end >= 0 ? rest.slice(0, end) : rest).trim();
 }
+/** A name spaced out for alignment (「伊 佐 真一郎」) closed up; 「南 昌宏」 (surname, given name) kept. Pure. */
+export const personName = (s: string) => {
+  const parts = s.trim().split(/\s+/);
+  return parts.length > 2 && !/[A-Za-z]/.test(s) && parts.some((p) => p.length === 1) ? parts.join("") : parts.join(" ");
+};
 const clip = (s: string | null, n = 300) => (s == null ? null : s.replace(/\s+/g, " ").trim().slice(0, n) || null);
 
 /** Japanese corporate titles in English by a fixed table (null when a part is not in it). Pure. */
@@ -94,7 +99,7 @@ export function representativeChanges(text: string) {
     }
     if (!head || c.length < 3) continue;
     const col = (re: RegExp) => head!.findIndex((x) => re.test(x));
-    const name = (c[col(/氏名/)] ?? "").replace(/[(（].*$/, "").replace(/\s+/g, " ").trim();
+    const name = personName((c[col(/氏名/)] ?? "").replace(/[(（].*$/, ""));
     if (!name || /生年月日/.test(name)) continue;
     const before = c[col(/旧役職/)] ?? null;
     const afterT = c[col(/新役職/)] ?? null;
@@ -157,7 +162,7 @@ export function meetingResults(text: string) {
       approval = tot ? ((Number(f) / tot) * 100).toFixed(2) : null;
       computed = !!approval;
     }
-    const first = c[0] ?? "";
+    const first = personName(c[0] ?? "");
     const isProposal = /議案/.test(first);
     items.push({
       proposal_ja: isProposal ? first : proposal,
