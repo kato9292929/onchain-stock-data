@@ -866,6 +866,10 @@ export interface LargeHoldingHolder {
   shares_held: number | null;
   purpose: string | null;
   important_proposal: string | null;
+  /** 取得資金合計 and 自己資金合計 as filed (yen); borrowed = funding − own (computed). */
+  funding_total_jpy?: number | null;
+  own_fund_jpy?: number | null;
+  borrowed_jpy?: number | null;
 }
 
 /** A 大量保有報告書 / 変更報告書 as filed, from its XBRL (jplvh_cor elements of the EDINET taxonomy). */
@@ -886,6 +890,10 @@ export interface LargeHoldingDetail {
   issuer_code: string | null;
   issuer_name: string | null;
   holders: LargeHoldingHolder[];
+  /** The filer's English name as the report gives it (FilerNameInEnglishDEI), if any. */
+  filer_name_en?: string | null;
+  /** true when the report has no 総括表 total and ratio / shares are the holders' sum (a joint filing). */
+  total_computed?: boolean;
 }
 
 const LVH = "jplvh_cor:";
@@ -954,13 +962,23 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
   // A report with one holder has no 総括表: its ratio and shares are only in that holder's context.
   const sole = holderCtx.length === 1 ? holderCtx[0] : null; // one holder and no 総括表
   const tot = (name: string) => get(name, total) ?? (sole ? get(name, sole) : null);
-  const ratio = pct(tot("HoldingRatioOfShareCertificatesEtc"));
-  const last = pct(tot("HoldingRatioOfShareCertificatesEtcPerLastReport"));
+  // A joint filing without a 総括表 total: the holders' sum, marked computed (signals showed null here, #96).
+  const sum = (name: string, f: (v: string | null) => number | null) => {
+    if (holderCtx.length < 2) return null;
+    const vals = holderCtx.map((c) => f(get(name, c)));
+    return vals.some((v) => v == null) ? null : Number(vals.reduce((a, b) => a! + b!, 0)!.toFixed(4));
+  };
+  const filedRatio = pct(tot("HoldingRatioOfShareCertificatesEtc"));
+  const ratio = filedRatio ?? sum("HoldingRatioOfShareCertificatesEtc", pct);
+  const last = pct(tot("HoldingRatioOfShareCertificatesEtcPerLastReport")) ?? (filedRatio == null ? sum("HoldingRatioOfShareCertificatesEtcPerLastReport", pct) : null);
+  const amount = (name: string, c: string) => num(get(name, c));
   return {
     ratio_pct: ratio,
     ratio_last_report_pct: last,
     change_pt: ratio != null && last != null ? Number((ratio - last).toFixed(4)) : null,
-    shares_held: num(tot("TotalNumberOfStocksEtcHeld")),
+    ...(filedRatio == null && ratio != null ? { total_computed: true } : {}),
+    filer_name_en: plain(get("FilerNameInEnglishDEI", total)),
+    shares_held: num(tot("TotalNumberOfStocksEtcHeld")) ?? (filedRatio == null ? sum("TotalNumberOfStocksEtcHeld", num) : null),
     shares_outstanding: num(tot("TotalNumberOfOutstandingStocksEtc")),
     base_date: plain(tot("BaseDate")),
     filing_requirement_date: plain(get("DateWhenFilingRequirementAroseCoverPage", total)),
@@ -974,6 +992,13 @@ export function parseLargeHoldingXbrl(xml: string): LargeHoldingDetail {
       shares_held: num(get("TotalNumberOfStocksEtcHeld", c)),
       purpose: plain(get("PurposeOfHolding", c)),
       important_proposal: plain(get("ActOfMakingImportantProposalEtc", c)),
+      funding_total_jpy: amount("TotalAmountOfFundingForAcquisition", c),
+      own_fund_jpy: amount("AmountOfOwnFund", c),
+      borrowed_jpy: (() => {
+        const t = amount("TotalAmountOfFundingForAcquisition", c);
+        const o = amount("AmountOfOwnFund", c);
+        return t != null && o != null ? t - o : null;
+      })(),
     })),
   };
 }
@@ -1058,10 +1083,11 @@ export interface LargeHoldings {
  * (matched by securities code), then every 350 / 360 whose 発行者 is that code.
  * Only list fields are used — nothing is read out of the reports' XBRL.
  */
-export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string): LargeHoldings {
+export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string, issuerEdinet: string | null = null): LargeHoldings {
   const sec = secCodeFor(ticker);
   const own = docs.find((d) => d.sec_code === sec && d.edinet_code);
-  const issuer = own?.edinet_code ?? null;
+  // An investment corporation's documents carry no 証券コード: its EDINET code is given (fund code list).
+  const issuer = own?.edinet_code ?? issuerEdinet;
   const seen = new Set<string>();
   const filings: LargeHoldingFiling[] = [];
   if (issuer) {
@@ -1092,7 +1118,9 @@ export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string): LargeH
 export async function getLargeHoldings(
   ticker: string,
   windowDays: number = LARGE_HOLDING_WINDOW_DAYS,
+  opts: { issuerEdinet?: string | null; detailLimit?: number } = {},
 ): Promise<LargeHoldings> {
+  const detailLimit = opts.detailLimit ?? LARGE_HOLDING_DETAIL_LIMIT;
   const today = new Date();
   const dates: string[] = [];
   for (let i = 0; i < windowDays; i++) {
@@ -1100,7 +1128,7 @@ export async function getLargeHoldings(
     d.setUTCDate(today.getUTCDate() - i);
     dates.push(ymd(d));
   }
-  const lh = largeHoldingsFromDocs(await fetchDateLists(dates), ticker);
+  const lh = largeHoldingsFromDocs(await fetchDateLists(dates), ticker, opts.issuerEdinet ?? null);
   // Read the newest reports: what the newest five say, and every one's 根拠条文 (特例報告 or not, as signals judges it).
   const toRead = lh.filings.slice(0, LARGE_HOLDING_CLAUSE_LIMIT);
   for (let k = 0; k < toRead.length; k += 6) {
@@ -1111,9 +1139,9 @@ export async function getLargeHoldings(
         try {
           const xml = await fetchXbrlInstance(f.doc_id);
           clause = parseLargeHoldingCover(xml).clause;
-          if (k + n < LARGE_HOLDING_DETAIL_LIMIT) f.holding = parseLargeHoldingXbrl(xml);
+          if (k + n < detailLimit) f.holding = parseLargeHoldingXbrl(xml);
         } catch {
-          if (k + n < LARGE_HOLDING_DETAIL_LIMIT) f.holding = null;
+          if (k + n < detailLimit) f.holding = null;
         }
         if (f.kind === "correction" && f.parent_doc_id) {
           try {
