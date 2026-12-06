@@ -35,3 +35,20 @@ test("buybacks: what was bought before the months shown is the cumulative minus 
   assert.equal(e.jpy, "11001244450");
   assert.deepEqual(earlier(months, { shares: "10872500", jpy: "23998609950" }), {});
 });
+
+test("buyback: several resolution dates, 取得期間, （上限） caps, by tender offer", async () => {
+  const { acquisitions } = await import("../../lib/edinet-buyback.ts");
+  const text = [
+    "2026年６月30日現在",
+    "取締役会(2025年６月３日、2026年１月14日および2026年３月30日)での決議状況 取得期間(2026年３月31日〜2026年６月30日)\t1,192,331,020（上限）\t4,341,277,243,820（上限）",
+    "報告月末現在の累計取得自己株式\t1,192,330,962\t3,656,879,060,454",
+    "自己株式取得の進捗状況(％)\t99.99%\t84.24%",
+    "(注) …当社普通株式の以下の概要の公開買付けによる取得を決議し…",
+  ].join("\n");
+  const [r] = acquisitions(text, "board");
+  assert.equal(r.resolved_on, "2025-06-03");
+  assert.deepEqual(r.resolutions, ["2025-06-03", "2026-01-14", "2026-03-30"]);
+  assert.deepEqual(r.period, { start: "2026-03-31", end: "2026-06-30" });
+  assert.deepEqual(r.cap, { shares: "1192331020", jpy: "4341277243820" });
+  assert.equal(r.by_tender_offer, true);
+});

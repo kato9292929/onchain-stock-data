@@ -58,6 +58,7 @@ export async function largeShareholders(code: string, names: CodeList | null) {
         important_proposal: filers.length ? filers.some((x) => !none(x.important_proposal)) : null,
         borrowed_funds: filers.length ? { any: borrowed > 0, jpy: borrowed > 0 ? String(borrowed) : null, computed: true, formula: "total acquisition funding − own funds, per holder, summed" } : null,
         reason: h?.reason ?? null,
+        obligation_date: h?.filing_requirement_date ?? null,
         read: !!h,
         doc_id: f.doc_id,
         url: `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${encodeURIComponent(f.doc_id)}.pdf`,

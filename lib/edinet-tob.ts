@@ -272,9 +272,10 @@ export function terms(sections: DocSection[]) {
     }
     return null;
   };
-  const priceSection = find(sections, /^PriceOfPurchaseEtcTextBlock$/);
+  // The issuer's own tender offer (自己株式の公開買付け) names the class, e.g. 「普通株式 | １株につき、金2,725円」.
+  const priceSection = find(sections, /^Price\w*OfPurchase\w*TextBlock$/, /買付け?等の価格/);
   const classRows = priceSection
-    ? [...rows(priceSection)].filter(([k]) => /^(株券|投資証券|新株予約権証券|新投資口予約権証券|新株予約権付社債券)/.test(k)).map(([, v]) => v.join(" ")).join(" ")
+    ? [...rows(priceSection)].filter(([k]) => /^(株券|投資証券|新株予約権証券|新投資口予約権証券|新株予約権付社債券|普通株式|種類株式|[^\s]{0,6}種株式)/.test(k)).map(([, v]) => v.join(" ")).join(" ")
     : "";
   return {
     purpose: purpose ? { en: PURPOSE_EN.find(([r]) => r.test(purpose))?.[1] ?? null, ja: purpose } : null,
