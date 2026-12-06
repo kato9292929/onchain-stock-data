@@ -103,12 +103,12 @@ export function statedEnglishName(rows: { elementId: string; value: string }[]):
 const stated = new Map<string, Promise<string | null>>();
 /** The English name a listed company or investment corporation states in its latest 有価証券報告書 (kept per code). */
 export function filedEnglishName(code: string | null, names: CodeList | null, edinetCode: string | null = null): Promise<string | null> {
-  const id = code ?? edinetCode ?? "";
+  const id = code || edinetCode || "";
   const hit = stated.get(id);
   if (hit) return hit;
   const p = (async () => {
     // A company with no listed shares (e.g. a securities house) is found by its EDINET code.
-    const found = await findLatestAnnualReport(code ?? "", { names, edinetCode: code ? null : edinetCode });
+    const found = await findLatestAnnualReport(code || "", { names, edinetCode: code ? null : edinetCode });
     if (!found) return null;
     const files = await fetchReportZip(found.report.doc_id);
     const rows = pickReportCsvNames(Object.keys(files)).flatMap((n) => parseCsv(files[n]));
