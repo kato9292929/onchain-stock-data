@@ -436,7 +436,7 @@ export async function tobSummary(ctx: SummaryContext) {
             ? { ...op, filed: pos ? day(pos) : null, by: "subject (position statement): not read" }
             : null,
       result: res ? { ...res, filed: resDoc ? day(resDoc) : null } : null,
-      filings: { count: o.docs.length, first: day(o.docs[0]), last: day(o.docs[o.docs.length - 1]) },
+      filings: { count: o.docs.length, first: day(o.docs[0]), last: day(o.docs[o.docs.length - 1]), latest_doc_id: o.docs[o.docs.length - 1]?.doc_id ?? null },
     };
   });
   // Another offer for the same subject whose period overlaps (a competing offer).

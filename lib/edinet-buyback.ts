@@ -167,6 +167,7 @@ export async function buybackSummary(ctx: SummaryContext) {
       progress_pct: r.latest?.progress_pct ?? null,
       issued_shares: r.issued,
       treasury_shares: r.treasury,
+      latest_doc_id: Object.entries(r.months).sort(([a], [b]) => b.localeCompare(a))[0]?.[1].doc_id ?? r.docs[r.docs.length - 1] ?? null,
     }));
   return {
     company: ctx.company,
