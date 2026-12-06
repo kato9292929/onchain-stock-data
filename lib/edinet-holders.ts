@@ -5,7 +5,7 @@
  */
 import { getLargeHoldings, SOURCE_LABEL, EDITED_LABEL, PDL_URL } from "./edinet";
 import type { CodeList } from "./edinet-codelist";
-import { fillName, type Party } from "./edinet-names";
+import { fillName, readingRomaji, type Party } from "./edinet-names";
 
 export const HOLDERS_WINDOW_DAYS = 365;
 const DETAIL = 12;
@@ -69,6 +69,16 @@ export async function largeShareholders(code: string, names: CodeList | null) {
     total: lh.filings.length,
     filings: rows,
     ...(lh.filings.length > rows.length ? { older_not_read: lh.filings.length - rows.length } : {}),
+    // The older reports by list only (filed, kind, filer): not read, so no ratios.
+    older: lh.filings.slice(DETAIL).map((f) => {
+      const e = f.holder_edinet_code ? names?.entries?.get(f.holder_edinet_code) : null;
+      return {
+        filed: f.submit_datetime?.slice(0, 10) ?? null,
+        kind: f.kind,
+        holder: { name_en: e?.name_en ?? null, name_ja: f.holder_name, ...(e?.name_en || !e?.yomi ? {} : { name_romaji: readingRomaji(e.yomi) }) },
+        doc_id: f.doc_id,
+      };
+    }),
     source: {
       provider: "EDINET (Financial Services Agency, Japan)",
       attribution: SOURCE_LABEL,
