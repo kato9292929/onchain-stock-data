@@ -7,7 +7,7 @@ import { SOURCE_LABEL, EDITED_LABEL, PDL_URL } from "./edinet";
 import { financialsFor } from "./edinet-financials-body";
 import { summaryFor } from "./edinet-code-docs-route";
 import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-kinds";
-import { financialsText, largeHoldersText } from "./edinet-text";
+import { financialsText, largeHoldersText, tenderOffersText } from "./edinet-text";
 import { largeShareholders } from "./edinet-holders";
 import { getCodeList } from "./edinet-codelist";
 
@@ -34,6 +34,27 @@ export async function companyDigest(code: string, now = new Date()) {
     Awaited<ReturnType<typeof largeShareholders>>,
   ];
   if (!fin && !bb && !tob && !esr && !lh) return null;
+  // Each offeror's side in the large-holding reports: the newest report where the offeror is the filer or a joint holder.
+  if (tob && lh) {
+    const key = (s: string | null | undefined) => (s ?? "").normalize("NFKC").replace(/\s+/g, "").replace(/株式会社|\(株\)/g, "");
+    for (const c of (tob.body.tender_offers as Record<string, unknown>[]) ?? []) {
+      const k = key((c.offeror as { name_ja: string | null }).name_ja);
+      const listed = ((c.large_holding_report_filers as string[]) ?? []).map(key).filter(Boolean);
+      const keys = [k, ...listed].filter(Boolean);
+      if (!keys.length) continue;
+      const names = (f: (typeof lh.filings)[number]) => [key(f.holder.name_ja), ...f.joint_holders.map((j) => key(j.name))];
+      const hit = lh.filings.find((f) => names(f).some((n) => keys.includes(n)));
+      if (hit)
+        c.offeror_side_in_large_holding_report = {
+          filed: hit.filed,
+          filer: hit.holder,
+          ratio_pct: hit.ratio_pct,
+          holders: hit.joint_holders.length || 1,
+          offeror_is: !k ? "not named" : key(hit.holder.name_ja) === k ? "the filer" : names(hit).includes(k) ? "a joint holder" : "not named",
+        };
+    }
+    tob.text = tenderOffersText(tob.body as Parameters<typeof tenderOffersText>[0]);
+  }
   // An investment corporation's summary table carries no tagged figures: only stray statement items would show.
   const finEmpty = !!fin && ["revenue", "net_income_parent", "total_assets"].every((k) => !fin.figures[k]);
   const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
