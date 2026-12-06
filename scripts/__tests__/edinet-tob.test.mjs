@@ -119,3 +119,9 @@ test("tob: filers of the offeror side's large shareholding reports, after the la
   const text = "（訂正前）\n変更報告書No.13\tシティインデックスイレブンス\t2026年８月７日\n（訂正後）\n名称\t提出者\t提出年月日\n変更報告書No.14\tシティインデックスイレブンス\t2026年10月２日\n大量保有報告書\t株式会社ATRA\t2026年１月23日";
   assert.deepEqual(largeHoldingReportFilers([{ element_id: "x:Foo", label_ja: "大量保有報告書等の提出状況", text }]), ["シティインデックスイレブンス", "株式会社ATRA"]);
 });
+
+test("tob: a self tender offer's price row names the class (普通株式)", async () => {
+  const { terms } = await import("../../lib/edinet-tob.ts");
+  const t = terms([{ element_id: "jptoi_cor:PriceOfPurchaseEtcTextBlock", label_ja: "買付け等の価格等", text: "上場株券等の種類\t買付け等の価格\n普通株式\t１株につき、金2,725円" }]);
+  assert.equal(t.price[0].jpy, "2725");
+});

@@ -17,7 +17,7 @@ import type { SummaryContext } from "./edinet-code-docs-route";
 import { jaDates } from "./edinet-tob";
 
 const nfkc = (s: string) => s.normalize("NFKC");
-const nums = (cells: string[]) => cells.map((c) => nfkc(c).replace(/[,\s]/g, "")).filter((c) => /^\d+(\.\d+)?%?$/.test(c)).map((c) => c.replace(/%$/, ""));
+const nums = (cells: string[]) => cells.map((c) => nfkc(c).replace(/[,\s]|\(上限\)|上限/g, "")).filter((c) => /^\d+(\.\d+)?%?$/.test(c)).map((c) => c.replace(/%$/, ""));
 
 export interface ResolutionMonth {
   as_of: string | null;
@@ -28,6 +28,10 @@ export interface ResolutionMonth {
   month: { shares: string | null; jpy: string | null };
   cumulative: { shares: string | null; jpy: string | null };
   progress_pct: { shares: string | null; jpy: string | null };
+  /** Every resolution date the row names (a buyback re-resolved by later board meetings), when more than one. */
+  resolutions?: string[];
+  /** true when the report says the shares are bought by a tender offer (公開買付け). */
+  by_tender_offer?: boolean;
 }
 
 /** One report's 取得の状況 section: a block per resolution row. Pure. */
@@ -40,7 +44,12 @@ export function acquisitions(text: string, resolvedBy: "board" | "shareholders")
     const cells = line.split("\t").map((c) => c.trim());
     const head = nfkc(cells[0] ?? "").replace(/\s+/g, "");
     if (/決議状況/.test(head)) {
-      const [resolvedOn = null, start = null, end = null] = jaDates(cells[0]);
+      // 「取締役会(2025年６月３日、2026年１月14日および2026年３月30日)での決議状況 … 取得期間(…〜…)」: the dates before
+      // 取得期間 are resolutions, the ones after it the period.
+      const t = nfkc(cells[0]);
+      const at = t.indexOf("取得期間");
+      const resolvedDates = at >= 0 ? jaDates(t.slice(0, at)) : [];
+      const [resolvedOn = null, start = null, end = null] = at >= 0 ? [resolvedDates[0] ?? null, ...jaDates(t.slice(at))] : jaDates(cells[0]);
       const n = nums(cells.slice(1));
       cur = {
         as_of: asOf ? jaDates(asOf[1])[0] ?? null : null,
@@ -51,11 +60,19 @@ export function acquisitions(text: string, resolvedBy: "board" | "shareholders")
         month: { shares: null, jpy: null },
         cumulative: { shares: null, jpy: null },
         progress_pct: { shares: null, jpy: null },
+        ...(resolvedDates.length > 1 ? { resolutions: resolvedDates } : {}),
       };
       out.push(cur);
       continue;
     }
     if (!cur) continue;
+    // The period on a line of its own.
+    if (/^取得期間/.test(head)) {
+      const [s = null, e = null] = jaDates(cells.join(" "));
+      cur.period = { start: s, end: e };
+      continue;
+    }
+    if (/公開買付けによる取得/.test(nfkc(line))) cur.by_tender_offer = true;
     const n = nums(cells.slice(1));
     if (head === "計" && n.length >= 2) cur.month = { shares: n[n.length - 2], jpy: n[n.length - 1] };
     else if (head.startsWith("報告月末現在の累計取得自己株式") && n.length >= 2) cur.cumulative = { shares: n[n.length - 2], jpy: n[n.length - 1] };
@@ -158,7 +175,9 @@ export async function buybackSummary(ctx: SummaryContext) {
     .map((r) => ({
       resolved_by: r.resolved_by,
       resolved_on: r.resolved_on,
-      period: r.period,
+      ...(r.latest?.resolutions ? { resolutions: r.latest.resolutions } : {}),
+      ...(r.latest?.by_tender_offer ? { by_tender_offer: true } : {}),
+      period: r.latest?.period ?? r.period,
       cap: r.cap,
       cap_pct_of_issued: capPct(r.cap.shares, r.issued),
       months: Object.fromEntries(Object.entries(r.months).sort(([a], [b]) => a.localeCompare(b)).map(([m, v]) => [m, { shares: v.shares, jpy: v.jpy }])),

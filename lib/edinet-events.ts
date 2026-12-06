@@ -19,6 +19,7 @@ export const MACHINE_NOTE = "Machine-translated fields are marked; the Japanese 
 type Named = { name_en?: string | null; name_ja?: string | null; name_romaji?: string } | null | undefined;
 type Card = {
   ref: string;
+  offeror_type?: string | null;
   offeror: Named;
   subject: Named & { code?: string | null };
   status: string | null;
@@ -28,6 +29,8 @@ type Card = {
 };
 type Buyback = {
   resolved_on: string | null;
+  resolutions?: string[];
+  by_tender_offer?: boolean;
   period: { start: string | null; end: string | null } | null;
   cap: { shares: string | null; jpy: string | null } | null;
   cumulative: { as_of: string | null; shares: string | null; jpy: string | null } | null;
@@ -35,7 +38,7 @@ type Buyback = {
   latest_doc_id?: string | null;
 };
 type Esr = { filed: string; doc_id?: string; type: string; reasons: { reason: string }[] | null; machine_translated?: boolean };
-type Holding = { filed: string | null; doc_id?: string; kind: string; holder: Named; ratio_pct: number | null; ratio_previous_pct: number | null; change_pt: number | null; joint_holders: unknown[] };
+type Holding = { filed: string | null; doc_id?: string; obligation_date?: string | null; kind: string; holder: Named; ratio_pct: number | null; ratio_previous_pct: number | null; change_pt: number | null; joint_holders: unknown[] };
 export type EventParts = {
   company: { code: string; name_en: string | null; name_ja: string | null; name_romaji?: string };
   tender_offers: Card[];
@@ -51,24 +54,27 @@ const pct = (v: number | string | null | undefined) => (v == null ? "–" : `${v
 export function eventLines(p: EventParts, since: string): { date: string; line: string; translated: boolean; details?: false; doc?: string | null }[] {
   const out: { date: string; line: string; translated: boolean; details?: false; doc?: string | null }[] = [];
   for (const c of p.tender_offers) {
-    const price = c.price?.[0] ? `JPY ${commas(c.price[0].jpy)} per ${c.price[0].per}` : "price not stated";
+    const price = c.price?.[0] ? `JPY ${commas(c.price[0].jpy)} per ${c.price[0].per}` : "price not read";
     const date = c.filings?.last ?? c.period?.start ?? "";
-    out.push({ date, doc: c.filings?.latest_doc_id, translated: false, line: `Tender offer by ${name(c.offeror)} for ${name(c.subject)}: ${price}, period ${c.period?.start ?? "–"} to ${c.period?.end ?? "–"}; ${c.status ?? "status not read"}.` });
+    const self = /self tender/.test(c.offeror_type ?? "");
+    const who = self ? `Self tender offer by ${name(c.offeror)} (buying back its own shares)` : `Tender offer by ${name(c.offeror)} for ${name(c.subject)}`;
+    out.push({ date, doc: c.filings?.latest_doc_id, translated: false, line: `${who}: ${price}, period ${c.period?.start ?? "–"} to ${c.period?.end ?? "–"}; ${c.status ?? "status not read"}.` });
   }
   for (const h of p.holdings) {
     const kind = h.kind === "change" ? "Large shareholding change report" : h.kind === "correction" ? "Large shareholding report (amended)" : "Large shareholding report";
     const change = h.ratio_previous_pct != null ? `${pct(h.ratio_previous_pct)} → ${pct(h.ratio_pct)}${h.change_pt != null ? ` (${h.change_pt >= 0 ? "+" : ""}${h.change_pt} pt)` : ""}` : pct(h.ratio_pct);
     const n = h.joint_holders?.length ?? 0;
-    out.push({ date: h.filed ?? "", doc: h.doc_id, translated: false, line: `${kind}: ${name(h.holder)} ${change}${n > 1 ? `, ${n} holders jointly` : ""}.` });
+    out.push({ date: h.filed ?? "", doc: h.doc_id, translated: false, line: `${kind}${h.obligation_date ? ` (holding as of ${h.obligation_date})` : ""}: ${name(h.holder)} ${change}${n > 1 ? `, ${n} holders jointly` : ""}.` });
   }
   for (const h of p.holdings_older ?? []) {
     const kind = h.kind === "change" ? "Large shareholding change report" : h.kind === "correction" ? "Large shareholding report (amended)" : "Large shareholding report";
     out.push({ date: h.filed ?? "", translated: false, line: `${kind}: ${name(h.holder)} (not read here; the filing: ${h.doc_id ? `https://disclosure2dl.edinet-fsa.go.jp/searchdocument/pdf/${h.doc_id}.pdf` : "–"}).`, details: false });
   }
   for (const b of p.buybacks) {
-    const cap = [b.cap?.shares ? `${commas(b.cap.shares)} shares` : null, b.cap?.jpy ? `JPY ${commas(b.cap.jpy)}` : null].filter(Boolean).join(" / ") || "cap not read";
+    const cap = [b.cap?.shares ? `${commas(b.cap.shares)} shares` : null, b.cap?.jpy ? `JPY ${commas(b.cap.jpy)}` : null].filter(Boolean).join(" / ");
+    const resolved = b.resolutions?.length ? b.resolutions.join(", ") : b.resolved_on ?? "–";
     const prog = b.cumulative?.as_of ? `; bought ${b.cumulative.shares ? commas(b.cumulative.shares) + " shares" : "–"}${b.progress_pct?.shares ? ` (${b.progress_pct.shares}% of the cap)` : ""} by ${b.cumulative.as_of}` : "";
-    out.push({ date: b.cumulative?.as_of ?? b.resolved_on ?? "", doc: b.latest_doc_id, translated: false, line: `Share buyback resolved ${b.resolved_on ?? "–"}: up to ${cap}, ${b.period?.start ?? "–"} to ${b.period?.end ?? "–"}${prog}.` });
+    out.push({ date: b.cumulative?.as_of ?? b.resolved_on ?? "", doc: b.latest_doc_id, translated: false, line: `Share buyback${b.by_tender_offer ? " by tender offer" : ""} resolved ${resolved}: ${cap ? `up to ${cap}` : "cap not read"}, period ${b.period?.start ?? "–"} to ${b.period?.end ?? "–"}${prog}.` });
   }
   for (const e of p.extraordinary) {
     const why = e.reasons?.length ? e.reasons.map((r) => r.reason).join("; ") : "reason not read";
