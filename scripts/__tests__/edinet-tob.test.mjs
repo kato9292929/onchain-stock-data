@@ -113,3 +113,9 @@ test("tob: ownership before from the table as filed by an investment corporation
   const t = "区分\t議決権の数\n公開買付者の所有株券等に係る議決権の数（2026年９月25日現在）（個）(d)\t－\n特別関係者の所有株券等に係る議決権の数（2026年９月25日現在）（個）(g)\t91,463\n対象者の総投資主の議決権の数（2026年２月28日現在）（個）(j)\t467,099";
   assert.equal(ownershipBefore([{ element_id: "x:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock", label_ja: null, text: t }]).value, "19.58");
 });
+
+test("tob: filers of the offeror side's large shareholding reports, after the last 訂正後", async () => {
+  const { largeHoldingReportFilers } = await import("../../lib/edinet-tob.ts");
+  const text = "（訂正前）\n変更報告書No.13\tシティインデックスイレブンス\t2026年８月７日\n（訂正後）\n名称\t提出者\t提出年月日\n変更報告書No.14\tシティインデックスイレブンス\t2026年10月２日\n大量保有報告書\t株式会社ATRA\t2026年１月23日";
+  assert.deepEqual(largeHoldingReportFilers([{ element_id: "x:Foo", label_ja: "大量保有報告書等の提出状況", text }]), ["シティインデックスイレブンス", "株式会社ATRA"]);
+});

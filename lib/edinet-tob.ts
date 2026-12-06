@@ -219,6 +219,23 @@ export function ownershipBefore(sections: DocSection[]) {
   return { value: (Math.round(((own + special) / all) * 10000) / 100).toFixed(2), voting_rights_total: String(all), computed: true, formula: "(offeror's + specially related parties' voting rights) / all voting rights × 100, from the filing's ownership table" };
 }
 
+/**
+ * The filers named in 「大量保有報告書等の提出状況」: large shareholding reports the offeror or its specially related
+ * parties filed (table rows: report, filer, date; the text after the last 訂正後 when amended). Pure.
+ */
+export function largeHoldingReportFilers(sections: DocSection[]): string[] {
+  const out: string[] = [];
+  for (const s of sections) {
+    if (!/大量保有報告書等の提出状況/.test((s.label_ja ?? "") + s.text) && !/LargeVolumeHold|LargeShareholding/i.test(s.element_id)) continue;
+    for (const line of current(nfkc(s.text)).split("\n")) {
+      const cells = line.split(/\t|\s{2,}/).map((c) => c.trim()).filter(Boolean);
+      if (cells.length >= 3 && /報告書/.test(cells[0]) && /^\d{4}年/.test(cells[2]) && !/提出者/.test(cells[1]) && !out.includes(cells[1])) out.push(cells[1]);
+    }
+    if (out.length) return out;
+  }
+  return out;
+}
+
 /** What the purpose text says about delisting, a squeeze-out, MBO and the offeror's relation to the subject (fixed phrases). Pure. */
 export function plans(sections: DocSection[]) {
   const t = nfkc(sections.filter((x) => /Purpose|目的/.test(x.element_id + (x.label_ja ?? ""))).map((x) => x.text).join("\n"));
@@ -400,6 +417,8 @@ export async function tobSummary(ctx: SummaryContext) {
       minimum: t?.minimum ?? null,
       maximum: t?.maximum ?? null,
       ownership_before_pct: first(ownershipBefore),
+      // Filers of the large shareholding reports the registration lists for the offeror's side.
+      large_holding_report_filers: first((x) => { const f = largeHoldingReportFilers(x); return f.length ? f : null; }) ?? [],
       // The minimum as a share of all voting rights (computed): what tendering must reach for the offer to succeed.
       minimum_pct_of_voting_rights: (() => {
         const all = first(ownershipBefore)?.voting_rights_total;

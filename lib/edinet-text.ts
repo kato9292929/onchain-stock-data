@@ -127,7 +127,7 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
     if (q.length) lines.push(`- Shares sought: ${q.join("; ")}.`);
     if (c.ownership_before_pct) lines.push(`- Offeror's ownership before: ${c.ownership_before_pct.value}% (offeror and specially related parties as the registration counts them; computed from its voting-rights table).`);
     const side = c.offeror_side_in_large_holding_report;
-    if (side) lines.push(`- Offeror's group in the latest large shareholding report naming it (${side.filed ?? "–"}): ${side.ratio_pct ?? "–"}% held by ${side.holders} holder${side.holders === 1 ? "" : "s"} jointly; the offeror is ${side.offeror_is}${side.offeror_is === "a joint holder" ? `, filer ${name(side.filer)}` : ""}.`);
+    if (side) lines.push(`- Offeror's side in the latest large shareholding report (${side.filed ?? "–"}): ${side.ratio_pct ?? "–"}% held by ${side.holders} holder${side.holders === 1 ? "" : "s"} jointly; ${side.offeror_is === "not named" ? `filed by ${name(side.filer)}, which the registration lists among the offeror side's large shareholding reports (the offeror itself is not a holder in it)` : `the offeror is ${side.offeror_is}${side.offeror_is === "a joint holder" ? `, filer ${name(side.filer)}` : ""}`}.`);
     if (c.minimum_pct_of_voting_rights) lines.push(`- The minimum is ${c.minimum_pct_of_voting_rights.value}% of all voting rights (computed): the offer succeeds only if tenders reach it.`);
     const o = c.ownership_after_pct;
     if (o && (o.if_all_bought || o.at_minimum)) lines.push(`- Offeror's ownership after: ${[o.if_all_bought && `${o.if_all_bought}% if all are bought`, o.at_minimum && `${o.at_minimum}% at the minimum`].filter(Boolean).join(", ")}.`);

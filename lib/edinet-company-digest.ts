@@ -36,19 +36,21 @@ export async function companyDigest(code: string, now = new Date()) {
   if (!fin && !bb && !tob && !esr && !lh) return null;
   // Each offeror's side in the large-holding reports: the newest report where the offeror is the filer or a joint holder.
   if (tob && lh) {
-    const key = (s: string | null | undefined) => (s ?? "").normalize("NFKC").replace(/\s+/g, "");
+    const key = (s: string | null | undefined) => (s ?? "").normalize("NFKC").replace(/\s+/g, "").replace(/株式会社|\(株\)/g, "");
     for (const c of (tob.body.tender_offers as Record<string, unknown>[]) ?? []) {
-      const offeror = c.offeror as { name_ja: string | null };
-      const k = key(offeror.name_ja);
-      if (!k) continue;
-      const hit = lh.filings.find((f) => key(f.holder.name_ja) === k || f.joint_holders.some((j) => key(j.name) === k));
+      const k = key((c.offeror as { name_ja: string | null }).name_ja);
+      const listed = ((c.large_holding_report_filers as string[]) ?? []).map(key).filter(Boolean);
+      const keys = [k, ...listed].filter(Boolean);
+      if (!keys.length) continue;
+      const names = (f: (typeof lh.filings)[number]) => [key(f.holder.name_ja), ...f.joint_holders.map((j) => key(j.name))];
+      const hit = lh.filings.find((f) => names(f).some((n) => keys.includes(n)));
       if (hit)
         c.offeror_side_in_large_holding_report = {
           filed: hit.filed,
           filer: hit.holder,
           ratio_pct: hit.ratio_pct,
           holders: hit.joint_holders.length || 1,
-          offeror_is: key(hit.holder.name_ja) === k ? "the filer" : "a joint holder",
+          offeror_is: !k ? "not named" : key(hit.holder.name_ja) === k ? "the filer" : names(hit).includes(k) ? "a joint holder" : "not named",
         };
     }
     tob.text = tenderOffersText(tob.body as Parameters<typeof tenderOffersText>[0]);
