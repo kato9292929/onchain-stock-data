@@ -44,11 +44,12 @@ const handler = createMcpHandler(
         title: "Recent events in a Japanese company's filings",
         description:
           `What has happened to a company listed in Japan, from its EDINET filings over the last 365 days, in English, newest first, one line each: tender offers by or for it, large shareholding reports (5% rule), share buybacks and extraordinary reports. Each line ends with the per-call URL that returns the details (tender-offer terms, holders and purposes, buyback progress, report contents, financials) for ${detailsPrice()} USDC via x402. Read mechanically from the filings; free.`,
-        inputSchema: { code: z.string().regex(/^\d{3}[0-9A-Za-z]$/).describe("4-character securities code, e.g. 7203 (use search_company to find it)") },
+        inputSchema: { code: z.union([z.string(), z.number().int()]).describe("4-character securities code, e.g. 7203 or 130A (use search_company to find it)") },
         annotations: { title: "Recent events in a Japanese company's filings", ...RO },
       },
       async ({ code }) => {
-        const c = code.toUpperCase();
+        const c = String(code).normalize("NFKC").trim().toUpperCase();
+        if (!/^\d{3}[0-9A-Z]$/.test(c)) return say(`"${code}" is not a securities code (4 characters, e.g. 7203). Try search_company.`, true);
         try {
           const r = await companyEvents(c);
           if (!r) return say(`No EDINET filer has the securities code ${c}. Try search_company.`, true);
