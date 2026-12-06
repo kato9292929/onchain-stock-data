@@ -107,3 +107,9 @@ test("tob: amendments read after 訂正後; MBO only when affirmed; a dash holdi
   const own = ownershipBefore(s("HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock", "公開買付者の所有株券等に係る議決権の数（2026年1月7日現在）（個）(d)\t－\n特別関係者の所有株券等に係る議決権の数（2026年1月7日現在）（個）(g)\t4,671\n対象者の総投資主等の議決権の数（2025年8月31日現在）（個）(j)\t467,099"));
   assert.equal(own.value, "1.00");
 });
+
+test("tob: ownership before from the table as filed by an investment corporation's offeror (2972, T1)", async () => {
+  const { ownershipBefore } = await import("../../lib/edinet-tob.ts");
+  const t = "区分\t議決権の数\n公開買付者の所有株券等に係る議決権の数（2026年９月25日現在）（個）(d)\t－\n特別関係者の所有株券等に係る議決権の数（2026年９月25日現在）（個）(g)\t91,463\n対象者の総投資主の議決権の数（2026年２月28日現在）（個）(j)\t467,099";
+  assert.equal(ownershipBefore([{ element_id: "x:HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock", label_ja: null, text: t }]).value, "19.58");
+});
