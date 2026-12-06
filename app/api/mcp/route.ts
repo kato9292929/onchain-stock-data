@@ -24,6 +24,10 @@ import { selectionRows } from "@/lib/selection";
 import { hitRateOf, tally } from "@/lib/hit-rate";
 import { getDocumentsForDate, getLargeHoldings, LARGE_HOLDING_WINDOW_DAYS, SOURCE_LABEL } from "@/lib/edinet";
 import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
+import { getCodeList } from "@/lib/edinet-codelist";
+import { companyEvents, detailsPrice, detailsUrl, SOURCE_LINE } from "@/lib/edinet-events";
+import { searchCompanies } from "@/lib/edinet-search";
+import { allow, clientIp } from "@/lib/ip-limit";
 
 /**
  * Remote MCP server for Onchain Stock Data.
@@ -42,7 +46,8 @@ import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
  * Mounted as a single web-standard handler (mcp-handler v2) at /api/mcp.
  *
  * FREE / PAID line (kept in sync with the README):
- *   - FREE, unsigned MCP reads (every tool here): neocloud_theme, neocloud_company,
+ *   - FREE, unsigned MCP reads (every tool here): search_company, get_company_events (EDINET live, per-IP limited),
+ *     neocloud_theme, neocloud_company,
  *     neocloud_digest, portfolio_get, catalysts_list, scoreboard_get, signal_get,
  *     solana_stock_get, themes_list, theme_get. Every tool is read-only (annotations:
  *     readOnlyHint:true, destructiveHint:false) and serves committed git data —
@@ -57,6 +62,7 @@ import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** Wrap a JSON-serializable value as an MCP text content result. */
 function text(value: unknown) {
@@ -65,6 +71,12 @@ function text(value: unknown) {
   };
 }
 
+const say = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], ...(isError ? { isError: true } : {}) });
+const nameOf = (r: { name_en: string | null; name_ja: string; name_romaji?: string }) =>
+  r.name_en ? `${r.name_en} (${r.name_ja})` : `${r.name_ja}${r.name_romaji ? ` (${r.name_romaji})` : ""}`;
+/** get_company_events reads EDINET live: limited per client IP (the other tools serve committed data). */
+const EVENTS_PER_MINUTE = 30;
+
 const handler = createMcpHandler(
   (server) => {
     // ── read-only: neocloud (free views; the paid twins are HTTP per-call) ─
@@ -72,6 +84,44 @@ const handler = createMcpHandler(
     // Tools that read SEC EDGAR / EDINET live (public, free, rate-limited in lib/edgar.ts).
     const LIVE = { ...RO, openWorldHint: true };
     const today = () => new Date().toISOString().slice(0, 10);
+
+    // ── Japan: EDINET in English (free list of events; details are the paid /api/edinet/company/{code}) ──
+    server.registerTool(
+      "search_company",
+      {
+        title: "Find a Japanese company",
+        description:
+          "Find a company listed in Japan by its securities code (e.g. 7203), English name (e.g. Toyota) or Japanese name (e.g. トヨタ). Returns up to 10 matches with the 4-character code and the English name from EDINET's code list (or the Japanese name with its reading in romaji when EDINET has no English name). Use the code with get_company_events.",
+        inputSchema: { query: z.string().min(1).max(100).describe("Securities code, English name or Japanese name") },
+        annotations: { title: "Find a Japanese company", ...LIVE },
+      },
+      async ({ query }) => {
+        const rows = searchCompanies(await getCodeList(), query);
+        if (!rows.length) return say(`No listed company in EDINET's code list matches "${query}".`);
+        return say([`Companies matching "${query}": ${rows.length}`, "", ...rows.map((r) => `- ${r.code}: ${nameOf(r)}`), "", "Source: EDINET code list (Financial Services Agency, Japan), PDL1.0."].join("\n"));
+      },
+    );
+    server.registerTool(
+      "get_company_events",
+      {
+        title: "Recent events in a Japanese company's filings",
+        description:
+          `What has happened to a company listed in Japan, from its EDINET filings over the last 365 days, in English, newest first, one line each: tender offers by or for it, large shareholding reports (5% rule), share buybacks and extraordinary reports. Each line ends with the per-call URL that returns the details (tender-offer terms, holders and purposes, buyback progress, report contents, financials) for ${detailsPrice()} USDC via x402. Read mechanically from the filings; free.`,
+        inputSchema: { code: z.union([z.string(), z.number().int()]).describe("4-character securities code, e.g. 7203 or 130A (use search_company to find it)") },
+        annotations: { title: "Recent events in a Japanese company's filings", ...LIVE },
+      },
+      async ({ code }) => {
+        const c = String(code).normalize("NFKC").trim().toUpperCase();
+        if (!/^\d{3}[0-9A-Z]$/.test(c)) return say(`"${code}" is not a securities code (4 characters, e.g. 7203). Try search_company.`, true);
+        try {
+          const r = await companyEvents(c);
+          if (!r) return say(`No EDINET filer has the securities code ${c}. Try search_company.`, true);
+          return say(r.text);
+        } catch (e) {
+          return say(`EDINET could not be read just now (${e instanceof Error ? e.message : String(e)}); nothing is wrong with the request — try again shortly. Details: ${detailsUrl(c)}\n\n${SOURCE_LINE}`, true);
+        }
+      },
+    );
 
     // ── stocks: the company's own filings, every number with its document ──
     server.registerTool(
@@ -635,4 +685,10 @@ const handler = createMcpHandler(
   },
 );
 
-export { handler as GET, handler as POST, handler as DELETE };
+async function limited(req: Request) {
+  if (req.method === "POST" && /"get_company_events"/.test(await req.clone().text()) && !allow(clientIp(req), EVENTS_PER_MINUTE))
+    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
+  return handler(req);
+}
+
+export { limited as GET, limited as POST, handler as DELETE };
