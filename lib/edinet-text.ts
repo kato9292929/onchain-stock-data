@@ -3,6 +3,7 @@
  * Built mechanically from the response's own fields: every number, date and judgement is the JSON value put into a
  * fixed sentence. No model, nothing added or left out beyond what the fields hold.
  */
+import { contentsLine } from "./edinet-esr-contents";
 
 /** "50684952" → "50,684,952"; "-1520307.5" → "-1,520,307.5". Pure. */
 export function commas(v: string | null | undefined): string {
@@ -181,16 +182,16 @@ export function buybacksText(b: { company: { code: string; name_en: string | nul
 
 export function extraordinaryText(b: {
   company: { code: string; name_en: string | null; name_ja: string | null };
-  reports: { filed: string | null; type: string | null; reasons: { reason: string | null; reason_ja: string | null }[] | null }[];
+  reports: { filed: string | null; type: string | null; reasons: { reason: string | null; reason_ja: string | null; contents?: Record<string, unknown> }[] | null }[];
   older?: unknown[];
 }): string {
   const lines = [`Extraordinary reports of ${name(b.company)} (${b.company.code}), newest first: ${b.reports.length}${b.older?.length ? ` (+${b.older.length} older, dates only in the JSON)` : ""}.`, ""];
   for (const r of b.reports) {
-    const reasons = (r.reasons ?? []).map((x) => x.reason ?? x.reason_ja).filter(Boolean);
+    const reasons = (r.reasons ?? []).map((x) => { const c = contentsLine(x.contents ?? null); return (x.reason ?? x.reason_ja ?? "") + (c ? ` — ${c}` : ""); }).filter(Boolean);
     lines.push(`- ${r.filed ?? "–"}${r.type && r.type !== "Extraordinary report" ? ` (${r.type})` : ""}: ${r.reasons == null ? "could not be read" : reasons.length ? reasons.join("; ") : "reason not tagged"}`);
   }
   lines.push("");
-  lines.push("Reasons are the filing's tagged reasons under EDINET's taxonomy labels.");
+  lines.push("Reasons are the filing's tagged reasons under EDINET's taxonomy labels; what follows a dash is read from the report's tables and headings (names as written; titles and proposals in English by a fixed table). Free text (reasons, explanations) is in the JSON as written.");
   return lines.join("\n");
 }
 

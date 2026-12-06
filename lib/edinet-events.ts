@@ -9,6 +9,7 @@ import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-
 import { largeShareholders } from "./edinet-holders";
 import { getCodeList } from "./edinet-codelist";
 import { commas, name } from "./edinet-text";
+import { contentsLine } from "./edinet-esr-contents";
 import { EDINET_PRICE_UNITS, PUBLIC_BASE_URL } from "./x402";
 
 export const EVENTS_WINDOW_DAYS = 365;
@@ -37,7 +38,7 @@ type Buyback = {
   progress_pct: { shares: string | null; jpy: string | null } | null;
   latest_doc_id?: string | null;
 };
-type Esr = { filed: string; doc_id?: string; type: string; reasons: { reason: string }[] | null; machine_translated?: boolean };
+type Esr = { filed: string; doc_id?: string; type: string; reasons: { reason: string; contents?: Record<string, unknown> }[] | null; machine_translated?: boolean };
 type Holding = { filed: string | null; doc_id?: string; obligation_date?: string | null; kind: string; holder: Named; ratio_pct: number | null; ratio_previous_pct: number | null; change_pt: number | null; joint_holders: unknown[] };
 export type EventParts = {
   company: { code: string; name_en: string | null; name_ja: string | null; name_romaji?: string };
@@ -77,7 +78,7 @@ export function eventLines(p: EventParts, since: string): { date: string; line: 
     out.push({ date: b.cumulative?.as_of ?? b.resolved_on ?? "", doc: b.latest_doc_id, translated: false, line: `Share buyback${b.by_tender_offer ? " by tender offer" : ""} resolved ${resolved}: ${cap ? `up to ${cap}` : "cap not read"}, period ${b.period?.start ?? "–"} to ${b.period?.end ?? "–"}${prog}.` });
   }
   for (const e of p.extraordinary) {
-    const why = e.reasons?.length ? e.reasons.map((r) => r.reason).join("; ") : "reason not read";
+    const why = e.reasons?.length ? e.reasons.map((r) => { const c = contentsLine(r.contents ?? null); return r.reason + (c ? ` — ${c}` : ""); }).join("; ") : "reason not read";
     out.push({ date: e.filed, doc: e.doc_id, translated: !!e.machine_translated, line: `${e.type}: ${why}${e.machine_translated ? " [machine-translated]" : ""}.` });
   }
   return out.filter((e) => e.date >= since).sort((a, b) => b.date.localeCompare(a.date));
