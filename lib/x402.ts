@@ -331,6 +331,70 @@ export function assertSolanaExactUsdc(rc: RouteConfig, units: string): void {
   }
 }
 
+// ── JPYC on Polygon (EIP-3009), the second leg of /api/edinet/company ────────
+// The same accept the JPYC gateway (kato9292929/poc-jpyc-x402 src/payment.ts buildRequirements)
+// presents, so a buyer that pays there (AgentPay402) pays here unchanged. Verified and settled by
+// the CDP facilitator (the EVM-scoped client above; CDP pays the gas), as the gateway does.
+export const POLYGON_NETWORK: Network = "eip155:137";
+export const ASSET_POLYGON_JPYC = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
+/** Fixed in code, not env: the receiving wallet is the JPYC gateway's, and a typo must not move money. */
+export const PAY_TO_POLYGON_JPYC = "0xb04c275C85ddb34CdF1A6f48A4A749f969377a6e";
+export const JPYC_EIP712_EXTRA = { name: "JPY Coin", version: "1", assetTransferMethod: "eip3009" } as const;
+export const JPYC_MAX_TIMEOUT_SECONDS = 300;
+
+/** JPYC has 18 decimals. "0.75" → "750000000000000000". Decimal strings only, at most 18 places. */
+export function jpycAtomic(jpyc: string): string {
+  const m = /^(\d+)(?:\.(\d{1,18}))?$/.exec(jpyc);
+  if (!m) throw new Error(`[x402] bad JPYC amount ${jpyc}`);
+  return (BigInt(m[1]) * 10n ** 18n + BigInt((m[2] ?? "").padEnd(18, "0"))).toString();
+}
+
+/** JPYC price per EDINET endpoint, in JPYC. Only /api/edinet/company sells in JPYC. */
+export const EDINET_PRICE_JPYC = { company: "0.75" } as const;
+
+export function jpycLeg(jpyc: string, resource: string): PaymentOption {
+  return {
+    scheme: "exact",
+    network: POLYGON_NETWORK,
+    payTo: PAY_TO_POLYGON_JPYC,
+    price: { amount: jpycAtomic(jpyc), asset: ASSET_POLYGON_JPYC, extra: { ...JPYC_EIP712_EXTRA } },
+    maxTimeoutSeconds: JPYC_MAX_TIMEOUT_SECONDS,
+    extra: { resource },
+  };
+}
+
+/** True for the JPYC leg (by network and asset). */
+export function isJpycLeg(leg: Pick<PaymentOption, "network" | "price">): boolean {
+  const p = leg.price as { asset?: unknown } | undefined;
+  return leg.network === POLYGON_NETWORK && typeof p === "object" && p !== null && String(p.asset).toLowerCase() === ASSET_POLYGON_JPYC.toLowerCase();
+}
+
+/**
+ * Safety valve for the Solana USDC + Polygon JPYC route: exactly two accepts — Solana USDC at
+ * `units` FIRST (the default client picks accepts[0]), then JPYC at exactly `jpyc` to the gateway's
+ * wallet with the JPY Coin EIP-712 domain. Throws at import, so a drift fails closed.
+ */
+export function assertSolanaUsdcAndJpyc(rc: RouteConfig, units: string, jpyc: string): void {
+  const raw = rc.accepts;
+  const accepts: PaymentOption[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  if (accepts.length !== 2) throw new Error(`[x402 safety] expected 2 accepts, got ${accepts.length}`);
+  assertSolanaExactUsdc({ ...rc, accepts: [accepts[0]] }, units);
+  const j = accepts[1];
+  const price = j.price as { amount?: unknown; asset?: unknown; extra?: Record<string, unknown> };
+  const ok =
+    j.scheme === "exact" &&
+    j.network === POLYGON_NETWORK &&
+    j.payTo === PAY_TO_POLYGON_JPYC &&
+    j.maxTimeoutSeconds === JPYC_MAX_TIMEOUT_SECONDS &&
+    typeof price === "object" && price !== null &&
+    price.asset === ASSET_POLYGON_JPYC &&
+    price.amount === jpycAtomic(jpyc) &&
+    price.extra?.name === JPYC_EIP712_EXTRA.name &&
+    price.extra?.version === JPYC_EIP712_EXTRA.version &&
+    price.extra?.assetTransferMethod === JPYC_EIP712_EXTRA.assetTransferMethod;
+  if (!ok) throw new Error(`[x402 safety] JPYC leg must be ${jpyc} JPYC on ${POLYGON_NETWORK} to ${PAY_TO_POLYGON_JPYC}, got ${JSON.stringify(j)}`);
+}
+
 export function buildRouteConfig(
   price: Price,
   description: string,

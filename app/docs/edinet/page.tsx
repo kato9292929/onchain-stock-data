@@ -33,7 +33,7 @@ export default function EdinetDocsPage() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET in English</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-slate-500">
           What is happening to a company listed in Japan, read from its filings on EDINET (the Financial Services Agency&apos;s disclosure
-          system) and written in English. The list of events is free over MCP; the details of a company are {price} USDC per call over x402.
+          system) and written in English. The list of events is free over MCP; the details of a company are {price} USDC (or 0.75 JPYC) per call over x402.
         </p>
       </header>
 
@@ -63,9 +63,9 @@ export default function EdinetDocsPage() {
         <p>Limits: get_company_events reads EDINET live (cached) and is limited per client to 30 calls a minute.</p>
       </Section>
 
-      <Section id="details" title={`Details per call (${price} USDC)`}>
+      <Section id="details" title={`Details per call (${price} USDC or 0.75 JPYC)`}>
         <p>
-          <Code>GET {PUBLIC_BASE_URL}/api/edinet/company/{"{code}"}</Code> — paid with x402 (exact, USDC on Solana). One English text plus the
+          <Code>GET {PUBLIC_BASE_URL}/api/edinet/company/{"{code}"}</Code> — paid with x402 (exact): {price} USDC on Solana, or 0.75 JPYC on Polygon (EIP-3009). One English text plus the
           same data as JSON:
         </p>
         <ul className="list-disc space-y-1 pl-5">
