@@ -108,3 +108,12 @@ test("a JPYC payment whose handler fails is not settled (not charged)", async ()
   assert.equal(res.status, 404);
   assert.deepEqual(calls, ["verify eip155:137"]);
 });
+
+test("the JPYC route refuses a description CDP would reject (over 500 characters)", async () => {
+  const { withSolanaUsdcAndJpycPaywall, CDP_DESCRIPTION_MAX } = await import("../../lib/x402-route.ts");
+  const handler = async () => NextResponse.json({ ok: true });
+  const opts = (n) => ({ units: "5000", jpyc: "0.75", description: "x".repeat(n), resourcePath: "/api/edinet/company/:code" });
+  assert.equal(CDP_DESCRIPTION_MAX, 500);
+  assert.doesNotThrow(() => withSolanaUsdcAndJpycPaywall(handler, opts(500)));
+  assert.throws(() => withSolanaUsdcAndJpycPaywall(handler, opts(501)), /CDP accepts at most 500/);
+});

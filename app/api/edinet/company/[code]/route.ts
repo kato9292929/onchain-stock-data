@@ -45,8 +45,9 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 const paid = withSolanaUsdcAndJpycPaywall(handler, {
   units: EDINET_PRICE_UNITS.company,
   jpyc: EDINET_PRICE_JPYC.company,
+  // At most 500 characters: CDP's verify (the JPYC leg) rejects a payload whose resource.description is longer.
   description:
-    "Everything in one listed Japanese company's EDINET filings, in one call, as one English text plus JSON (source: EDINET, FSA Japan, PDL1.0): the latest annual securities report's key figures for five years under common keys (revenue, profits, assets, equity, cash flows, EPS, BPS, DPS, employees) with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month (last 180 days); tender offers by or for it — price, period and its changes, minimum and maximum, the subject's opinion, the result (last 365 days); extraordinary reports with their reasons (last 365 days). Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC on Solana, or 0.75 JPYC on Polygon.",
+    "One listed Japanese company's EDINET filings in one call, as English text plus JSON (source: EDINET, FSA Japan, PDL1.0): five years of key figures with ROE, ROA, margins and growth; share buybacks by month (last 180 days); tender offers by or for it, with price, period and result (last 365 days); extraordinary reports with their reasons (last 365 days). Read from the filings; no model. Nothing found: 404, not charged. 0.005 USDC on Solana, or 0.75 JPYC on Polygon.",
   resourcePath: "/api/edinet/company/:code",
 });
 

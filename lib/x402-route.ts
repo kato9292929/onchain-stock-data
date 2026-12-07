@@ -402,6 +402,9 @@ export function withSolanaUsdcMicroPaywall(
   return withX402AndInternal(handler, rc);
 }
 
+/** CDP's schema for resource.description in a payment payload (x402ResourceInfo → Description). */
+export const CDP_DESCRIPTION_MAX = 500;
+
 /**
  * withSolanaUsdcMicroPaywall plus a second accept in JPYC on Polygon (0xb04c…, the JPYC gateway's
  * wallet; CDP verifies and settles). Solana USDC stays first. Safety valve at import time.
@@ -411,10 +414,13 @@ export function withSolanaUsdcAndJpycPaywall(
   opts: { units: string; jpyc: string; description: string; resourcePath: string },
 ): (req: NextRequest) => Promise<NextResponse> {
   const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
-  // mimeType: without it @x402/core puts resource.mimeType "" in the 402, the buyer copies that
-  // resource into its payload, and CDP's verify rejects the payload ("'paymentPayload' is invalid:
-  // must match one of [x402V2Pay…]", 2026-12-07, after extra.resource was already gone). The JPYC
-  // gateway, which CDP accepts, sends "application/json"; this route answers application/json.
+  // CDP's verify checks the payload's resource (copied by the buyer from this 402) against its schema:
+  // description at most 500 characters. A longer one fails with "'paymentPayload' is invalid: must
+  // match one of [x402V2PaymentPayload, x402V1PaymentPayload]" (2026-12-07, reproduced against CDP
+  // /verify; 717 characters failed, 500 passed). Fail closed at import rather than in front of a buyer.
+  if (opts.description.length > CDP_DESCRIPTION_MAX) {
+    throw new Error(`[x402 safety] JPYC route description is ${opts.description.length} characters; CDP accepts at most ${CDP_DESCRIPTION_MAX}`);
+  }
   const withJpyc: RouteConfig = { ...rc, mimeType: "application/json", accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
   assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
   return withX402AndInternal(handler, withJpyc);
