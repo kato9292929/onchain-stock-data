@@ -8,6 +8,10 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MEDIA } from "./media";
 
+/** The site's one face (read from the page, so the canvas matches it), never heavier than 400. */
+const font = (w: number, px: number) =>
+  `${Math.min(w, 400)} ${px}px ${(typeof document !== "undefined" && getComputedStyle(document.body).fontFamily) || "monospace"}`;
+
 export interface Scene {
   update(P: number, dt: number, t: number): void;
   resize(): void;
@@ -57,7 +61,6 @@ function drawScreen(g: CanvasRenderingContext2D, mode: Mode, t: number, glitch: 
   g.shadowColor = "#ff5a10";
   g.shadowBlur = 14;
   g.textBaseline = "alphabetic";
-  const font = (w: number, px: number) => `${w} ${px}px "Sometype Mono", ui-monospace, monospace`;
 
   if (mode === "load") {
     g.textAlign = "left";
@@ -160,11 +163,11 @@ function floppyLabel(listed: string) {
   g.fillStyle = "#f2ede6";
   g.fillRect(24, 110, 208, 34);
   g.fillStyle = "#101010";
-  g.font = '700 26px "Sometype Mono", monospace';
+  g.font = font(400, 26);
   g.fillText("x402", 36, 137);
-  g.font = '700 24px "Sometype Mono", monospace';
+  g.font = font(400, 24);
   g.fillText("EDINET_01", 36, 186);
-  g.font = '500 20px "Sometype Mono", monospace';
+  g.font = font(400, 20);
   g.fillText(`${listed}  LISTED`, 36, 226);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

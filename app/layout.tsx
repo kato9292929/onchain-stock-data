@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter, Outfit, Sometype_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./theme-dark.css";
 import { SiteChrome } from "./components/site-chrome";
@@ -21,18 +21,11 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-// Sometype Mono — the one face of the site (PHOSPHOR look), variable 400–700.
-const sometype = Sometype_Mono({
-  variable: "--font-sometype",
+// JetBrains Mono — the one face of the whole site, variable 100–800 (thin weights for the big numbers).
+const mono = JetBrains_Mono({
+  variable: "--font-mono-face",
   subsets: ["latin", "latin-ext"],
   display: "block",
-});
-
-// Outfit — the display face shared with agentpay.x402jp.com (headlines, big numbers).
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -50,7 +43,7 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${sometype.variable} ${outfit.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${mono.variable} h-full antialiased`}
     >
       <head>
         <link

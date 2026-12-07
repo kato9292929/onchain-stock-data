@@ -15,6 +15,7 @@ html.lenis body {
   position: relative;
   background: var(--bg);
   color: var(--text);
+  font-weight: 300;
   font-family: var(--font-mono-stack);
   text-transform: uppercase;
   overflow-x: clip;
@@ -67,9 +68,6 @@ html.lenis body {
 .ph [data-rise] {
   opacity: 0;
 }
-.ph .holo[data-rise] {
-  display: inline-block;
-}
 .ph .ph-nocase {
   text-transform: none;
 }
@@ -96,13 +94,13 @@ html.lenis body {
   margin-bottom: 12px;
 }
 .ph-loader-name {
-  font-weight: 700;
+  font-weight: 300;
   font-size: 1.25em;
   letter-spacing: -0.02em;
 }
 .ph-loader-pct {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 300;
 }
 .ph-loader-bar {
   display: grid;
@@ -143,8 +141,8 @@ html.lenis body {
   margin-top: 16px;
 }
 .ph-logo {
-  font-family: var(--font-outfit), "Outfit", sans-serif;
-  font-weight: 500;
+  font-family: var(--font-mono-stack);
+  font-weight: 300;
   font-size: clamp(20px, 1.85vw, 27px);
   letter-spacing: -0.045em;
   line-height: 1;
@@ -384,63 +382,10 @@ html.lenis body {
 .ph-dive [data-return-video] {
   visibility: hidden;
 }
-.ph .ph-headline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(58px + 3.6vw);
-  z-index: 6;
-  font-family: var(--font-outfit), "Outfit", sans-serif;
-  font-weight: 500;
-  font-size: 7.2vw;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  color: var(--text);
-  pointer-events: none;
-  text-transform: none;
-}
-/* Holographic text (as on agentpay.x402jp.com): an iridescent sheen moving through the letters, fine scanlines
-   inside them, a soft glow and a short flicker every 4 seconds. Tinted toward phosphor orange here. */
-.ph .holo {
-  color: transparent;
-  background: linear-gradient(105deg, #fff3e4 0%, #ffd27a 12%, #ff8a3d 24%, #ff9be8 38%, #c9a7ff 50%, #8ff5ff 62%, #9effd8 74%, #ffd27a 88%, #fff3e4 100%);
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgba(0, 0, 0, 0.62) 2px 3px);
-  mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgba(0, 0, 0, 0.62) 2px 3px);
-  animation: ph-holo-shift 7s linear infinite, ph-holo-flicker 4s steps(1) infinite;
-  text-shadow: none;
-}
-.ph .holo .c,
-.ph .holo .w {
-  color: transparent;
-  -webkit-background-clip: text;
-}
-@keyframes ph-holo-shift {
-  to {
-    background-position: -260% 0;
-  }
-}
-@keyframes ph-holo-flicker {
-  0%,
-  100%,
-  61%,
-  62%,
-  63% {
-    opacity: 1;
-  }
-  61.5% {
-    opacity: 0.55;
-  }
-  62.6% {
-    opacity: 0.75;
-  }
-}
 .ph-via {
   margin-top: 0.5em;
   font-family: var(--font-mono-stack);
-  font-weight: 400;
+  font-weight: 300;
   font-size: max(16px, 0.34em);
   letter-spacing: 0.06em;
   color: #ffe0c2;
@@ -552,38 +497,6 @@ html.lenis body {
     opacity: 1;
   }
 }
-.ph-about {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--pad);
-}
-.ph-about p {
-  font-family: var(--font-outfit), "Outfit", sans-serif;
-  font-weight: 500;
-  font-size: 3.75vw;
-  line-height: 0.95;
-  letter-spacing: -0.045em;
-  color: #ffe6cf;
-  text-shadow: 0 0 0.18em rgba(255, 110, 30, 0.7), 0 0 0.6em rgba(255, 90, 20, 0.35);
-  max-width: 84vw;
-  text-align: center;
-}
-.ph-about .ph-hl {
-  color: #ffb36b;
-}
-.ph-about .ph-ico,
-.ph-about .ph-face {
-  width: 0.78em;
-  height: 0.78em;
-  margin: 0 0.08em;
-  vertical-align: -0.05em;
-}
-.ph-face {
-  display: inline-block;
-  image-rendering: pixelated;
-}
 .ph-scene {
   position: absolute;
   left: 0;
@@ -677,11 +590,11 @@ html.lenis body {
 }
 .ph-panel-num {
   font-size: clamp(20px, 2.3vw, 33px);
-  font-weight: 500;
+  font-weight: 300;
 }
 .ph-word {
   font-family: var(--font-mono-stack);
-  font-weight: 600;
+  font-weight: 200;
   font-size: 13.4vw;
   line-height: 0.86;
   letter-spacing: -0.04em;
@@ -715,7 +628,7 @@ html.lenis body {
 .ph-credits-h {
   text-align: center;
   font-family: var(--font-mono-stack);
-  font-weight: 600;
+  font-weight: 200;
   font-size: 7.9vw;
   line-height: 0.9;
   letter-spacing: -0.04em;
@@ -790,10 +703,6 @@ html.lenis body {
   .ph-bubble {
     display: none;
   }
-  .ph-headline {
-    font-size: 13.4vw;
-    top: calc(84px + 4vw);
-  }
   .ph-corner {
     right: auto;
     left: var(--pad);
@@ -804,10 +713,6 @@ html.lenis body {
   }
   .ph-hairline {
     bottom: 86px;
-  }
-  .ph-about p {
-    font-size: 6.4vw;
-    max-width: 92vw;
   }
   .ph-scene {
     width: 100%;
@@ -866,15 +771,9 @@ html.lenis body {
   .ph-pill-label {
     display: none;
   }
-  .ph-headline {
-    font-size: 13.4vw;
-  }
   .ph-corner {
     bottom: 146px;
     font-size: 10.5px;
-  }
-  .ph-about p {
-    font-size: 7.6vw;
   }
   .ph-word {
     font-size: 24vw;
@@ -887,7 +786,6 @@ html.lenis body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ph .holo,
   .ph-grain,
   .ph-crt-bg::after,
   .ph-flicker {

@@ -247,7 +247,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
                   <div className="ph-panel-grid">
                     <div className="ph-panel-num">{p.n}</div>
                     <div>
-                      <div className="ph-word holo" data-rise>
+                      <div className="ph-word" data-rise>
                         {p.word}
                       </div>
                       <p className="ph-copy" data-split data-stagger="0.0125">
@@ -272,7 +272,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
 
       {/* Section 3: sources */}
       <section className="ph-credits" id="credits" data-credits>
-        <h2 className="ph-credits-h holo" data-rise data-credits-h>
+        <h2 className="ph-credits-h" data-rise data-credits-h>
           SOURCE CREDITS
         </h2>
         <div className="ph-marquee" data-marquee>

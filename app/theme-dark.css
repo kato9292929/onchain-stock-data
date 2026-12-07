@@ -20,7 +20,7 @@
   --card: #171513;
   --background: var(--bg);
   --foreground: var(--text);
-  --font-mono-stack: var(--font-sometype), "Sometype Mono", ui-monospace, "Hiragino Sans", "Noto Sans JP", monospace;
+  --font-mono-stack: var(--font-mono-face), "JetBrains Mono", ui-monospace, "Hiragino Sans", "Noto Sans JP", monospace;
 
   /* slate: the pages' text and rule scale, turned over (900 = brightest). */
   --color-slate-50: #171513;
@@ -83,6 +83,7 @@ body.ph-site {
 body.ph-site {
   color: var(--text);
   font-family: var(--font-mono-stack);
+  font-weight: 300;
   -webkit-font-smoothing: antialiased;
 }
 body.ph-site a {
@@ -107,6 +108,7 @@ body.ph-site ::selection {
 .ph-site h1,
 .ph-site h2,
 .ph-site h3 {
+  font-weight: 300 !important;
   letter-spacing: -0.03em;
 }
 .ph-site h1 {
@@ -199,4 +201,18 @@ body.ph-site ::selection {
 .ph-topbar nav a[aria-current="page"] {
   color: var(--accent);
   text-decoration: none;
+}
+
+/* One face, one weight scale: emphasis is 500 at most, never bold. */
+.ph-site .font-medium,
+.ph-site .font-semibold,
+.ph-site .font-bold,
+.ph-site .font-extrabold,
+.ph-site b,
+.ph-site strong {
+  font-weight: 500 !important;
+}
+/* Headings stay at the thin weight even when they carry font-semibold etc. */
+.ph-site :is(h1, h2, h3)[class] {
+  font-weight: 300 !important;
 }

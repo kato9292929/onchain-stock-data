@@ -80,7 +80,7 @@ export function start(root: HTMLElement): () => void {
   const chars = (el: Element | null) => (el ? charsOf.get(el) ?? [] : []);
   const stag = (el: Element) => Number((el as HTMLElement).dataset.stagger ?? 0.02);
 
-  /** Elements drawn with the holographic gradient are not split (split letters break background-clip: text): they rise in. */
+  /** Elements marked data-rise are not split: they rise in as a whole. */
   const rise = (el: Element) => {
     if (reduced) gsap.set(el, { autoAlpha: 1, y: 0 });
     else gsap.fromTo(el, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "power3.out", overwrite: true });
