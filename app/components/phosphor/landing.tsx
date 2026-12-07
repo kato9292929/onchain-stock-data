@@ -26,12 +26,6 @@ const Down = () => (
     <path d="M8 2v11M4 9l4 4 4-4" />
   </svg>
 );
-/** 8×8 pixel screen face (the "[icon]" in the statement). */
-const Face = () => (
-  <svg className="ph-face" viewBox="0 0 8 8" aria-hidden="true" shapeRendering="crispEdges">
-    <path d="M0 0h8v1H0zM0 7h8v1H0zM0 1h1v6H0zM7 1h1v6H7zM2 2h1v1H2zM5 2h1v1H5zM2 5h4v1H2z" fill="currentColor" />
-  </svg>
-);
 
 const SOURCES = ["EDINET", "SEC EDGAR", "TDNET", "XSTOCKS", "ONDO", "BACKPACK", "SUNRISE", "JUPITER"];
 
@@ -123,10 +117,10 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <a href="#top" className="ph-logo" data-split data-stagger="0.04" data-anchor="top" data-hover-scramble>
             JP × X402
           </a>
-          <span className="ph-powered" data-split data-stagger="0.0125">
-            AI AGENT × ONCHAIN
+          <span className="ph-powered ph-nocase" data-split data-stagger="0.0125">
+            EDINET402 α ·
             <br />
-            × JAPANESE STOCKS
+            PAY IN JPYC / USDC
           </span>
         </div>
         <div className="ph-menu" data-menu>
@@ -169,6 +163,10 @@ export function Landing({ facts }: { facts: LandingFacts }) {
               <span>/ DOCS</span>
               <span>06</span>
             </Link>
+            <a href="https://agentpay.x402jp.com/" target="_blank" rel="noreferrer" data-menu-row>
+              <span>/ BUY WITH AGENTPAY402</span>
+              <span>↗</span>
+            </a>
           </div>
         </div>
         <a href="#offer" className="ph-explore" data-anchor="explore" data-hover-scramble>
@@ -222,22 +220,28 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <div className="ph-shade" data-shade />
         </div>
         <h1 className="ph-headline">
-          <span className="ph-line" data-line="1" data-split data-stagger="0.075">
-            JAPANESE STOCK
+          <span className="ph-line" data-line="1">
+            <span className="holo" data-rise>
+              Japanese Stock Market
+            </span>
           </span>
-          <span className="ph-line" data-line="2" data-split data-stagger="0.075">
-            MARKET
+          <span className="ph-line" data-line="2">
+            <span className="holo" data-rise>
+              meets x402
+            </span>
           </span>
-          <span className="ph-line ph-line-accent" data-line="3" data-split data-stagger="0.075">
-            MEETS X402
+          <span className="ph-line ph-via" data-line="3">
+            <span data-split data-stagger="0.03">
+              AI agent × Onchain × JPYC / USDC
+            </span>
           </span>
         </h1>
-        <p className="ph-corner" data-corner data-split data-stagger="0.0125">
-          EVERY LISTED COMPANY IN JAPAN,
+        <p className="ph-corner ph-nocase" data-corner data-split data-stagger="0.0125">
+          {facts.edinetListed} LISTED COMPANIES IN JAPAN.
           <br />
-          READABLE BY AI AGENTS,
+          α: PAYMENTS VERIFIED
           <br />
-          PAID PER CALL, ONCHAIN.
+          TICKER BY TICKER.
         </p>
         <button type="button" className="ph-skip" data-skip data-hover-scramble>
           <span data-split data-stagger="0.03">
@@ -255,7 +259,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <div className="ph-flicker" />
           <div className="ph-about" data-about>
             <p data-split data-stagger="0.015" data-about-text>
-              <span className="ph-hl">JAPANESE STOCK MARKET</span> <Right /> MEETS X402 <Face /> AI AGENT × ONCHAIN.
+              <span className="ph-hl holo" data-rise>JAPANESE STOCK MARKET MEETS X402</span> <Right /> AI AGENT × ONCHAIN.
             </p>
           </div>
           <div className="ph-scene" data-scene>
@@ -286,7 +290,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
                   <div className="ph-panel-grid">
                     <div className="ph-panel-num">{p.n}</div>
                     <div>
-                      <div className="ph-word" data-split data-stagger="0.1">
+                      <div className="ph-word holo" data-rise>
                         {p.word}
                       </div>
                       <p className="ph-copy" data-split data-stagger="0.0125">
@@ -311,7 +315,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
 
       {/* Section 3: sources */}
       <section className="ph-credits" id="credits" data-credits>
-        <h2 className="ph-credits-h" data-split data-stagger="0.06" data-credits-h>
+        <h2 className="ph-credits-h holo" data-rise data-credits-h>
           SOURCE CREDITS
         </h2>
         <div className="ph-marquee" data-marquee>

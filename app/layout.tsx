@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter, Sometype_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter, Outfit, Sometype_Mono } from "next/font/google";
 import "./globals.css";
 import "./theme-dark.css";
 import { SiteChrome } from "./components/site-chrome";
@@ -28,6 +28,13 @@ const sometype = Sometype_Mono({
   display: "block",
 });
 
+// Outfit — the display face shared with agentpay.x402jp.com (headlines, big numbers).
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+});
+
 export const metadata: Metadata = {
   title: "Japanese Stock Market meets x402 — AI agent × Onchain",
   description:
@@ -43,7 +50,7 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${sometype.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${sometype.variable} ${outfit.variable} h-full antialiased`}
     >
       <head>
         <link

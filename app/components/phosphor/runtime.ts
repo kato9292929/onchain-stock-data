@@ -68,7 +68,7 @@ export function start(root: HTMLElement): () => void {
             frag.append(w);
           }
           child.replaceWith(frag);
-        } else if (child instanceof HTMLElement && child.tagName !== "BR") {
+        } else if (child instanceof HTMLElement && child.tagName !== "BR" && child.dataset.rise === undefined) {
           walk(child);
         }
       }
@@ -80,8 +80,15 @@ export function start(root: HTMLElement): () => void {
   const chars = (el: Element | null) => (el ? charsOf.get(el) ?? [] : []);
   const stag = (el: Element) => Number((el as HTMLElement).dataset.stagger ?? 0.02);
 
+  /** Elements drawn with the holographic gradient are not split (split letters break background-clip: text): they rise in. */
+  const rise = (el: Element) => {
+    if (reduced) gsap.set(el, { autoAlpha: 1, y: 0 });
+    else gsap.fromTo(el, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "power3.out", overwrite: true });
+  };
   const decode = (el: Element | null, opts: { fast?: boolean } = {}) => {
     if (!el) return;
+    el.querySelectorAll("[data-rise]").forEach(rise);
+    if ((el as HTMLElement).dataset.rise !== undefined) return rise(el);
     const cs = chars(el);
     if (!cs.length) return;
     if (reduced) {
@@ -99,7 +106,10 @@ export function start(root: HTMLElement): () => void {
     });
     gsap.set(cs, { opacity: 1, stagger: S });
   };
-  const hide = (el: Element | null) => gsap.set(chars(el), { opacity: 0 });
+  const hide = (el: Element | null) => {
+    gsap.set(chars(el), { opacity: 0 });
+    if (el) gsap.set(el.querySelectorAll("[data-rise]"), { autoAlpha: 0 });
+  };
   const rescramble = (cs: HTMLElement[], step = 20) =>
     cs.forEach((c, i) =>
       later(step * i, () => {
@@ -287,6 +297,7 @@ export function start(root: HTMLElement): () => void {
         setState("done");
         hero.style.display = "none";
         gsap.set(chars(aboutText), { opacity: 1 });
+        gsap.set(aboutText.querySelectorAll("[data-rise]"), { autoAlpha: 1, y: 0 });
         lenis.start();
         doneAt = performance.now();
       });
@@ -324,6 +335,7 @@ export function start(root: HTMLElement): () => void {
     gsap.to([loop, line1, line2, line3, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
     setBubble("");
     gsap.set(chars(aboutText), { opacity: 1 });
+    gsap.set(aboutText.querySelectorAll("[data-rise]"), { autoAlpha: 1, y: 0 });
     gsap.fromTo(about, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: "power4.inOut" });
     gsap.to(hero, {
       autoAlpha: 0,
@@ -451,7 +463,9 @@ export function start(root: HTMLElement): () => void {
   const loaderEl = q("[data-loader]");
   const enter = () => {
     window.scrollTo(0, 0);
-    const scr = qa("[data-split]").filter((el) => !el.closest("[data-stage]") && !el.closest("[data-credits]") && !el.closest("[data-menu-drop]"));
+    const scr = qa("[data-split], [data-rise]").filter(
+      (el) => !el.closest("[data-stage]") && !el.closest("[data-credits]") && !el.closest("[data-menu-drop]") && !el.parentElement?.closest("[data-split]"),
+    );
     const go = () => {
       scr.forEach((el) => decode(el));
       later(reduced ? 0 : 700, () => void typeBoot());
@@ -487,7 +501,7 @@ export function start(root: HTMLElement): () => void {
   const decodePanel = (i: number) => {
     if (decoded.has(i)) return;
     decoded.add(i);
-    panels[i]?.querySelectorAll("[data-split]").forEach((el) => decode(el));
+    panels[i]?.querySelectorAll("[data-split], [data-rise]").forEach((el) => decode(el));
   };
   const track = q("[data-track]");
   const trackIn = document.createElement("div");
