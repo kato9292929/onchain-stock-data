@@ -168,28 +168,6 @@ export function start(root: HTMLElement): () => void {
     setBubble(t && root.contains(t) && !(t.dataset.off === "1") ? t.dataset.cursorBubbleText ?? "" : "");
   });
 
-  // ── menu ──
-  const menu = q("[data-menu]");
-  const tab = q("[data-menu-tab]");
-  const rows = qa("[data-menu-row]");
-  rows.forEach(split);
-  let menuOpen = false;
-  const openMenu = (v: boolean) => {
-    if (v === menuOpen) return;
-    menuOpen = v;
-    menu.classList.toggle("open", v);
-    tab.setAttribute("aria-expanded", String(v));
-    if (v) {
-      const cs = rows.flatMap((r) => chars(r));
-      gsap.set(cs, { opacity: 0 });
-      later(400, () => (reduced ? gsap.set(cs, { opacity: 1 }) : rescramble(cs)));
-    }
-  };
-  on(tab, "click", () => openMenu(!menuOpen));
-  on(menu, "mouseenter", () => openMenu(true));
-  on(menu, "mouseleave", () => openMenu(false));
-  on(window, "keydown", (e: KeyboardEvent) => e.key === "Escape" && openMenu(false));
-
   // ── elements ──
   const hero = q("[data-hero]");
   const loop = q("[data-loop]");
@@ -200,7 +178,6 @@ export function start(root: HTMLElement): () => void {
   const shade = q("[data-shade]");
   const boot = q("[data-boot]");
   const clickLayer = q("[data-click]");
-  const corner = q("[data-corner]");
   const skip = q("[data-skip]");
   const hairline = q("[data-hairline]");
   const how = q("[data-how]");
@@ -255,7 +232,7 @@ export function start(root: HTMLElement): () => void {
   let autoTimer = 0;
 
   const showHeroChrome = () => {
-    gsap.set([corner, skip, hairline], { autoAlpha: 1 });
+    gsap.set([skip, hairline], { autoAlpha: 1 });
   };
 
   // After the intro, land straight on the first product panel (no statement screen in between).
@@ -318,7 +295,7 @@ export function start(root: HTMLElement): () => void {
     });
     gsap.to(shade, { opacity: 0, duration: 1.8, delay: 0.35, ease: "sine.inOut" });
     gsap.to(boot, { opacity: 0, duration: 0.35 });
-    gsap.to([corner, hairline, skip], { autoAlpha: 0, duration: 1.5, ease: "power4.in" });
+    gsap.to([hairline, skip], { autoAlpha: 0, duration: 1.5, ease: "power4.in" });
     const dur = Number.isFinite(diveVideo.duration) && diveVideo.duration > 0 ? diveVideo.duration : 6.16;
     later((dur - 1) * 1000, () => finishDive(false));
   };
@@ -328,7 +305,7 @@ export function start(root: HTMLElement): () => void {
     clearTimeout(autoTimer);
     setState("skipped");
     lenis.start();
-    gsap.to([loop, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
+    gsap.to([loop, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
     setBubble("");
     gsap.to(hero, {
       autoAlpha: 0,
@@ -348,8 +325,8 @@ export function start(root: HTMLElement): () => void {
     lenis.stop();
     lenis.scrollTo(0, { immediate: true, force: true });
     hero.style.display = "";
-    gsap.set([corner, skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
-    gsap.set([corner, skip, boot], { autoAlpha: 0 });
+    gsap.set([skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
+    gsap.set([skip, boot], { autoAlpha: 0 });
     loop.style.visibility = "visible";
     loopVideo.pause();
     loopVideo.currentTime = 0;
@@ -357,8 +334,7 @@ export function start(root: HTMLElement): () => void {
 
     const land = () => {
       void loopVideo.play().catch(() => {});
-      gsap.to([corner, skip, hairline], { autoAlpha: 1, duration: 0.8 });
-      decode(corner);
+      gsap.to([skip, hairline], { autoAlpha: 1, duration: 0.8 });
       gsap.to(boot, { autoAlpha: 1, duration: 0.4 });
       void typeBoot();
       clickLayer.style.display = "";
@@ -417,7 +393,6 @@ export function start(root: HTMLElement): () => void {
 
   // ── anchors ──
   const scrollToTarget = (name: string) => {
-    openMenu(false);
     const go = () => {
       const howTop = how.getBoundingClientRect().top + window.scrollY;
       const target =
@@ -454,7 +429,7 @@ export function start(root: HTMLElement): () => void {
   const enter = () => {
     window.scrollTo(0, 0);
     const scr = qa("[data-split], [data-rise]").filter(
-      (el) => !el.closest("[data-stage]") && !el.closest("[data-credits]") && !el.closest("[data-menu-drop]") && !el.parentElement?.closest("[data-split]"),
+      (el) => !el.closest("[data-stage]") && !el.closest("[data-credits]") && !el.parentElement?.closest("[data-split]"),
     );
     const go = () => {
       scr.forEach((el) => decode(el));

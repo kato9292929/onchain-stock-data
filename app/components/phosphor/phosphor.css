@@ -140,75 +140,10 @@ html.lenis body {
   gap: 22px;
   margin-top: 16px;
 }
-.ph-logo {
-  font-family: var(--font-mono-stack);
-  font-weight: 300;
-  font-size: clamp(20px, 1.85vw, 27px);
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
 .ph-powered {
   font-size: max(8.5px, 0.68vw);
   line-height: 1.35;
   letter-spacing: 0.04em;
-}
-.ph-menu {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-}
-.ph-menu-tab {
-  width: clamp(108px, 8.2vw, 118px);
-  height: 48px;
-  background: var(--bg) !important;
-  border: 1px solid var(--line) !important;
-  border-top: 0 !important;
-  border-radius: 0 0 10px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: var(--small);
-  letter-spacing: 0.04em;
-}
-.ph-burger {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 9px;
-}
-.ph-burger i {
-  display: block;
-  height: 1px;
-  background: currentColor;
-}
-.ph-menu-drop {
-  position: absolute;
-  top: 47px;
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 220px;
-  padding: 10px 0;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 0 0 10px 10px;
-  font-size: var(--small);
-  letter-spacing: 0.04em;
-  display: none;
-}
-.ph-menu.open .ph-menu-drop {
-  display: block;
-}
-.ph-menu-drop a {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 9px 18px;
-  white-space: nowrap;
-}
-.ph-menu-drop a:hover {
-  color: var(--accent);
 }
 .ph-explore {
   padding-top: 22px;
@@ -216,7 +151,6 @@ html.lenis body {
   letter-spacing: 0.04em;
 }
 .ph-explore:hover,
-.ph-logo:hover,
 .ph-skip:hover,
 .ph-pill a:hover,
 .ph-panel-link:hover {
@@ -230,24 +164,28 @@ html.lenis body {
   bottom: 16px;
   transform: translateX(-50%);
   z-index: 45;
-  height: 50px;
-  padding: 0 26px;
+  padding: 12px 28px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 8px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: var(--small);
+  font-size: clamp(12px, 0.95vw, 15px);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-.ph-pill a {
+.ph-pill-row {
   display: flex;
+  gap: 26px;
 }
-.ph-pill svg {
-  width: 17px;
-  height: 17px;
+body.ph-site .ph-pill a {
+  color: var(--text);
+}
+body.ph-site .ph-pill a.on,
+body.ph-site .ph-pill a:hover {
+  color: var(--accent);
 }
 
 /* ── Cursor bubble ── */
@@ -404,30 +342,6 @@ html.lenis body {
   display: block;
   width: 100%;
   padding-left: calc(var(--pad) + 0.2vw);
-}
-.ph-corner {
-  position: absolute;
-  z-index: 6;
-  right: calc(var(--pad) + 12px);
-  bottom: calc(86px + 1.6vw);
-  font-size: var(--small);
-  line-height: 1.45;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-}
-.ph-links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  pointer-events: auto;
-}
-.ph-links a {
-  color: var(--text);
-}
-.ph-links a:first-child,
-.ph-links a:hover {
-  color: var(--accent);
 }
 .ph-skip {
   position: absolute;
@@ -714,16 +628,15 @@ html.lenis body {
     display: none;
   }
   .ph-pill {
-    height: 44px;
+    padding: 10px 16px;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .ph-pill-row {
     gap: 14px;
   }
   .ph-bubble {
     display: none;
-  }
-  .ph-corner {
-    right: auto;
-    left: var(--pad);
-    bottom: 150px;
   }
   .ph-skip {
     bottom: 100px;
@@ -785,13 +698,6 @@ html.lenis body {
   }
 }
 @media (max-width: 560px) {
-  .ph-pill-label {
-    display: none;
-  }
-  .ph-corner {
-    bottom: 146px;
-    font-size: 10.5px;
-  }
   .ph-word {
     font-size: 13vw;
   }
