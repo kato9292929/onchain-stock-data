@@ -9,6 +9,7 @@ import { getSolanaStocks } from "@/lib/solana-stocks";
 import { getThemes } from "@/lib/themes";
 import { SolanaMark } from "./components/solana-mark";
 import { PER_CALL_PRICE } from "@/lib/x402";
+import { solanaTickerCount } from "@/lib/coverage";
 
 export const dynamic = "force-dynamic";
 
@@ -30,12 +31,18 @@ function SectionSkeleton({ title }: { title: string }) {
 export default async function Home() {
   // Cheap on purpose: the hero only needs the ticker count, read straight off the token list.
   const [file, themes] = await Promise.all([getSolanaStocks().catch(() => null), getThemes()]);
-  const tickerCount = new Set((file?.tokens ?? []).map((t) => t.ticker)).size;
+  const tickerCount = solanaTickerCount(file?.tokens ?? []); // the same count as /coverage
 
   return (
     <div className="font-inter min-h-screen bg-[#f9fafb] text-slate-900">
       <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
         <LandingHero solanaCount={tickerCount} themeCount={themes?.themes.length ?? 0} pricePerCall={PER_CALL_PRICE.usdc} intro />
+        <p className="mt-3 text-sm text-slate-600">
+          What is covered, with each count&apos;s date and source, and what is free or paid:{" "}
+          <Link href="/coverage" className="font-semibold text-sky-700 hover:underline">
+            Coverage →
+          </Link>
+        </p>
 
         {/* The sections below wait on data (Jupiter, the token list summary, the Selection rows):
             each streams in on its own, so the page shows at once instead of after the slowest. */}

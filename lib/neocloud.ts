@@ -1,8 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import {
-  conditionsFor,
-  latestVerdict,
   nextEarningsOf,
   type NextEarnings,
   type Records,
@@ -350,7 +348,6 @@ export function digestFullBody(input: DigestInput) {
         return {
           claim: x.claim,
           basis: x.basis ?? null,
-          direction: x.direction,
           observed_at: sx.observed_at ?? null,
           source_url: sx.source_url ?? x.source,
           verified: x.verified,
@@ -397,9 +394,11 @@ export function companyFreeBody({ company: c, rec, metrics, today }: CompanyInpu
   };
 }
 
-/** GET /api/neocloud/{ticker}?view=full — paid: the series, conditions, verdicts and documents. */
+/**
+ * GET /api/neocloud/{ticker}?view=full — paid: the series, documents and filings. Facts only: the conditions
+ * and verdicts are judgments and are not sold (2026-12-07); they are free in theme_get / /api/catalyst.
+ */
 export function companyFullBody({ company: c, rec, metrics, filings, today }: CompanyInput) {
-  const conditions = conditionsFor(c.ticker, rec, today);
   return {
     ticker: c.ticker,
     company: c.company,
@@ -410,8 +409,6 @@ export function companyFullBody({ company: c, rec, metrics, filings, today }: Co
     next_earnings: nextEarnings(c, rec, today),
     latest: latestMetrics(metrics, c.ticker),
     series: metricSeries(metrics, c.ticker),
-    conditions,
-    latest_verdict: latestVerdict(conditions),
     documents: metricDocuments(metrics, c.ticker),
     filings: (filings?.filings ?? [])
       .filter((f) => f.ticker.toUpperCase() === c.ticker)
