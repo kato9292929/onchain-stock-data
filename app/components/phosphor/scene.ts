@@ -70,7 +70,7 @@ function drawScreen(g: CanvasRenderingContext2D, mode: Mode, t: number, glitch: 
     if (Math.floor(t * 2) % 2 === 0) g.fillRect(106, 228, 24, 8);
     g.globalAlpha = 0.7;
     g.font = font(500, 20);
-    g.fillText(`DSK EDINET_01  ${facts.listed} OK`, 106, 318);
+    g.fillText("DSK EDINET_01  VIA X402", 106, 318);
     g.globalAlpha = 1;
   } else if (mode === "logo") {
     g.textAlign = "center";
@@ -127,7 +127,7 @@ function drawScreen(g: CanvasRenderingContext2D, mode: Mode, t: number, glitch: 
     g.shadowBlur = 14;
     g.textAlign = "center";
     g.font = font(700, 26);
-    g.fillText("1 CALL  0.005 USDC", W / 2, 352);
+    g.fillText("PAY PER CALL  X402", W / 2, 352);
   }
 
   // scanlines, vignette, glitch
@@ -168,7 +168,7 @@ function floppyLabel(listed: string) {
   g.font = font(400, 24);
   g.fillText("EDINET_01", 36, 186);
   g.font = font(400, 20);
-  g.fillText(`${listed}  LISTED`, 36, 226);
+  g.fillText("VIA X402", 36, 226);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.rotation = Math.PI;

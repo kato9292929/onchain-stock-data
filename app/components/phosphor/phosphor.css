@@ -415,6 +415,20 @@ html.lenis body {
   letter-spacing: 0.04em;
   pointer-events: none;
 }
+.ph-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: auto;
+}
+.ph-links a {
+  color: var(--text);
+}
+.ph-links a:first-child,
+.ph-links a:hover {
+  color: var(--accent);
+}
 .ph-skip {
   position: absolute;
   z-index: 6;
@@ -595,11 +609,14 @@ html.lenis body {
 .ph-word {
   font-family: var(--font-mono-stack);
   font-weight: 200;
-  font-size: 13.4vw;
-  line-height: 0.86;
-  letter-spacing: -0.04em;
+  font-size: 6.2vw;
+  line-height: 1;
+  letter-spacing: -0.03em;
   margin-top: calc(3.6 * var(--vh, 1vh));
   white-space: nowrap;
+}
+.ph-word span {
+  display: block;
 }
 .ph-copy {
   font-size: clamp(14px, 1.55vw, 22px);
@@ -758,7 +775,7 @@ html.lenis body {
     margin-left: 9vw;
   }
   .ph-word {
-    font-size: 20vw;
+    font-size: 12vw;
   }
   .ph-scroll-down {
     margin-top: calc(3 * var(--vh, 1vh));
@@ -776,7 +793,7 @@ html.lenis body {
     font-size: 10.5px;
   }
   .ph-word {
-    font-size: 24vw;
+    font-size: 13vw;
   }
   .ph-copy {
     font-size: 13px;

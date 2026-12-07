@@ -26,6 +26,17 @@ const Down = () => (
   </svg>
 );
 
+/** The site's pages, EDINET first: shown on the first screen and in the footer. */
+const SITE_LINKS = [
+  { href: "/docs/edinet", label: "/ EDINET" },
+  { href: "/coverage", label: "/ COVERAGE" },
+  { href: "/solana-stocks", label: "/ SOLANA STOCKS" },
+  { href: "/selection", label: "/ SELECTION" },
+  { href: "/docs", label: "/ DOCS" },
+  { href: "/.well-known/x402.json", label: "/ X402.JSON" },
+  { href: "https://github.com/kato9292929/onchain-stock-data", label: "/ GITHUB" },
+];
+
 const SOURCES = ["EDINET", "SEC EDGAR", "TDNET", "XSTOCKS", "ONDO", "BACKPACK", "SUNRISE", "JUPITER"];
 
 export function Landing({ facts }: { facts: LandingFacts }) {
@@ -44,28 +55,29 @@ export function Landing({ facts }: { facts: LandingFacts }) {
     };
   }, []);
 
+  // Each panel says what it is, not how many: no counts or prices in the big words.
   const panels = [
     {
       n: "01",
-      word: facts.edinetListed,
-      copy: ["LISTED COMPANIES ON EDINET,", `EVERY FILING FROM THE SOURCE.${facts.edinetAsOf ? ` AS OF ${facts.edinetAsOf}.` : ""}`],
-      link: { href: "/docs/edinet", label: "EDINET DATA" },
+      word: ["EDINET", "via x402"],
+      copy: ["JAPANESE COMPANIES' FILINGS ON EDINET,", "READ PER CALL OVER X402."],
+      link: { href: "/docs/edinet", label: "EDINET" },
     },
     {
       n: "02",
-      word: facts.solanaStocks,
+      word: ["Solana", "stocks", "via x402"],
       copy: ["TOKENIZED STOCKS ON SOLANA:", "XSTOCKS, ONDO, BACKPACK, SUNRISE."],
       link: { href: "/solana-stocks", label: "SOLANA STOCKS" },
     },
     {
       n: "03",
-      word: facts.companyUsdc,
-      copy: ["USDC FOR ONE COMPANY, ONE CALL.", `NO ACCOUNT, NO KEY (X402). OR ${facts.companyJpyc} JPYC.`],
+      word: ["Pay in", "JPYC/USDC"],
+      copy: ["ONE COMPANY, ONE CALL.", "NO ACCOUNT, NO KEY (X402)."],
       link: { href: "/docs", label: "HOW TO PAY" },
     },
     {
       n: "04",
-      word: "MCP",
+      word: ["MCP", "for agents"],
       copy: ["SEARCH AND LISTS ARE FREE,", "OVER MCP AND PLAIN JSON."],
       link: { href: "/coverage", label: "COVERAGE" },
     },
@@ -126,21 +138,25 @@ export function Landing({ facts }: { facts: LandingFacts }) {
               <span>/ SOURCE CREDITS</span>
               <span>02</span>
             </a>
+            <Link href="/docs/edinet" data-menu-row>
+              <span>/ EDINET</span>
+              <span>03</span>
+            </Link>
             <Link href="/coverage" data-menu-row>
               <span>/ COVERAGE</span>
-              <span>03</span>
+              <span>04</span>
             </Link>
             <Link href="/solana-stocks" data-menu-row>
               <span>/ SOLANA STOCKS</span>
-              <span>04</span>
+              <span>05</span>
             </Link>
             <Link href="/selection" data-menu-row>
               <span>/ SELECTION</span>
-              <span>05</span>
+              <span>06</span>
             </Link>
             <Link href="/docs" data-menu-row>
               <span>/ DOCS</span>
-              <span>06</span>
+              <span>07</span>
             </Link>
             <a href="https://agentpay.x402jp.com/" target="_blank" rel="noreferrer" data-menu-row>
               <span>/ BUY WITH AGENTPAY402</span>
@@ -198,13 +214,13 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <video data-return-video muted playsInline preload="auto" src={MEDIA.ret} />
           <div className="ph-shade" data-shade />
         </div>
-        <p className="ph-corner ph-nocase" data-corner data-split data-stagger="0.0125">
-          {facts.edinetListed} LISTED COMPANIES IN JAPAN.
-          <br />
-          α: PAYMENTS VERIFIED
-          <br />
-          TICKER BY TICKER.
-        </p>
+        <nav className="ph-corner ph-links" data-corner aria-label="Site">
+          {SITE_LINKS.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
         <button type="button" className="ph-skip" data-skip data-hover-scramble>
           <span data-split data-stagger="0.03">
             SKIP INTRO
@@ -247,8 +263,10 @@ export function Landing({ facts }: { facts: LandingFacts }) {
                   <div className="ph-panel-grid">
                     <div className="ph-panel-num">{p.n}</div>
                     <div>
-                      <div className="ph-word" data-rise>
-                        {p.word}
+                      <div className="ph-word ph-nocase" data-rise>
+                        {p.word.map((w) => (
+                          <span key={w}>{w}</span>
+                        ))}
                       </div>
                       <p className="ph-copy" data-split data-stagger="0.0125">
                         {p.copy[0]}
@@ -288,13 +306,11 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         </div>
         <footer className="ph-foot">
           <nav>
-            <Link href="/coverage">/ COVERAGE</Link>
-            <Link href="/solana-stocks">/ SOLANA STOCKS</Link>
-            <Link href="/selection">/ SELECTION</Link>
-            <Link href="/docs/edinet">/ EDINET</Link>
-            <Link href="/docs">/ DOCS</Link>
-            <a href="/.well-known/x402.json">/ X402.JSON</a>
-            <a href="https://github.com/kato9292929/onchain-stock-data">/ GITHUB</a>
+            {SITE_LINKS.map((l) => (
+              <a key={l.href} href={l.href}>
+                {l.label}
+              </a>
+            ))}
           </nav>
           <p>{facts.notAdvice}</p>
           <p>
