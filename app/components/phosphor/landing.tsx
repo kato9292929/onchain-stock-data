@@ -114,9 +114,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
       {/* Fixed chrome */}
       <header className="ph-nav">
         <div className="ph-nav-left">
-          <a href="#top" className="ph-logo" data-split data-stagger="0.04" data-anchor="top" data-hover-scramble>
-            JP × X402
-          </a>
           <span className="ph-powered ph-nocase" data-split data-stagger="0.0125">
             EDINET402 α ·
             <br />
@@ -220,19 +217,9 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <div className="ph-shade" data-shade />
         </div>
         <h1 className="ph-headline">
-          <span className="ph-line" data-line="1">
-            <span className="holo" data-rise>
-              Japanese Stock Market
-            </span>
-          </span>
-          <span className="ph-line" data-line="2">
-            <span className="holo" data-rise>
-              meets x402
-            </span>
-          </span>
           <span className="ph-line ph-via" data-line="3">
             <span data-split data-stagger="0.03">
-              AI agent × Onchain × JPYC / USDC
+              AI agent × Onchain
             </span>
           </span>
         </h1>
@@ -257,11 +244,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         <div className="ph-stage" data-stage>
           <div className="ph-crt-bg" style={{ backgroundImage: `url("${MEDIA.crt}")` }} />
           <div className="ph-flicker" />
-          <div className="ph-about" data-about>
-            <p data-split data-stagger="0.015" data-about-text>
-              <span className="ph-hl holo" data-rise>JAPANESE STOCK MARKET MEETS X402</span> <Right /> AI AGENT × ONCHAIN.
-            </p>
-          </div>
           <div className="ph-scene" data-scene>
             <canvas data-scene-canvas data-listed={facts.edinetListed} />
           </div>

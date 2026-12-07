@@ -201,14 +201,10 @@ export function start(root: HTMLElement): () => void {
   const shade = q("[data-shade]");
   const boot = q("[data-boot]");
   const clickLayer = q("[data-click]");
-  const line1 = q('[data-line="1"]');
-  const line2 = q('[data-line="2"]');
   const line3 = q('[data-line="3"]');
   const corner = q("[data-corner]");
   const skip = q("[data-skip]");
   const hairline = q("[data-hairline]");
-  const aboutText = q("[data-about-text]");
-  const about = q("[data-about]");
   const how = q("[data-how]");
   const sceneBox = q("[data-scene]");
   const panels = qa("[data-panel]");
@@ -264,10 +260,15 @@ export function start(root: HTMLElement): () => void {
     gsap.set([corner, skip, hairline], { autoAlpha: 1 });
   };
 
+  // After the intro, land straight on the first product panel (no statement screen in between).
+  const toProducts = () => {
+    const howTop = how.getBoundingClientRect().top + window.scrollY;
+    lenis.scrollTo(howTop + innerHeight, { duration: reduced ? 0 : 1.2, easing: easeInOutQuart, force: true });
+  };
+
   const finishDive = (fast: boolean) => {
     if (state !== "diving") return;
     setState("done");
-    decode(aboutText, { fast: true });
     gsap.to(hero, {
       autoAlpha: 0,
       duration: fast ? 0.8 : 2,
@@ -281,6 +282,7 @@ export function start(root: HTMLElement): () => void {
     later(fast ? 300 : 1500, () => {
       lenis.start();
       doneAt = performance.now();
+      toProducts();
     });
   };
 
@@ -290,16 +292,14 @@ export function start(root: HTMLElement): () => void {
     clearTimeout(autoTimer);
     clickLayer.style.display = "none";
     setBubble("");
-    hide(aboutText);
     if (reduced) {
       gsap.to(hero, { autoAlpha: 0, duration: 0.6 });
       later(600, () => {
         setState("done");
         hero.style.display = "none";
-        gsap.set(chars(aboutText), { opacity: 1 });
-        gsap.set(aboutText.querySelectorAll("[data-rise]"), { autoAlpha: 1, y: 0 });
         lenis.start();
         doneAt = performance.now();
+        toProducts();
       });
       return;
     }
@@ -320,23 +320,19 @@ export function start(root: HTMLElement): () => void {
     });
     gsap.to(shade, { opacity: 0, duration: 1.8, delay: 0.35, ease: "sine.inOut" });
     gsap.to(boot, { opacity: 0, duration: 0.35 });
-    gsap.to([line1, line3], { xPercent: -100, duration: 1.5, ease: "power4.in" });
-    gsap.to(line2, { xPercent: 100, duration: 1.5, ease: "power4.in" });
+    gsap.to(line3, { xPercent: -100, duration: 1.5, ease: "power4.in" });
     gsap.to([corner, hairline, skip], { autoAlpha: 0, duration: 1.5, ease: "power4.in" });
     const dur = Number.isFinite(diveVideo.duration) && diveVideo.duration > 0 ? diveVideo.duration : 6.16;
     later((dur - 1) * 1000, () => finishDive(false));
   };
 
-  const skipIntro = () => {
+  const skipIntro = (auto = true) => {
     if (state !== "idle" && state !== "diving") return;
     clearTimeout(autoTimer);
     setState("skipped");
     lenis.start();
-    gsap.to([loop, line1, line2, line3, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
+    gsap.to([loop, line3, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
     setBubble("");
-    gsap.set(chars(aboutText), { opacity: 1 });
-    gsap.set(aboutText.querySelectorAll("[data-rise]"), { autoAlpha: 1, y: 0 });
-    gsap.fromTo(about, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, ease: "power4.inOut" });
     gsap.to(hero, {
       autoAlpha: 0,
       duration: 1,
@@ -344,6 +340,7 @@ export function start(root: HTMLElement): () => void {
         hero.style.display = "none";
         setState("done");
         doneAt = performance.now();
+        if (auto) toProducts();
       },
     });
   };
@@ -354,9 +351,8 @@ export function start(root: HTMLElement): () => void {
     lenis.stop();
     lenis.scrollTo(0, { immediate: true, force: true });
     hero.style.display = "";
-    gsap.set([line1, line2, line3, corner, skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
-    gsap.set([line1, line3], { xPercent: -100 });
-    gsap.set(line2, { xPercent: 100 });
+    gsap.set([line3, corner, skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
+    gsap.set(line3, { xPercent: -100 });
     gsap.set([corner, skip, boot], { autoAlpha: 0 });
     loop.style.visibility = "visible";
     loopVideo.pause();
@@ -365,7 +361,7 @@ export function start(root: HTMLElement): () => void {
 
     const land = () => {
       void loopVideo.play().catch(() => {});
-      gsap.to([line1, line2, line3], { xPercent: 0, duration: reduced ? 0 : 1.5, ease: "power4.out" });
+      gsap.to(line3, { xPercent: 0, duration: reduced ? 0 : 1.5, ease: "power4.out" });
       gsap.to([corner, skip, hairline], { autoAlpha: 1, duration: 0.8 });
       decode(corner);
       gsap.to(boot, { autoAlpha: 1, duration: 0.4 });
@@ -374,7 +370,7 @@ export function start(root: HTMLElement): () => void {
       setState("idle");
     };
     if (reduced) {
-      gsap.set([line1, line2, line3], { xPercent: 0 });
+      gsap.set(line3, { xPercent: 0 });
       land();
       return;
     }
@@ -394,7 +390,7 @@ export function start(root: HTMLElement): () => void {
 
   // intents
   on(clickLayer, "click", dive);
-  on(skip, "click", skipIntro);
+  on(skip, "click", () => skipIntro());
   on(window, "keydown", (e: KeyboardEvent) => {
     if (state === "idle" && ["Enter", " ", "ArrowDown", "PageDown"].includes(e.key) && document.activeElement === clickLayer) dive();
     else if (state === "idle" && ["ArrowDown", "PageDown", " "].includes(e.key)) dive();
@@ -440,7 +436,7 @@ export function start(root: HTMLElement): () => void {
       if (name === "top") later(1100, backToHero);
     };
     if (state === "idle" || state === "diving") {
-      skipIntro();
+      skipIntro(false);
       later(1000, go);
     } else go();
   };
@@ -517,10 +513,9 @@ export function start(root: HTMLElement): () => void {
     panels.forEach((p, i) => steps[i].append(p));
     const tl = gsap.timeline({ scrollTrigger: { trigger: how, start: "0% 0%", end: "0% -100%", scrub: true } });
     tl.fromTo(panels[0], { xPercent: 110 }, { xPercent: 0, ease: "power1.out", duration: 1 }, 0)
-      .to(about, { autoAlpha: 0, filter: "blur(0.5em)", scale: 0.8, ease: "none", duration: 0.75 }, 0)
       .fromTo(sceneBox, { xPercent: -100 }, { xPercent: 0, ease: "power1.out", duration: 1 }, 0);
     return () => {
-      gsap.set([panels[0], about, sceneBox], { clearProps: "all" });
+      gsap.set([panels[0], sceneBox], { clearProps: "all" });
     };
   });
   mm.add("(max-width: 990px)", () => {
@@ -528,11 +523,10 @@ export function start(root: HTMLElement): () => void {
     panels.forEach((p) => trackIn.append(p));
     const tl = gsap.timeline({ scrollTrigger: { trigger: how, start: "0% 0%", end: "0% -100%", scrub: true } });
     tl.fromTo(track, { yPercent: 100 }, { yPercent: 0, ease: "power1.out", duration: 1 }, 0)
-      .to(about, { autoAlpha: 0, filter: "blur(0.5em)", scale: 0.8, ease: "none", duration: 0.75 }, 0)
       .fromTo(sceneBox, { xPercent: -100 }, { xPercent: 0, ease: "power1.out", duration: 1 }, 0);
     return () => {
       panels.forEach((p, i) => steps[i].append(p));
-      gsap.set([track, about, sceneBox, trackIn], { clearProps: "all" });
+      gsap.set([track, sceneBox, trackIn], { clearProps: "all" });
     };
   });
   cleanups.push(() => mm.revert());
