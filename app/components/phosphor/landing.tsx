@@ -26,7 +26,7 @@ const Down = () => (
   </svg>
 );
 
-/** The site's pages, EDINET first: shown on the first screen and in the footer. */
+/** The site's pages, EDINET first: the fixed bar at the bottom (two rows) and the footer. */
 const SITE_LINKS = [
   { href: "/docs/edinet", label: "/ EDINET" },
   { href: "/coverage", label: "/ COVERAGE" },
@@ -114,56 +114,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
             PAY IN JPYC / USDC
           </span>
         </div>
-        <div className="ph-menu" data-menu>
-          <button type="button" className="ph-menu-tab" data-menu-tab aria-expanded="false">
-            <span className="ph-burger" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span data-split data-stagger="0.04">
-              MENU
-            </span>
-          </button>
-          <div className="ph-menu-drop" data-menu-drop>
-            <a href="#top" data-anchor="top" data-menu-row>
-              <span>/ HOME</span>
-              <span>00</span>
-            </a>
-            <a href="#offer" data-anchor="offer" data-menu-row>
-              <span>/ WHAT&apos;S IN IT</span>
-              <span>01</span>
-            </a>
-            <a href="#credits" data-anchor="credits" data-menu-row>
-              <span>/ SOURCE CREDITS</span>
-              <span>02</span>
-            </a>
-            <Link href="/docs/edinet" data-menu-row>
-              <span>/ EDINET</span>
-              <span>03</span>
-            </Link>
-            <Link href="/coverage" data-menu-row>
-              <span>/ COVERAGE</span>
-              <span>04</span>
-            </Link>
-            <Link href="/solana-stocks" data-menu-row>
-              <span>/ SOLANA STOCKS</span>
-              <span>05</span>
-            </Link>
-            <Link href="/selection" data-menu-row>
-              <span>/ SELECTION</span>
-              <span>06</span>
-            </Link>
-            <Link href="/docs" data-menu-row>
-              <span>/ DOCS</span>
-              <span>07</span>
-            </Link>
-            <a href="https://agentpay.x402jp.com/" target="_blank" rel="noreferrer" data-menu-row>
-              <span>/ BUY WITH AGENTPAY402</span>
-              <span>↗</span>
-            </a>
-          </div>
-        </div>
         <a href="#offer" className="ph-explore" data-anchor="explore" data-hover-scramble>
           <span className="ph-explore-word" data-split data-stagger="0.03">
             EXPLORE
@@ -172,29 +122,17 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         </a>
       </header>
 
-      <div className="ph-pill">
-        <span className="ph-pill-label" data-split data-stagger="0.0125">
-          FOR AGENTS:
-        </span>
-        <a href="https://github.com/kato9292929/onchain-stock-data" aria-label="GitHub" target="_blank" rel="noreferrer">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"
-            />
-          </svg>
-        </a>
-        <Link href="/docs" aria-label="Docs (x402 and MCP)">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path fill="none" stroke="currentColor" strokeWidth="1.4" d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 8h5M5.5 11h5" />
-          </svg>
-        </Link>
-        <Link href="/coverage" aria-label="Coverage">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path fill="none" stroke="currentColor" strokeWidth="1.4" d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" />
-          </svg>
-        </Link>
-      </div>
+      <nav className="ph-pill" aria-label="Site">
+        {[SITE_LINKS.slice(0, 4), SITE_LINKS.slice(4)].map((row, i) => (
+          <div className="ph-pill-row" key={i}>
+            {row.map((l) => (
+              <a key={l.href} href={l.href} className={l.href === "/docs/edinet" ? "on" : undefined}>
+                {l.label}
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
 
       <div className="ph-bubble" data-bubble aria-hidden="true">
         <i />
@@ -214,13 +152,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <video data-return-video muted playsInline preload="auto" src={MEDIA.ret} />
           <div className="ph-shade" data-shade />
         </div>
-        <nav className="ph-corner ph-links" data-corner aria-label="Site">
-          {SITE_LINKS.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
-        </nav>
         <button type="button" className="ph-skip" data-skip data-hover-scramble>
           <span data-split data-stagger="0.03">
             SKIP INTRO
