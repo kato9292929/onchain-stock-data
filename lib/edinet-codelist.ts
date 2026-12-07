@@ -13,7 +13,9 @@ export interface CodeList {
   byCode: Map<string, string>;
   byName: Map<string, string>;
   /** EDINET code → the filer as listed (Japanese name, English name, 4-character TSE code or null). */
-  entries?: Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean }>;
+  entries?: Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean; reit?: boolean }>;
+  /** The list's own date (「ダウンロード実行日,2026年12月06日現在」) as YYYY-MM-DD, or null. */
+  asOf?: string | null;
 }
 
 /** Split one CSV line with quoted fields. Pure. */
@@ -45,20 +47,22 @@ const key = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 export function parseCodeList(text: string): CodeList {
   const byCode = new Map<string, string>();
   const byName = new Map<string, string>();
-  const entries = new Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean }>();
+  const entries = new Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean }>();
   const lines = text.split(/\r?\n/);
+  const d = /(\d{4})年(\d{2})月(\d{2})日現在/.exec(lines[0] ?? "");
+  const asOf = d ? `${d[1]}-${d[2]}-${d[3]}` : null;
   const head = lines.findIndex((l) => l.includes("提出者名（英字）"));
   for (const line of lines.slice(head + 1)) {
     if (!line.trim()) continue;
     const f = splitCsv(line);
     const en = (f[7] ?? "").trim();
     const sec = (f[11] ?? "").trim();
-    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null, yomi: (f[8] ?? "").trim() || null, annual: !/提出義務者以外/.test(f[1] ?? "") });
+    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null, yomi: (f[8] ?? "").trim() || null, annual: !/提出義務者以外/.test(f[1] ?? ""), listed: (f[2] ?? "").trim() === "上場" && !!sec });
     if (!f[0] || !en) continue;
     byCode.set(f[0], en);
     if (f[6]) byName.set(key(f[6]), en);
   }
-  return { byCode, byName, entries };
+  return { byCode, byName, entries, asOf };
 }
 
 /**
@@ -78,7 +82,7 @@ export function addFundCodes(list: CodeList, text: string): CodeList {
     if (!sec || !edinet || (f[4] ?? "").trim() !== "内国投資証券") continue;
     const code = sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1");
     const had = entries.get(edinet);
-    entries.set(edinet, { name: had?.name || f[8] || f[2] || "", name_en: had?.name_en ?? null, code: had?.code || code, yomi: had?.yomi ?? null });
+    entries.set(edinet, { name: had?.name || f[8] || f[2] || "", name_en: had?.name_en ?? null, code: had?.code || code, yomi: had?.yomi ?? null, reit: true });
   }
   return { ...list, entries };
 }

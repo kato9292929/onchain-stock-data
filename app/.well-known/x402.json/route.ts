@@ -141,7 +141,7 @@ export function GET(): NextResponse {
         path: "/api/neocloud/:ticker?view=full",
         method: "GET",
         description:
-          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), plus the company's conditions and verdicts and recent filings. 0.001 USDC. Field reference: /docs.",
+          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), and its recent filings. 0.001 USDC. Field reference: /docs.",
         accepts: solanaOnlyLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE.base_units),
       },
       {

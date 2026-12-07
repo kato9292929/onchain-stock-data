@@ -12,7 +12,8 @@ import { freeBody } from "@/lib/solana-stocks";
 import { externalRow, getEarningsDates, nextEarningsOf } from "@/lib/company-record";
 import { loadRecords } from "@/lib/solana-stocks-load";
 import { getSolanaStocks } from "@/lib/solana-stocks";
-import { findTheme, getThemes, themeFreeBody, themesIndexBody } from "@/lib/themes";
+import { findTheme, getThemes, themeFreeBody, themeFullBody, themesIndexBody } from "@/lib/themes";
+import { freeMeta, newest, recordsUpdatedAt } from "@/lib/free-notice";
 import { loadSolanaStocks } from "@/lib/solana-stocks-load";
 import { companyFreeBody, digestFreeBody, findNeocloudCompany } from "@/lib/neocloud";
 import { getStockBrief } from "@/lib/stock-brief";
@@ -53,8 +54,9 @@ import { allow, clientIp } from "@/lib/ip-limit";
  *     readOnlyHint:true, destructiveHint:false) and serves committed git data —
  *     no model call, so a tool invocation costs nothing to run.
  *   - PAID access lives on the HTTP per-call endpoints, NOT on this MCP surface:
- *       · /api/catalyst/:ticker and /api/edinet/:code — x402 402-gated, settled
- *         per call in USDC on Solana mainnet at PER_CALL_PRICE (0.001 USDC).
+ *       · per-company facts only (2026-12-07): /api/edinet/company|financials/{code}, /api/edinet/{code},
+ *         /api/edinet/signals|filings, /api/neocloud/…?view=full, /api/solana-stocks/{ticker}?view=full.
+ *         Selections, conditions, verdicts and themes are free, here and over HTTP.
  *       · /api/testnet/signal — the paid twin of signal_get (Base Sepolia
  *         testnet demo), priced separately (X402_TESTNET_SIGNAL_PRICE).
  *   - NO subscription / metered account billing exists anywhere (out of scope).
@@ -106,7 +108,7 @@ const handler = createMcpHandler(
       {
         title: "Recent events in a Japanese company's filings",
         description:
-          `What has happened to a company listed in Japan, from its EDINET filings over the last 365 days, in English, newest first, one line each: tender offers by or for it, large shareholding reports (5% rule), share buybacks and extraordinary reports. Each line ends with the per-call URL that returns the details (tender-offer terms, holders and purposes, buyback progress, report contents, financials) for ${detailsPrice()} USDC via x402. Read mechanically from the filings; free.`,
+          `What has happened to a company listed in Japan, from its EDINET filings over the last 365 days, in English, newest first, one line each: tender offers by or for it, large shareholding reports (5% rule), share buybacks and extraordinary reports. Each line ends with the filing's PDF link and the URL of the per-call endpoint with the details (tender-offer terms, holders and purposes, buyback progress, report contents, financials) (${detailsPrice()} USDC via x402). Read mechanically from the filings.`,
         inputSchema: { code: z.union([z.string(), z.number().int()]).describe("4-character securities code, e.g. 7203 or 130A (use search_company to find it)") },
         annotations: { title: "Recent events in a Japanese company's filings", ...LIVE },
       },
@@ -129,7 +131,7 @@ const handler = createMcpHandler(
       {
         title: "Stock brief before earnings",
         description:
-          "One US stock, as a trader checks it before a report: the last quarter as filed (revenue, operating income, net income, diluted EPS — each with year-over-year, the 10-Q / 10-K it came from and its URL), the next earnings date where a primary source states it, the latest SEC filings, the conditions this site has open on it, and its track record (verdicts with evidence URLs). Sources: SEC EDGAR XBRL and OSD's committed records. No model, no estimates.",
+          "One US stock: the last quarter as filed (revenue, operating income, net income, diluted EPS — each with year-over-year, the 10-Q / 10-K it came from and its URL), the next earnings date where a primary source states it, the latest SEC filings, and the dated conditions this site set on it with their verdicts and evidence URLs. Sources: SEC EDGAR XBRL and OSD's committed records. No model, no estimates. Not investment advice.",
         inputSchema: z.object({ ticker: z.string().describe("US ticker, e.g. NVDA, AAPL, BRK.B") }),
         annotations: { title: "Stock brief before earnings", ...LIVE },
       },
@@ -222,7 +224,7 @@ const handler = createMcpHandler(
       {
         title: "Tokenized stocks trading now on Solana",
         description:
-          "The tokenized stocks among Solana's top 100 tokens by 24h volume (Jupiter's public token API, refreshed every 15 minutes): per stock the 24h volume, trades, traders and holders summed over its issuers (xStocks, Ondo, Backpack Securities), the 24h change in holders, and new listings (first pool within 30 days). Also the total and each issuer's share. Market activity only — never used to judge a condition.",
+          "The tokenized stocks among Solana's top 100 tokens by 24h volume (Jupiter's public token API, refreshed every 15 minutes): per stock the 24h volume, trades, traders and holders summed over its issuers (xStocks, Ondo, Backpack Securities), the 24h change in holders, and new listings (first pool within 30 days). Also the total and each issuer's share. Market activity only.",
         inputSchema: z.object({
           limit: z.number().int().min(1).max(100).default(20),
           new_only: z.boolean().default(false).describe("only new listings"),
@@ -270,7 +272,7 @@ const handler = createMcpHandler(
       {
         title: "Selection: conditions and verdicts",
         description:
-          "OSD's dated, numeric conditions on US and Japanese stocks and how each was judged against the company's own filing (HIT / PARTIAL / MISS / N/A, with the evidence URL). One stock × one earnings counts once. Filter by category, status or ticker; the hit rate is computed over what is returned (partial = 0.5; N/A stays in the denominator).",
+          "OSD's dated, numeric conditions on US and Japanese stocks and how each was judged against the company's own filing (HIT / PARTIAL / MISS / N/A, with the evidence URL), with last_updated. One stock × one earnings counts once. Filter by category, status or ticker; the hit rate is computed over what is returned (partial = 0.5; N/A stays in the denominator). The weekly selection is no longer run, so the newest conditions may be old. Not investment advice.",
         inputSchema: z.object({
           category: z.enum(["all", "weekly", "us-stocks", "neocloud", "physical-ai", "jp-sectors"]).default("all"),
           status: z.enum(["all", "judged", "pending"]).default("all"),
@@ -301,7 +303,8 @@ const handler = createMcpHandler(
       "earnings_upcoming",
       {
         title: "Conditions due in the next N days",
-        description: "The open conditions whose deadline (usually the earnings date) falls in the next N days, nearest first — what is about to be judged.",
+        description:
+          "The open conditions whose deadline (usually the earnings date) falls in the next N days, nearest first. Not investment advice.",
         inputSchema: z.object({ days: z.number().int().min(1).max(90).default(14) }),
         annotations: { title: "Conditions due in the next N days", ...RO },
       },
@@ -344,7 +347,7 @@ const handler = createMcpHandler(
       {
         title: "Japan large-holding signals of a day (EDINET), counts",
         description:
-          "How many of one day's 大量保有報告書 / 変更報告書 on EDINET (source: EDINET, PDL1.0) a trader would act on: the day's total, how many were left out (特例報告 and dealer inventory) and how many were kept (newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%). The kept filings themselves, with reasons, ratios and the purpose in full, are sold at GET /api/edinet/signals?date=YYYY-MM-DD (x402, 0.01 USDC; free when none are kept).",
+          "For one day's 大量保有報告書 / 変更報告書 on EDINET (source: EDINET, PDL1.0): the day's total, how many are special-regime (特例報告) or dealer-inventory filings, and how many match the published filters (newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), an important proposal filled in, up 2 points or more, or crossing 10%). Counts only; the matching filings themselves are the per-call endpoint GET /api/edinet/signals?date=YYYY-MM-DD.",
         inputSchema: z.object({
           date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD; omit for the latest business day"),
         }),
@@ -368,7 +371,7 @@ const handler = createMcpHandler(
       {
         title: "Get the neocloud theme (US / JP)",
         description:
-          "Free view of the neocloud theme: US 18 or JP 5 companies with next earnings (primary source only), each company's latest contracted and energized MW with the document URL, and the theme total. The full theme (conditions, verdicts and every number over time) is the per-call URL in `full` (0.01 USDC, x402 on Solana).",
+          "The neocloud theme: US 18 or JP 5 companies with next earnings (primary source only), each company's latest contracted and energized MW with the document URL, and the theme total, with last_updated. For every member's conditions and verdicts use theme_get with neocloud-us / neocloud-jp.",
         inputSchema: z.object({ market: z.enum(["us", "jp"]).default("us") }),
         annotations: { title: "Get the neocloud theme (US / JP)", ...RO },
       },
@@ -376,7 +379,7 @@ const handler = createMcpHandler(
         const [themes, rec, solana] = await Promise.all([getThemes(), loadRecords(), getSolanaStocks().catch(() => null)]);
         const t = findTheme(themes, market === "jp" ? "neocloud-jp" : "neocloud-us");
         if (!t) return text({ error: "theme not found" });
-        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10)));
+        return text({ ...freeMeta(recordsUpdatedAt(rec)), ...themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10)) });
       },
     );
     server.registerTool(
@@ -384,7 +387,7 @@ const handler = createMcpHandler(
       {
         title: "Get one neocloud company's latest numbers",
         description:
-          "Free view of one neocloud company (e.g. CRWV, NBIS, IREN, 3778): the latest disclosed number per item — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date; null where nothing is disclosed. The series over time, conditions and verdicts are the per-call URL in `full` (0.001 USDC, x402 on Solana).",
+          "One neocloud company (e.g. CRWV, NBIS, IREN, 3778): the latest disclosed number per item — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date; null where nothing is disclosed. The series over time is the per-call endpoint GET /api/neocloud/{ticker}?view=full.",
         inputSchema: z.object({ ticker: z.string().describe("Ticker or code, e.g. CRWV, 3778, LAMBDA") }),
         annotations: { title: "Get one neocloud company's latest numbers", ...RO },
       },
@@ -405,7 +408,7 @@ const handler = createMcpHandler(
       {
         title: "Neocloud disclosures of the last 7 days",
         description:
-          "Free list of the neocloud companies with a filing (SEC EDGAR / TDnet) or a newly recorded number in the last 7 days. The filings, summaries and how each number moved are the per-call URL in `full` (0.001 USDC, x402 on Solana).",
+          "The neocloud companies with a filing (SEC EDGAR / TDnet) or a newly recorded number in the last 7 days. The filings with summaries and how each number moved are the per-call endpoint GET /api/neocloud/digest?view=full.",
         inputSchema: z.object({}),
         annotations: { title: "Neocloud disclosures of the last 7 days", ...RO },
       },
@@ -430,13 +433,13 @@ const handler = createMcpHandler(
     server.registerTool(
       "portfolio_get",
       {
-        title: "Get weekly portfolio (US/JP)",
+        title: "Get the last weekly selection (US/JP)",
         description:
-          "Current Claude-selected equity portfolio (weights, thesis, catalyst target dates) for the US or JP book.",
+          "The weekly selection as last made, US or JP book: weights, thesis and condition target dates per holding, with selected_on (the week it was made) and last_updated. The selection is no longer run every week, so it may be old. Not investment advice.",
         inputSchema: z.object({ market: z.enum(["us", "jp"]).default("us") }),
         // FREE, read-only. Serves committed research; no external calls, no writes.
         annotations: {
-          title: "Get weekly portfolio (US/JP)",
+          title: "Get the last weekly selection (US/JP)",
           readOnlyHint: true,
           destructiveHint: false,
           idempotentHint: true,
@@ -451,9 +454,11 @@ const handler = createMcpHandler(
         const earnings = await getEarningsDates();
         const today = new Date().toISOString().slice(0, 10);
         const cur = file?.current ?? null;
-        if (!cur) return text({ market, error: "no current portfolio" });
+        if (!cur) return text({ market, error: "no selection on record" });
         return text({
           market,
+          selected_on: cur.week_of,
+          ...freeMeta(newest(file?.updated_at, cur.generated_at)),
           week_of: cur.week_of,
           generated_at: cur.generated_at,
           model: cur.model,
@@ -477,7 +482,7 @@ const handler = createMcpHandler(
       {
         title: "List dated catalysts",
         description:
-          "Dated numeric catalysts sorted by target_date (ascending). Filter by date range, ticker, or theme (series).",
+          "Dated numeric conditions (catalysts) sorted by target_date (ascending), with their verdicts. Filter by date range, ticker, or theme (series). Not investment advice.",
         annotations: {
           title: "List dated catalysts",
           readOnlyHint: true,
@@ -535,7 +540,7 @@ const handler = createMcpHandler(
       {
         title: "Get Physical-AI scoreboard",
         description:
-          "Free scoreboard: hit/partial/miss tally of the Physical-AI dated catalysts, overall and per article.",
+          "Hit / partial / miss tally of the Physical-AI dated conditions, overall and per article. Not investment advice.",
         inputSchema: z.object({}),
         annotations: {
           title: "Get Physical-AI scoreboard",
@@ -584,7 +589,7 @@ const handler = createMcpHandler(
       {
         title: "Get a theme",
         description:
-          "Free view of one theme: members with ticker, company, next earnings (primary source only), next event date and whether a Solana token exists, plus the per-call URL of the full theme (0.01 USDC, x402 on Solana).",
+          "One theme: members with ticker, company, next earnings (primary source only), each member's dated conditions with their verdicts and evidence URLs, and the Solana token mints, with last_updated. Not investment advice.",
         inputSchema: z.object({ theme: z.string().describe("Theme id, e.g. neocloud-us") }),
         annotations: { title: "Get a theme", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
@@ -592,7 +597,7 @@ const handler = createMcpHandler(
         const [themes, rec, solana] = await Promise.all([getThemes(), loadRecords(), getSolanaStocks().catch(() => null)]);
         const t = findTheme(themes, theme);
         if (!t) return text({ error: "theme not found", theme });
-        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10)));
+        return text({ ...freeMeta(recordsUpdatedAt(rec)), ...themeFullBody(t, rec, solana, new Date().toISOString().slice(0, 10)) });
       },
     );
 
@@ -602,7 +607,7 @@ const handler = createMcpHandler(
       {
         title: "Get a tokenized stock on Solana",
         description:
-          "Free view of one tokenized stock on Solana (xStocks / Ondo Global Markets): tokens and mints, the next earnings date (primary source only; status confirmed / not_announced / unverified), condition counts, the latest verdict, and the per-call URL of the full record (x402, USDC on Solana). Field reference: /docs.",
+          "One tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack Securities): tokens and mints, the next earnings date (primary source only; status confirmed / not_announced / unverified), condition counts and the latest verdict, with last_updated. The company's SEC filings and XBRL financials are the per-call endpoint GET /api/solana-stocks/{ticker}?view=full. Field reference: /docs. Not investment advice.",
         annotations: {
           title: "Get a tokenized stock on Solana",
           readOnlyHint: true,
@@ -617,7 +622,7 @@ const handler = createMcpHandler(
       async ({ ticker }) => {
         const { file, rec, today } = await loadSolanaStocks();
         const body = freeBody(ticker, file, rec, today);
-        return text(body ?? { error: "ticker not found", ticker: ticker.toUpperCase() });
+        return text(body ? { ...freeMeta(file.updated_at ?? null), ...body } : { error: "ticker not found", ticker: ticker.toUpperCase() });
       },
     );
 
@@ -625,12 +630,12 @@ const handler = createMcpHandler(
     server.registerTool(
       "signal_get",
       {
-        title: "Get directional signals (x402 paid twin)",
+        title: "Get pre-generated signals",
         description:
-          "Pre-generated directional signals for a ticker or theme. This is the resource with a paid x402 testnet twin (see `payment`); the values here are read-only committed data.",
+          "Pre-generated signals for a ticker or theme, as committed (read-only). A paid testnet twin of this resource exists for x402 demos (see `payment`). Not investment advice.",
         // Read here is FREE; the paid gate is the HTTP twin /api/testnet/signal.
         annotations: {
-          title: "Get directional signals (x402 paid twin)",
+          title: "Get pre-generated signals",
           readOnlyHint: true,
           destructiveHint: false,
           idempotentHint: true,

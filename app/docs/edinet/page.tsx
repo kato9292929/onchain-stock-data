@@ -37,7 +37,7 @@ export default function EdinetDocsPage() {
         </p>
       </header>
 
-      <Section id="connect" title="Connect (MCP)">
+      <Section id="connect" title="Free: connect (MCP)">
         <p>
           Server URL: <Code>{MCP_URL}</Code> — Streamable HTTP, no sign-in (the data is public). In Claude: Customize → Connectors → Add
           custom connector, and paste the URL.
@@ -45,7 +45,7 @@ export default function EdinetDocsPage() {
         <p>All tools are read-only (readOnlyHint: true, destructiveHint: false). The same server also carries this site&apos;s other free tools.</p>
       </Section>
 
-      <Section id="tools" title="Tools">
+      <Section id="tools" title="Free: tools">
         <p>
           <Code>search_company</Code> — <b>query</b>: a securities code (7203), an English name (Toyota) or a Japanese name (トヨタ). Returns
           up to 10 listed companies with the 4-character code and the English name from EDINET&apos;s code list; when EDINET has no English
@@ -63,7 +63,7 @@ export default function EdinetDocsPage() {
         <p>Limits: get_company_events reads EDINET live (cached) and is limited per client to 30 calls a minute.</p>
       </Section>
 
-      <Section id="details" title={`Details per call (${price} USDC or 0.75 JPYC)`}>
+      <Section id="details" title={`Paid: details per call (${price} USDC or 0.75 JPYC)`}>
         <p>
           <Code>GET {PUBLIC_BASE_URL}/api/edinet/company/{"{code}"}</Code> — paid with x402 (exact): {price} USDC on Solana, or 0.75 JPYC on Polygon (EIP-3009). One English text plus the
           same data as JSON:
@@ -74,6 +74,13 @@ export default function EdinetDocsPage() {
           <li>Share buybacks (180 days): each resolution, cap, months bought, cumulative and progress.</li>
           <li>Extraordinary reports (365 days): the reasons and their contents as above.</li>
           <li>Financials: the latest annual securities report&apos;s five-year table, normalized keys, ratios (computed ones marked). <Code>?as_filed=1</Code> returns the table as filed.</li>
+        </ul>
+        <p>The other paid EDINET endpoints (USDC on Solana, x402 exact):</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><Code>GET /api/edinet/financials/{"{code}"}</Code> — the latest annual securities report&apos;s key figures (0.001 USDC).</li>
+          <li><Code>GET /api/edinet/{"{code}"}</Code> — large shareholding reports on the company in the last 180 days (0.001 USDC).</li>
+          <li><Code>GET /api/edinet/signals?date=YYYY-MM-DD</Code> — one day&apos;s large shareholding reports that match the published filters (0.01 USDC; free when none match).</li>
+          <li><Code>GET /api/edinet/filings?date=YYYY-MM-DD</Code> — every document filed on EDINET that day (0.005 USDC; free when there are none).</li>
         </ul>
         <p>
           A request that fails before delivery (unknown code 404, EDINET unavailable 502) is not charged. Discovery:{" "}

@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
  *                                       key contracts), each with its document
  * GET /api/neocloud/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on
  *                                       Solana) — every number over time, the
- *                                       conditions and verdicts, the documents
+ *                                       documents and filings (no conditions or
+ *                                       verdicts since 2026-12-07)
  *
  * The 23 neocloud members (US 18, JP 5). Anything else is 404 before any
  * challenge, and the 402 names this ticker's own URL. Static reads only.
@@ -43,8 +44,8 @@ const paidGet = withSolanaUsdcMicroPaywallAt(
     units: PER_CALL_PRICE.base_units,
     description:
       "One neocloud company in one call: every disclosed number over time (contracted and energized MW, backlog / " +
-      "RPO, revenue and capex guidance, financing, key contracts) with the filing URL and date of each, the " +
-      "company's conditions and verdicts, and its recent filings. Field reference: /docs.",
+      "RPO, revenue and capex guidance, financing, key contracts) with the filing URL and date of each, and " +
+      "its recent filings. Field reference: /docs.",
     resourceOf: (req) => `/api/neocloud/${encodeURIComponent(tickerOf(req))}?view=full`,
   },
 );

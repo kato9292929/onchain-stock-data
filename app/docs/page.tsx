@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PER_CALL_PRICE, PUBLIC_BASE_URL, THEME_CALL_PRICE } from "@/lib/x402";
+import { PER_CALL_PRICE, PUBLIC_BASE_URL } from "@/lib/x402";
 
 export const metadata = { title: "API fields — Onchain Stock Data" };
 
@@ -41,12 +41,12 @@ export default function DocsPage() {
       <header className="space-y-2">
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">API fields</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-slate-500">
-          What each field in the responses means and where it comes from. Responses carry data only. Paid views are{" "}
-          {PER_CALL_PRICE.usdc} USDC per call on Solana (x402 exact); discovery:{" "}
-          <Link href="/.well-known/x402.json" className="text-sky-700 hover:underline">
-            /.well-known/x402.json
+          What each field in the responses means and where it comes from. Responses carry data only; nothing here is
+          investment advice. What is covered, with each count&apos;s date and source:{" "}
+          <Link href="/coverage" className="text-sky-700 hover:underline">
+            /coverage
           </Link>
-          . Japanese companies (EDINET) in English, MCP and per call:{" "}
+          . Japanese companies (EDINET) in English:{" "}
           <Link href="/docs/edinet" className="text-sky-700 hover:underline">
             /docs/edinet
           </Link>
@@ -54,10 +54,20 @@ export default function DocsPage() {
         </p>
       </header>
 
+      <Section id="free-and-paid" title="Free (MCP) and paid (per call)">
+        <Fields
+          rows={[
+            ["free", `Searching, lists and anything with a judgment — the weekly selection (no longer run), conditions and verdicts, hit rates, themes. The MCP server ${PUBLIC_BASE_URL}/api/mcp (no account, no key) and the JSON endpoints /api/alpha/portfolio, /api/alpha/jp/portfolio, /api/alpha/portfolio/scorecard, /api/alpha/jp/scorecard, /api/alpha/jp/catalysts, /api/catalyst/{ticker}, /api/themes, /api/themes/{theme} (?view=full too), /api/solana-stocks/{ticker}, /api/neocloud/{ticker}, /api/neocloud/digest. Each Selection answer carries last_updated and notice (not investment advice).`],
+            ["paid", `Per-company facts, per call over x402: /api/edinet/company/{code}, /api/edinet/financials/{code}, /api/edinet/{code}, /api/edinet/signals?date=, /api/edinet/filings?date=, /api/neocloud/{ticker}?view=full, /api/neocloud/digest?view=full, /api/solana-stocks/{ticker}?view=full. No paid answer carries a condition, verdict or signal. Listed with prices at /.well-known/x402.json.`],
+            ["closed", "POST /api/alpha/catalyst/submit and GET /api/alpha/catalyst/{id}/score: 410 since 2026-12-07, nothing charged."],
+          ]}
+        />
+      </Section>
+
       <Section id="payment" title="Payment">
         <Fields
           rows={[
-            ["price", `x402 exact, USDC on Solana: ${PER_CALL_PRICE.usdc} USDC per call (a whole theme ${THEME_CALL_PRICE.usdc} USDC). The 402 names the URL requested.`],
+            ["price", `x402 exact, USDC on Solana: ${PER_CALL_PRICE.usdc} USDC per call for the per-company views; the EDINET endpoints are priced each (/.well-known/x402.json). /api/edinet/company/{code} also takes 0.75 JPYC on Polygon. The 402 names the URL requested.`],
             ["settlement", "The body is sent as soon as the facilitator's /settle succeeds. Afterwards the settlement transaction is checked on Solana with our own RPC (getTransaction: succeeded, the exact amount of USDC into our payTo). A failed or unmatched check is marked on the delivery record and logged; a wallet whose payment did not match is refused with 402 from then on."],
             ["not charged", "A request that fails before delivery (bad input 400, unknown 404, upstream 5xx) is not settled."],
             ["refetch", "X-Payment-Refetch: <payment_id> with the same payment header returns the recorded body of that payment for the same URL (8 days). Another URL, or no record, is 404."],
@@ -70,9 +80,9 @@ export default function DocsPage() {
         <Fields
           rows={[
             ["GET /api/neocloud/{ticker}", "Free. One of the 23 neocloud companies (neocloud-us 18, neocloud-jp 5): next_earnings and latest — the latest row per item, null where nothing is disclosed — plus metric_rows and full (the per-call URL)."],
-            [`GET /api/neocloud/{ticker}?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC. latest, series (every row, item order, oldest first), conditions and latest_verdict, documents (the URLs the rows come from) and filings.`],
+            [`GET /api/neocloud/{ticker}?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC. latest, series (every row, item order, oldest first), documents (the URLs the rows come from) and filings. No conditions or verdicts (free in /api/catalyst/{ticker}).`],
             ["GET /api/neocloud/digest", "Free. window (the last 7 days, today included) and the companies with a filing or a newly recorded number in it: filings, forms, new_metrics, latest_disclosed_at."],
-            [`GET /api/neocloud/digest?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC. Per company: filings (form, title, filed_at, url), summaries (signals recorded from the filings) and metric_changes (each new row with previous and change).`],
+            [`GET /api/neocloud/digest?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC. Per company: filings (form, title, filed_at, url), summaries (claims recorded from the filings, with their basis and source) and metric_changes (each new row with previous and change).`],
             ["item", "contracted_power_mw (contracted power capacity), energized_mw (energized / billing capacity), backlog_usd (backlog or RPO), revenue_guidance, capex_guidance, financing (notes, loans, equity), key_contracts (customer, value, term, MW)."],
             ["value / unit", "The number as the document states it. MW for the two power items; otherwise the full amount in USD or JPY. null means the document was read and does not state it. No estimates."],
             ["low / high / period", "Guidance given as a range, and the period it covers (e.g. FY2026, Q4 2026)."],
@@ -92,12 +102,12 @@ export default function DocsPage() {
         <Fields
           rows={[
             ["GET /api/solana-stocks/{ticker}", "Free. Tokenized stock on Solana: tokens and mints, next_earnings, condition_count, result_counts, latest_verdict."],
-            ["GET /api/solana-stocks/{ticker}?view=full", "Paid when the company files with the SEC or has a condition; otherwise the free view at no cost. Adds sec (cik, company, filings: the latest 20 with form / filed / report_date / accession / url; financials: revenue, operating_income, net_income, eps_diluted, cash, shares_outstanding — each with tag, unit and quarterly / annual / instant values, every value with form, filed and accession), conditions (full rows), financials (TDnet for Japan), signals. SEC unreachable → 502, not charged."],
+            ["GET /api/solana-stocks/{ticker}?view=full", "Paid when the company files with the SEC; otherwise the free view at no cost. Facts only: tokens, next_earnings, sec (cik, company, filings: the latest 20 with form / filed / report_date / accession / url; financials: revenue, operating_income, net_income, eps_diluted, cash, shares_outstanding — each with tag, unit and quarterly / annual / instant values, every value with form, filed and accession) and financials (TDnet for Japan). No conditions, verdicts or signals. SEC unreachable → 502, not charged."],
             ["GET /api/catalyst/{ticker}?view=free", "Free. Any company with a condition (US / JP Weekly, sector themes, neocloud, Physical AI): identity, next_earnings, counts, latest_verdict."],
-            ["GET /api/catalyst/{ticker}", "Paid when the company has a condition; a covered company without one gets the free view at no cost. Adds conditions, financials, signals. Both views carry themes (the theme ids the company belongs to)."],
+            ["GET /api/catalyst/{ticker}", "Free (since 2026-12-07). Adds conditions, financials, signals. Both views carry themes (the theme ids the company belongs to), last_updated and notice."],
             ["GET /api/themes", "Free. themes (those with active catalysts first) and, apart, selections (weekly): id, kind, title, member_count, active_catalysts, events_next_14_days, latest_article."],
             ["GET /api/themes/{theme}", "Free. lineage (editions, latest marked) and members: ticker, company, listed, group, source_article, next_earnings, next_event_date, active_catalysts, solana_token."],
-            [`GET /api/themes/{theme}?view=full`, `Paid, ${THEME_CALL_PRICE.usdc} USDC. Per member: current_catalyst, latest_verdict, status_counts, conditions (full rows with status), solana_tokens (issuer, symbol, mint).`],
+            [`GET /api/themes/{theme}?view=full`, `Free (since 2026-12-07). Per member: current_catalyst, latest_verdict, status_counts, conditions (full rows with status), solana_tokens (issuer, symbol, mint).`],
           ]}
         />
         <p className="text-[12px] text-slate-500">
@@ -156,14 +166,14 @@ export default function DocsPage() {
             ["themes", "Theme ids the company belongs to; Weekly rows carry the sector theme of the pick (e.g. semiconductor-supply-chain-jp)."],
             ["judged_at", "When the result was given."],
             ["evidence_url", "The disclosure the result was judged against (first of evidence_urls)."],
-            ["reasoning (paid)", "What was observed against the question."],
-            ["evaluator (paid)", "Who judged: the model name, or the chat operation."],
-            ["verdict_history (paid)", "Earlier results and why they were corrected. A result is never overwritten in place."],
+            ["reasoning (full view)", "What was observed against the question."],
+            ["evaluator (full view)", "Who judged: the model name, or the chat operation."],
+            ["verdict_history (full view)", "Earlier results and why they were corrected. A result is never overwritten in place."],
           ]}
         />
       </Section>
 
-      <Section id="financials" title="financials (paid)">
+      <Section id="financials" title="financials">
         <p className="text-[13px] text-slate-600">
           The latest disclosed figures, extracted mechanically from the filing by <code>npm run fetch:financials</code>{" "}
           (no API key, no model). A value the filing does not tag is null; nothing is derived or estimated.
