@@ -27,16 +27,29 @@ test("withPaywall advertises both Base and Solana legs + internal bypass", async
   assert.match(src, /true, \/\/ syncFacilitatorOnStart/);
 });
 
-// Claude Portfolio (US + JP) and Catalyst scoring are paid via the shared
-// Solana-only withSolanaOnlyPaywall at $0.01. The free human view stays the
-// HTML pages.
-const PAID_ALPHA_ROUTES = [
-  ["app/api/alpha/portfolio/current/route.ts", "/api/alpha/portfolio/current"],
-  ["app/api/alpha/portfolio/scorecard/route.ts", "/api/alpha/portfolio/scorecard"],
-  ["app/api/alpha/jp/portfolio/current/route.ts", "/api/alpha/jp/portfolio/current"],
-  ["app/api/alpha/jp/scorecard/route.ts", "/api/alpha/jp/scorecard"],
-  ["app/api/alpha/jp/catalysts/route.ts", "/api/alpha/jp/catalysts"],
+// Selection (portfolios, scorecards, JP catalysts, per-company catalysts, themes) is free since
+// 2026-12-07: no paywall, and every answer carries last_updated and the not-advice notice.
+const FREE_SELECTION_ROUTES = [
+  "app/api/alpha/portfolio/route.ts",
+  "app/api/alpha/jp/portfolio/route.ts",
+  "app/api/alpha/portfolio/scorecard/route.ts",
+  "app/api/alpha/jp/scorecard/route.ts",
+  "app/api/alpha/jp/catalysts/route.ts",
+  "app/api/catalyst/[ticker]/route.ts",
+  "app/api/themes/[theme]/route.ts",
 ];
+
+test("Selection routes are free and carry last_updated + the not-advice notice", async () => {
+  for (const file of FREE_SELECTION_ROUTES) {
+    const src = await routeSrc(file);
+    assert.doesNotMatch(src, /Paywall/, `${file} must not ask for payment`);
+    assert.match(src, /freeMeta\(/, `${file} carries last_updated and the notice`);
+    assert.doesNotMatch(src, /USDC|price_usdc/, `${file} must not point at a paid endpoint`);
+  }
+  for (const file of ["app/api/alpha/portfolio/current/route.ts", "app/api/alpha/jp/portfolio/current/route.ts"]) {
+    assert.match(await routeSrc(file), /from "\.\.\/route"/, `${file} serves its parent`);
+  }
+});
 
 // Closed 2026-12-07: answered 410 with no paywall, so nothing can be charged.
 const CLOSED_ROUTES = ["app/api/alpha/catalyst/submit/route.ts", "app/api/alpha/catalyst/[catalyst_id]/score/route.ts"];
@@ -49,17 +62,3 @@ test("catalyst submit / score are closed: 410, never paywalled", async () => {
   }
 });
 
-test("Claude Portfolio + Catalyst routes are Solana-only at $0.01", async () => {
-  for (const [file, resourcePath] of PAID_ALPHA_ROUTES) {
-    const src = await routeSrc(file);
-    assert.match(src, /withSolanaOnlyPaywall\(/, `${file} uses withSolanaOnlyPaywall`);
-    assert.doesNotMatch(
-      src,
-      /\bwithPaywall\(/,
-      `${file} must not fall back to the dual-leg wrapper — Base is not advertised (docs/facilitator-design.md)`,
-    );
-    assert.match(src, /"\$0\.01"/, `${file} priced at $0.01`);
-    assert.match(src, new RegExp(`"${resourcePath.replace(/[/:]/g, "\\$&")}"`), `${file} resourcePath`);
-    assert.match(src, /corsPreflight/, `${file} exposes OPTIONS/CORS`);
-  }
-});

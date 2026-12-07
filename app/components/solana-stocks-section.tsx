@@ -50,8 +50,8 @@ export async function SolanaStocksSection({ preview }: { preview?: number } = {}
           Every equity token issued on Solana by xStocks ({counts.xStocks.toLocaleString()}), Ondo Global
           Markets ({counts.Ondo.toLocaleString()}) and Backpack Securities ({counts.Backpack.toLocaleString()}; {counts.Sunrise} of them listed via Sunrise), with its mint. Per call, each US-listed company&apos;s own
           SEC filings and XBRL financials (revenue, operating income, net income, EPS, cash, shares), each value
-          with its filing — plus, for {counts.covered} of them, a dated condition scored HIT / PARTIAL / MISS.{" "}
-          <span className="font-semibold text-slate-700">{PER_CALL_PRICE.usdc} USDC per call</span> over x402.
+          with its filing: <span className="font-semibold text-slate-700">{PER_CALL_PRICE.usdc} USDC per call</span> over x402.
+          For {counts.covered} of them, a dated condition scored HIT / PARTIAL / MISS is free to read (not investment advice).
         </p>
         <p className="text-[12px] text-slate-400">
           Next earnings is shown only where a primary source states it (the company&apos;s own announcement);

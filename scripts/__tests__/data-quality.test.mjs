@@ -283,7 +283,7 @@ test("/api/catalyst free and paid views are data only, with full rows", () => {
   assert.equal(free.latest_verdict.id, "jp-weekly-2026-10-05-6920");
   assert.equal(free.latest_verdict.question, "受注が前四半期比増加");
   assert.equal(free.latest_verdict.evidence_url, "https://www.release.tdnet.info/inbs/y.pdf");
-  assert.equal(free.full.url, "https://osd/api/catalyst/6920");
+  assert.equal(free.full, undefined, "free answers never point at a paid endpoint");
   assert.equal(free.financials, undefined);
 
   const full = catalystFullBody("6920", REC, "2026-11-05");
@@ -297,7 +297,7 @@ test("/api/catalyst free and paid views are data only, with full rows", () => {
   }
   const draft = catalystFreeBody("1807", REC, "2026-11-05", "https://osd");
   assert.equal(draft.researched, false);
-  assert.equal(draft.full, null);
+  assert.equal(draft.full, undefined);
 });
 
 // ── 5. the audit of conditions already on record ──────────────────────────

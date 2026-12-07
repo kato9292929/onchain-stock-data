@@ -4,7 +4,7 @@ import { conditionsFor } from "@/lib/company-record";
 import { getSolanaStocks } from "@/lib/solana-stocks";
 import { loadRecords } from "@/lib/solana-stocks-load";
 import { findTheme, getThemes, themeFreeBody, themeFullBody } from "@/lib/themes";
-import { PUBLIC_BASE_URL, THEME_CALL_PRICE } from "@/lib/x402";
+import { PUBLIC_BASE_URL } from "@/lib/x402";
 import { SolanaMark } from "../../components/solana-mark";
 import { NeocloudMetricsTable, formatMetric } from "../../components/neocloud-metrics-table";
 import { isNeocloudTheme, metricSeries, neocloudCompanies } from "@/lib/neocloud";
@@ -27,10 +27,9 @@ export default async function ThemePage({ params }: { params: Promise<{ theme: s
   if (!theme) notFound();
   const today = new Date().toISOString().slice(0, 10);
   const lang = await getLang();
-  const free = themeFreeBody(theme, rec, solana, today, PUBLIC_BASE_URL);
+  const free = themeFreeBody(theme, rec, solana, today);
   // The page shows each member's current catalyst; the JSON with every row is the paid view.
   const current = new Map(themeFullBody(theme, rec, solana, today).members.map((m) => [m.ticker, m.current_catalyst]));
-  const fullUrl = free.full.url;
   const neocloud = isNeocloudTheme(theme)
     ? neocloudCompanies(themes)
         .filter((c) => c.theme === theme.id)
@@ -247,25 +246,18 @@ export default async function ThemePage({ params }: { params: Promise<{ theme: s
 
       {neocloud && <NeocloudMetricsTable companies={neocloud} lang={lang} />}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-[#0a152d] text-white shadow-sm">
-        <div className="h-1 w-full bg-gradient-to-r from-[#00FFA3] to-[#DC1FFF]" />
-        <div className="space-y-3 p-6">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="font-outfit text-xl font-semibold">Whole theme, per call</h2>
-            <span className="font-outfit text-xl font-semibold tabular-nums">{THEME_CALL_PRICE.usdc} USDC</span>
-          </div>
-          <p className="text-[13px] text-slate-300">
-            Every member&apos;s catalysts with structured conditions and the source document, the latest verdict with its
-            evidence URL, and the Solana mints — as JSON, x402 exact on Solana. Fields:{" "}
-            <Link href="/docs" className="text-sky-300 hover:underline">
-              /docs
-            </Link>
-          </p>
-          <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-white/5 p-3 text-[12px] text-slate-200">
-            <code>{`curl -i "${fullUrl}"   # 402 → pay → 200
-curl "${PUBLIC_BASE_URL}/api/themes/${theme.id}"   # free member list`}</code>
-          </pre>
-        </div>
+      <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="font-outfit text-lg font-semibold">As JSON (free)</h2>
+        <p className="text-[13px] text-slate-600">
+          For information only; not investment advice. Fields:{" "}
+          <Link href="/docs" className="text-sky-700 hover:underline">
+            /docs
+          </Link>
+        </p>
+        <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-3 text-[12px] text-slate-700">
+          <code>{`curl "${PUBLIC_BASE_URL}/api/themes/${theme.id}"             # member list
+curl "${PUBLIC_BASE_URL}/api/themes/${theme.id}?view=full"   # every member's catalysts and verdicts`}</code>
+        </pre>
       </section>
     </div>
   );

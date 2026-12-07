@@ -46,7 +46,7 @@ function identity(ticker: string, rec: Records) {
 }
 
 /** Free view: who, next earnings, how many conditions, the latest verdict. */
-export function catalystFreeBody(ticker: string, rec: Records, today: string, baseUrl: string) {
+export function catalystFreeBody(ticker: string, rec: Records, today: string) {
   const { want, rows, head } = identity(ticker, rec);
   const access = catalystAccess(want, rec);
   if (access === "not-found") return null;
@@ -57,19 +57,10 @@ export function catalystFreeBody(ticker: string, rec: Records, today: string, ba
     condition_count: rows.length,
     result_counts: resultCounts(rows),
     latest_verdict: latestVerdict(rows),
-    full:
-      access === "paid"
-        ? {
-            url: `${baseUrl}/api/catalyst/${encodeURIComponent(want)}`,
-            price_usdc: "0.001",
-            network: "solana",
-            scheme: "exact",
-          }
-        : null,
   };
 }
 
-/** Paid view: every condition in full, disclosed financials, signals. */
+/** Full view (free since 2026-12-07): every condition in full, disclosed financials, signals. */
 export function catalystFullBody(ticker: string, rec: Records, today: string) {
   const { want, rows, fin, head } = identity(ticker, rec);
   if (catalystAccess(want, rec) === "not-found") return null;

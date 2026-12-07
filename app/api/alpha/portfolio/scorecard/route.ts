@@ -8,7 +8,8 @@ import {
   US_AUTOREGISTER_FROM,
   evaluationCoverage,
 } from "@/lib/evaluation-coverage";
-import { corsPreflight, withSolanaOnlyPaywall } from "@/lib/x402-route";
+import { corsPreflight, withPublicCors } from "@/lib/x402-route";
+import { freeMeta } from "@/lib/free-notice";
 import { weeklyRows } from "@/lib/company-record";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Scorecard for the Claude US Portfolio: catalyst hit-rate and the most recent
- * catalyst evaluations. Paid x402 endpoint (Solana USDC); internal callers
+ * catalyst evaluations. FREE since 2026-12-07 (not investment advice). Internal callers
  * bypass with `X-Internal-Key`.
  *
  * NO returns / benchmark comparison. This endpoint used to carry
@@ -119,6 +120,7 @@ const handler = async (): Promise<NextResponse> => {
     : null;
 
   return NextResponse.json({
+    ...freeMeta(last_verdict_at),
     as_of,
     last_verdict_at,
     hit_rate,
@@ -129,11 +131,8 @@ const handler = async (): Promise<NextResponse> => {
 
 void JUDGED;
 
-export const GET = withSolanaOnlyPaywall(handler, {
-  price: "$0.01",
-  description:
-    "Claude US Portfolio scorecard - catalyst hit-rate, recent verdicts, and `coverage` (whether every selected week reached the scorer). No returns / benchmark data. `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` and `coverage.unregistered` for that.",
-  resourcePath: "/api/alpha/portfolio/scorecard",
-});
+// `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` (also
+// `last_updated`) and `coverage.unregistered` for that.
+export const GET = withPublicCors(handler);
 
 export const OPTIONS = () => corsPreflight();

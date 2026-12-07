@@ -5,7 +5,8 @@ import {
   type PortfolioEvaluation,
 } from "@/lib/data";
 import { evaluationCoverage } from "@/lib/evaluation-coverage";
-import { corsPreflight, withSolanaOnlyPaywall } from "@/lib/x402-route";
+import { corsPreflight, withPublicCors } from "@/lib/x402-route";
+import { freeMeta } from "@/lib/free-notice";
 import { weeklyRows } from "@/lib/company-record";
 
 export const runtime = "nodejs";
@@ -14,8 +15,8 @@ export const dynamic = "force-dynamic";
 /**
  * Scorecard for the Claude JP Portfolio: catalyst hit-rate and the most recent
  * catalyst evaluations. Mirror of the US scorecard minus the benchmark index
- * (JP tracks catalyst verdicts only, not an index). Paid x402 endpoint
- * (Solana USDC); internal callers bypass with `X-Internal-Key`.
+ * (JP tracks catalyst verdicts only, not an index). FREE since 2026-12-07 (not investment advice).
+ * Internal callers bypass with `X-Internal-Key`.
  */
 /** Sort key: judged evaluations first (newest evaluated_at), then by week. */
 function recencyKey(e: PortfolioEvaluation): number {
@@ -90,6 +91,7 @@ const handler = async (): Promise<NextResponse> => {
     : null;
 
   return NextResponse.json({
+    ...freeMeta(last_verdict_at),
     as_of,
     last_verdict_at,
     hit_rate,
@@ -98,11 +100,8 @@ const handler = async (): Promise<NextResponse> => {
   });
 };
 
-export const GET = withSolanaOnlyPaywall(handler, {
-  price: "$0.01",
-  description:
-    "Claude JP Portfolio scorecard - catalyst hit-rate and `coverage` (whether every selected week reached the scorer). No benchmark index. `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` and `coverage.unregistered` for that.",
-  resourcePath: "/api/alpha/jp/scorecard",
-});
+// `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` (also
+// `last_updated`) and `coverage.unregistered` for that.
+export const GET = withPublicCors(handler);
 
 export const OPTIONS = () => corsPreflight();

@@ -376,7 +376,7 @@ const handler = createMcpHandler(
         const [themes, rec, solana] = await Promise.all([getThemes(), loadRecords(), getSolanaStocks().catch(() => null)]);
         const t = findTheme(themes, market === "jp" ? "neocloud-jp" : "neocloud-us");
         if (!t) return text({ error: "theme not found" });
-        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10), PUBLIC_BASE_URL));
+        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10)));
       },
     );
     server.registerTool(
@@ -592,7 +592,7 @@ const handler = createMcpHandler(
         const [themes, rec, solana] = await Promise.all([getThemes(), loadRecords(), getSolanaStocks().catch(() => null)]);
         const t = findTheme(themes, theme);
         if (!t) return text({ error: "theme not found", theme });
-        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10), PUBLIC_BASE_URL));
+        return text(themeFreeBody(t, rec, solana, new Date().toISOString().slice(0, 10)));
       },
     );
 
@@ -616,7 +616,7 @@ const handler = createMcpHandler(
       },
       async ({ ticker }) => {
         const { file, rec, today } = await loadSolanaStocks();
-        const body = freeBody(ticker, file, rec, today, PUBLIC_BASE_URL);
+        const body = freeBody(ticker, file, rec, today);
         return text(body ?? { error: "ticker not found", ticker: ticker.toUpperCase() });
       },
     );

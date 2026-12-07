@@ -75,9 +75,9 @@ test("the free surface carries no payment legs", () => {
 
 test("per-call endpoints advertise PER_CALL_PRICE, Solana-only", () => {
   const perCall = body.endpoints.filter((e) =>
-    ["/api/catalyst/:ticker", "/api/edinet/:code", "/api/solana-stocks/:ticker?view=full"].includes(e.path),
+    ["/api/edinet/:code", "/api/solana-stocks/:ticker?view=full"].includes(e.path),
   );
-  assert.equal(perCall.length, 3, "every per-call endpoint must be advertised");
+  assert.equal(perCall.length, 2, "every per-call endpoint must be advertised");
   for (const e of perCall) {
     assert.equal(e.accepts.length, 1, `${e.path} must offer exactly one leg`);
     const [leg] = e.accepts;
@@ -88,14 +88,12 @@ test("per-call endpoints advertise PER_CALL_PRICE, Solana-only", () => {
   }
 });
 
-test("the /api/alpha surface advertises $0.01 on Solana", () => {
-  const alpha = body.endpoints.filter((e) => e.path.startsWith("/api/alpha/"));
-  assert.ok(alpha.length >= 5, "the alpha surface should still be advertised");
-  for (const e of alpha) {
-    assert.equal(e.accepts.length, 1, `${e.path} must offer exactly one leg`);
-    assert.equal(e.accepts[0].network, SOLANA_NETWORK);
-    // $0.01 in atomic USDC (6 decimals).
-    assert.equal(e.accepts[0].amount, "10000", `${e.path} must charge $0.01`);
+test("selections, conditions and themes are free: never listed as paid (2026-12-07)", () => {
+  for (const e of body.endpoints) {
+    assert.doesNotMatch(e.path, /^\/api\/(alpha|catalyst|themes)\//, `${e.path} is a judgment and must not be sold`);
+  }
+  for (const p of ["/api/alpha/portfolio", "/api/alpha/jp/portfolio", "/api/catalyst/:ticker"]) {
+    assert.ok(body.free_endpoints.some((e) => e.path === p), `${p} is listed as free`);
   }
 });
 
@@ -131,8 +129,7 @@ test("resource URLs use the canonical public origin", () => {
 test("descriptors point at /docs and never advertise a model-estimated date", () => {
   const paid = body.endpoints.find((e) => e.path === "/api/solana-stocks/:ticker?view=full");
   const free = body.free_endpoints.find((e) => e.path === "/api/solana-stocks/:ticker");
-  const catalyst = body.endpoints.find((e) => e.path === "/api/catalyst/:ticker");
-  for (const e of [paid, free, catalyst]) {
+  for (const e of [paid, free]) {
     assert.match(e.description, /\/docs/);
     assert.doesNotMatch(e.description, /'model'/);
     assert.match(e.description, /primary source/);

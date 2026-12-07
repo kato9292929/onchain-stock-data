@@ -38,7 +38,7 @@ export default async function SolanaStockPage({ params }: { params: Promise<{ ti
   const { ticker: raw } = await params;
   const ticker = decodeURIComponent(raw).toUpperCase();
   const { file, rec, today } = await loadSolanaStocks();
-  const free = freeBody(ticker, file, rec, today, PUBLIC_BASE_URL);
+  const free = freeBody(ticker, file, rec, today);
   if (!free) notFound();
 
   const conditions = freeConditions(ticker, rec);
@@ -50,7 +50,8 @@ export default async function SolanaStockPage({ params }: { params: Promise<{ ti
   const fullUrl = `${PUBLIC_BASE_URL}/api/solana-stocks/${encodeURIComponent(ticker)}?view=full`;
   // Something to sell: the company files with the SEC, or this site set a condition on it.
   const secFiler = await cikFor(ticker).catch(() => null);
-  const paid = conditions.length > 0 || Boolean(secFiler);
+  // Sold only for an SEC filer: the paid view is facts (filings, financials), never conditions or verdicts.
+  const paid = Boolean(secFiler);
 
   return (
     <div className="font-inter space-y-8">
@@ -170,16 +171,10 @@ export default async function SolanaStockPage({ params }: { params: Promise<{ ti
                   </li>
                 </>
               )}
-              {conditions.length > 0 && (
-                <>
-                  <li>Every condition with its verdict (hit / partial / miss / na), the reasoning and the evidence URL</li>
-                  <li>verdict_history: earlier verdicts and why they were corrected (never overwritten)</li>
-                </>
-              )}
             </ul>
           ) : (
             <p className="text-[13px] text-slate-300">
-              {free.ticker} is not an SEC filer (an ETF or a non-US listing) and has no condition yet, so there is
+              {free.ticker} is not an SEC filer (an ETF or a non-US listing), so there is
               nothing to sell: the full view answers free (200) with the same fields as above.
             </p>
           )}

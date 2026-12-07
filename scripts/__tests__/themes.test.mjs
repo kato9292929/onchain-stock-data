@@ -128,7 +128,7 @@ test("free theme view: lineage with the latest marked, groups, members without c
   const crwv = free.members.find((m) => m.ticker === "CRWV");
   assert.equal(crwv.next_event_date, "2026-11-12");
   assert.equal(crwv.solana_token, true);
-  assert.equal(free.full.url, "https://osd/api/themes/neocloud-us?view=full");
+  assert.equal(free.full, undefined, "free answers never point at a paid endpoint");
   assert.doesNotMatch(JSON.stringify(free), /question|"note"|_meaning"|ir-fair/);
 });
 

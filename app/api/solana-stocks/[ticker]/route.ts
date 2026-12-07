@@ -4,7 +4,8 @@ import {
   withPublicCors,
   corsPreflight,
 } from "@/lib/x402-route";
-import { PER_CALL_PRICE, PUBLIC_BASE_URL } from "@/lib/x402";
+import { PER_CALL_PRICE } from "@/lib/x402";
+import { freeMeta } from "@/lib/free-notice";
 import { loadSolanaStocks } from "@/lib/solana-stocks-load";
 import {
   PAID_DESCRIPTION,
@@ -18,19 +19,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/solana-stocks/{ticker}            FREE — issuer, Solana mint, next
- *                                            earnings (primary source), condition
- *                                            counts, latest verdict
- * GET /api/solana-stocks/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on
- *                                            Solana) — every condition with
- *                                            result, evidence, reasoning and
- *                                            history; disclosed financials;
- *                                            recent signals
+ * GET /api/solana-stocks/{ticker}            FREE — issuer, Solana mint, next earnings (primary source),
+ *                                            condition counts, latest verdict; not investment advice
+ * GET /api/solana-stocks/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on Solana) for an SEC filer —
+ *                                            facts only: tokens, next earnings, financials as filed and
+ *                                            the SEC filings. No conditions, verdicts or signals (2026-12-07).
  *
- * Static reads of committed files — no market data, no model call. A ticker
- * with no condition has nothing to sell, so its full view is answered free
- * (same policy as /api/catalyst/{ticker} for unresearched companies); an
- * unknown ticker is 404 before any challenge is issued.
+ * A ticker that does not file with the SEC has nothing to sell and is answered with the free view, unpaid;
+ * an unknown ticker is 404 before any challenge is issued.
  */
 
 function tickerOf(req: NextRequest): string {
@@ -44,7 +40,7 @@ const paidGet = withSolanaUsdcMicroPaywall(
   async (req: NextRequest) => {
     const { file, rec, today } = await load();
     const ticker = tickerOf(req);
-    const body = fullBody(ticker, file, rec, today, PUBLIC_BASE_URL);
+    const body = fullBody(ticker, file, rec, today);
     if (!body) return NextResponse.json({ error: "ticker not found" }, { status: 404 });
     // The company's own SEC filings and XBRL financials (US-listed). If SEC is
     // unreachable the call fails with 502 and is not charged.
@@ -84,10 +80,8 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
       NextResponse.json({ error: "ticker not found", ticker }, { status: 404 }),
     )(req);
   }
-  if (wantsFull && access === "paid") return paidGet(req);
-  // No condition, but the company files with the SEC: its filings and
-  // financials are the full view, so it is sold like any other.
-  if (wantsFull && access === "free-only") {
+  // The paid view is the company's SEC filings and financials: sold only for an SEC filer.
+  if (wantsFull) {
     let sec = null;
     try {
       sec = await cikFor(ticker);
@@ -97,8 +91,10 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
     if (sec) return paidGet(req);
   }
 
-  // Nothing to sell (no condition and no SEC filer — an ETF or a non-US listing): the free view, unpaid.
-  return withPublicCors(async () => NextResponse.json(freeBody(ticker, file, rec, today, PUBLIC_BASE_URL)))(req);
+  // Nothing to sell (no SEC filer — an ETF or a non-US listing), or the free view asked for.
+  return withPublicCors(async () =>
+    NextResponse.json({ ...freeMeta(file.updated_at ?? null), ...freeBody(ticker, file, rec, today) }),
+  )(req);
 };
 
 export const OPTIONS = corsPreflight;

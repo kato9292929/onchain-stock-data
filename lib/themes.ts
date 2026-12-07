@@ -112,7 +112,6 @@ export function themeFreeBody(
   rec: Records,
   solana: SolanaStocksFile | null | undefined,
   today: string,
-  baseUrl: string,
 ) {
   const mr = memberRows(theme, rec, today);
   const list = mr.map(({ m, rows }) => ({
@@ -138,16 +137,10 @@ export function themeFreeBody(
     active_catalysts: list.reduce((n, x) => n + x.active_catalysts, 0),
     ...(isNeocloudTheme(theme) ? { power_totals: neocloudPowerTotals(theme, rec) } : {}),
     members: list,
-    full: {
-      url: `${baseUrl}/api/themes/${encodeURIComponent(theme.id)}?view=full`,
-      price_usdc: "0.01",
-      network: "solana",
-      scheme: "exact",
-    },
   };
 }
 
-/** GET /api/themes/{theme}?view=full — paid: every member's catalysts by status, latest verdict, mints. */
+/** GET /api/themes/{theme}?view=full — free since 2026-12-07: every member's catalysts by status, latest verdict, mints. */
 export function themeFullBody(
   theme: ThemeDef,
   rec: Records,

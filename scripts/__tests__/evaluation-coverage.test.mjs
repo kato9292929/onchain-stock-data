@@ -169,7 +169,7 @@ test("both scorecards describe as_of the same way, and point at coverage", () =>
     assert.match(
       src,
       /NOT a freshness signal/,
-      `${r}: the 402 a buyer reads before paying must say so`,
+      `${r}: the route must say so`,
     );
     assert.match(
       src,

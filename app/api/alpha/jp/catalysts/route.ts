@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readExternalCatalysts } from "@/lib/external-catalysts";
-import { corsPreflight, withSolanaOnlyPaywall } from "@/lib/x402-route";
+import { corsPreflight, withPublicCors } from "@/lib/x402-route";
+import { freeMeta } from "@/lib/free-notice";
 import { externalRow } from "@/lib/company-record";
 
 export const runtime = "nodejs";
@@ -15,8 +16,7 @@ export const dynamic = "force-dynamic";
  * This endpoint is kept for back-compat and returns whatever JP entries remain
  * in the external-catalysts store; new JP coverage flows through the portfolio.
  *
- * Paid x402 endpoint (Solana USDC); internal callers bypass with
- * `X-Internal-Key`.
+ * FREE since 2026-12-07 (not investment advice; carries last_updated).
  *
  * NOTE: each catalyst's `target_date` is an ESTIMATE from past reporting
  * cadence, not the company's confirmed earnings date. The judge runs on
@@ -47,17 +47,15 @@ const handler = async (): Promise<NextResponse> => {
       };
     });
 
+  const last = jp.map((c) => c.judged_at).filter((d): d is string => typeof d === "string").sort().pop() ?? null;
   return NextResponse.json({
+    ...freeMeta(last),
     source: "osd_jp_coverage",
     count: jp.length,
     catalysts: jp,
   });
 };
 
-export const GET = withSolanaOnlyPaywall(handler, {
-  price: "$0.01",
-  description: "Claude JP dated catalysts (legacy back-compat surface).",
-  resourcePath: "/api/alpha/jp/catalysts",
-});
+export const GET = withPublicCors(handler);
 
 export const OPTIONS = () => corsPreflight();
