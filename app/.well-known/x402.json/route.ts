@@ -10,6 +10,13 @@ import {
   PUBLIC_BASE_URL,
   THEME_CALL_PRICE,
   EDINET_PRICE_UNITS,
+  EDINET_PRICE_JPYC,
+  ASSET_POLYGON_JPYC,
+  JPYC_EIP712_EXTRA,
+  JPYC_MAX_TIMEOUT_SECONDS,
+  PAY_TO_POLYGON_JPYC,
+  POLYGON_NETWORK,
+  jpycAtomic,
   resourceUrl,
   SOLANA_NETWORK,
 } from "@/lib/x402";
@@ -33,6 +40,8 @@ interface AcceptLeg {
   asset: string;
   payTo: string;
   resource: string;
+  maxTimeoutSeconds?: number;
+  extra?: Record<string, string>;
 }
 
 /**
@@ -57,6 +66,20 @@ function solanaOnlyLeg(resourcePath: string, baseUnits: string): AcceptLeg[] {
       resource: resourceUrl(resourcePath),
     },
   ];
+}
+
+/** The JPYC leg (Polygon, EIP-3009, settled by CDP) — the same values the route's 402 carries. */
+function jpycLeg(resourcePath: string, jpyc: string): AcceptLeg {
+  return {
+    scheme: "exact",
+    network: POLYGON_NETWORK,
+    amount: jpycAtomic(jpyc),
+    asset: ASSET_POLYGON_JPYC,
+    payTo: PAY_TO_POLYGON_JPYC,
+    resource: resourceUrl(resourcePath),
+    maxTimeoutSeconds: JPYC_MAX_TIMEOUT_SECONDS,
+    extra: { ...JPYC_EIP712_EXTRA },
+  };
 }
 
 /** The $0.01 surface, in atomic USDC. */
@@ -149,8 +172,11 @@ export function GET(): NextResponse {
         path: "/api/edinet/company/:code",
         method: "GET",
         description:
-          "Everything in one listed Japanese company's EDINET filings in one call, as one English text plus JSON: the latest annual report's key figures for five years under common keys with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month; tender offers by or for it (price, period and its changes, minimum, the subject's opinion, the result); extraordinary reports with their reasons. Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC.",
-        accepts: solanaOnlyLeg("/api/edinet/company/:code", EDINET_PRICE_UNITS.company),
+          "Everything in one listed Japanese company's EDINET filings in one call, as one English text plus JSON: the latest annual report's key figures for five years under common keys with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month; tender offers by or for it (price, period and its changes, minimum, the subject's opinion, the result); extraordinary reports with their reasons. Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC on Solana, or 0.75 JPYC on Polygon.",
+        accepts: [
+          ...solanaOnlyLeg("/api/edinet/company/:code", EDINET_PRICE_UNITS.company),
+          jpycLeg("/api/edinet/company/:code", EDINET_PRICE_JPYC.company),
+        ],
       },
       {
         path: "/api/edinet/financials/:code",

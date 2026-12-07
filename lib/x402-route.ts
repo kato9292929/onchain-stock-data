@@ -5,7 +5,12 @@ import type { PaymentOption } from "@x402/core/http";
 import type { Price } from "@x402/core/types";
 import {
   assertSolanaExactUsdc,
+  assertSolanaUsdcAndJpyc,
   buildRouteConfig,
+  isJpycLeg,
+  jpycLeg,
+  resourceUrl,
+  POLYGON_NETWORK,
   buildSolanaOnlyRouteConfig,
   buildTestnetRouteConfig,
   isInternalAuthed,
@@ -15,6 +20,7 @@ import {
   PUBLIC_BASE_URL,
 } from "./x402";
 import { PAID_CACHE_CONTROL, defaultReceiptDeps, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
+import { PAYMENT_HEADERS, decodePaymentHeader } from "@x402jp/delivery-receipt-seller";
 
 type Handler = (req: NextRequest) => Promise<NextResponse> | NextResponse;
 
@@ -206,6 +212,17 @@ const asNext = (req: Request): NextRequest => (req instanceof NextRequest ? req 
 const toNext = (res: Response): NextResponse =>
   res instanceof NextResponse ? res : new NextResponse(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
 
+/** The network a request's payment header says it pays on (v2 `accepted.network`), or null. */
+function paysOn(req: NextRequest): string | null {
+  for (const n of PAYMENT_HEADERS) {
+    const v = req.headers.get(n);
+    if (!v) continue;
+    const p = decodePaymentHeader(v) as { accepted?: { network?: unknown } } | null;
+    return typeof p?.accepted?.network === "string" ? p.accepted.network : null;
+  }
+  return null;
+}
+
 export interface PaidRouteOptions {
   /** Called once a settled 2xx is about to be sent (lib/receipts). */
   onDelivered?: (body: Uint8Array, contentType: string) => Promise<void>;
@@ -239,9 +256,16 @@ export function withX402AndInternal(
   // 2xx is recorded with the URL paid for and sent with X-Delivery-Receipt, then checked on
   // chain after the response; a request with X-Payment-Refetch never reaches withX402 (no
   // verify/settle) and is served only from the record of that same URL.
-  const requirement = server === x402Server ? solanaRequirement(routeConfig) : null;
-  const paid = (req: NextRequest): Promise<NextResponse> => {
-    if (!requirement) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig));
+  //
+  // A route that also sells in JPYC (Polygon): receipts stay on its Solana leg, and a request paying
+  // on Polygon goes straight to withX402 (verify → handler → settle, nothing sent unless settled),
+  // without receipts or the Solana chain check, which cannot read an EVM payment.
+  const legs = acceptsOf(routeConfig);
+  const sellsJpyc = legs.some(isJpycLeg);
+  const receiptConfig = sellsJpyc ? { ...routeConfig, accepts: legs.filter((l) => !isJpycLeg(l)) } : routeConfig;
+  const requirement = server === x402Server ? solanaRequirement(receiptConfig) : null;
+  const paidWith = (wrapped: (req: NextRequest) => Promise<NextResponse>) => (req: NextRequest): Promise<NextResponse> => {
+    if (!requirement || (sellsJpyc && paysOn(req) === POLYGON_NETWORK)) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig));
     const u = new URL(req.url);
     return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
       paywalled: async (r) => asPaymentUnavailable(await wrapped(asNext(r)), routeConfig),
@@ -250,6 +274,7 @@ export function withX402AndInternal(
       onDelivered: opts.onDelivered,
     })(req).then(toNext);
   };
+  const paid = paidWith(wrapped);
   return async (req: NextRequest) => {
     if (req.method === "OPTIONS") return corsPreflight();
     try {
@@ -276,9 +301,8 @@ export function withX402AndInternal(
             `[x402] facilitator unavailable for ${dropped} on ${routeConfig.resource ?? "route"} — serving ${live.map((l) => l.network).join(", ")} only`,
           );
           try {
-            return applyCors(
-              await buildWrapped({ ...routeConfig, accepts: live })(req),
-            );
+            // Through the same receipts as the full route: the surviving Solana leg keeps them.
+            return applyCors(await paidWith(buildWrapped({ ...routeConfig, accepts: live }))(req));
           } catch {
             // Every surviving leg failed too — fall through to 503.
           }
@@ -377,6 +401,20 @@ export function withSolanaUsdcMicroPaywall(
   );
   assertSolanaExactUsdc(rc, opts.units); // safety valve: network / mint / == units
   return withX402AndInternal(handler, rc);
+}
+
+/**
+ * withSolanaUsdcMicroPaywall plus a second accept in JPYC on Polygon (0xb04c…, the JPYC gateway's
+ * wallet; CDP verifies and settles). Solana USDC stays first. Safety valve at import time.
+ */
+export function withSolanaUsdcAndJpycPaywall(
+  handler: Handler,
+  opts: { units: string; jpyc: string; description: string; resourcePath: string },
+): (req: NextRequest) => Promise<NextResponse> {
+  const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
+  const withJpyc: RouteConfig = { ...rc, accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc, resourceUrl(opts.resourcePath))] };
+  assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
+  return withX402AndInternal(handler, withJpyc);
 }
 
 /**

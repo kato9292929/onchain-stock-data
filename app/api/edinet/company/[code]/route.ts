@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
-import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { EDINET_PRICE_UNITS } from "@/lib/x402";
+import { withSolanaUsdcAndJpycPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
+import { EDINET_PRICE_JPYC, EDINET_PRICE_UNITS } from "@/lib/x402";
 import { SOURCE_LABEL } from "@/lib/edinet";
 import { companyDigest, DigestUnavailable } from "@/lib/edinet-company-digest";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402, 0.005 USDC, Solana exact-svm): everything OSD reads from one listed Japanese company's EDINET filings,
+ * PAID (x402): 0.005 USDC on Solana (exact-svm), or 0.75 JPYC on Polygon (exact EIP-3009, settled by CDP): everything OSD reads from one listed Japanese company's EDINET filings,
  * in one call and one English text — the latest annual report's figures (five years, common keys, ratios), share
  * buybacks, tender offers by or for it, and extraordinary reports (lib/edinet-company-digest.ts).
  */
@@ -42,10 +42,11 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-const paid = withSolanaUsdcMicroPaywall(handler, {
+const paid = withSolanaUsdcAndJpycPaywall(handler, {
   units: EDINET_PRICE_UNITS.company,
+  jpyc: EDINET_PRICE_JPYC.company,
   description:
-    "Everything in one listed Japanese company's EDINET filings, in one call, as one English text plus JSON (source: EDINET, FSA Japan, PDL1.0): the latest annual securities report's key figures for five years under common keys (revenue, profits, assets, equity, cash flows, EPS, BPS, DPS, employees) with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month (last 180 days); tender offers by or for it — price, period and its changes, minimum and maximum, the subject's opinion, the result (last 365 days); extraordinary reports with their reasons (last 365 days). Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC.",
+    "Everything in one listed Japanese company's EDINET filings, in one call, as one English text plus JSON (source: EDINET, FSA Japan, PDL1.0): the latest annual securities report's key figures for five years under common keys (revenue, profits, assets, equity, cash flows, EPS, BPS, DPS, employees) with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month (last 180 days); tender offers by or for it — price, period and its changes, minimum and maximum, the subject's opinion, the result (last 365 days); extraordinary reports with their reasons (last 365 days). Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC on Solana, or 0.75 JPYC on Polygon.",
   resourcePath: "/api/edinet/company/:code",
 });
 
