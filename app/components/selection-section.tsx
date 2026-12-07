@@ -9,7 +9,6 @@ import {
 import { GROUPS } from "@/lib/selection-groups";
 import { getThemes } from "@/lib/themes";
 import { hitRateOf, tally } from "@/lib/hit-rate";
-import { PER_CALL_PRICE } from "@/lib/x402";
 import { SectionRows } from "../selection/section-rows";
 
 
@@ -60,11 +59,9 @@ export async function SelectionSection({ preview = 5, onFront = false }: { previ
         <p className="max-w-2xl text-sm leading-relaxed text-slate-500">
           Every condition set on a US or Japanese stock: a number, a threshold
           and a deadline, judged HIT / PARTIAL / MISS against the company&apos;s
-          own filing. One stock&apos;s full record is{" "}
-          <span className="font-semibold text-slate-700">
-            {PER_CALL_PRICE.usdc} USDC per call
-          </span>{" "}
-          over x402.
+          own filing. Free to read, here and over MCP. The weekly selection is no
+          longer being run, so the latest one may be old. For information only;
+          not investment advice.
         </p>
         <div className="grid max-w-3xl grid-cols-3 gap-3 pt-2 sm:grid-cols-5">
           {(

@@ -7,7 +7,6 @@ import {
   latestVerdict,
   nextEarningsOf,
   resultCounts,
-  signalsFor,
   type ConditionRow,
   type NextEarnings,
   type Records,
@@ -116,12 +115,11 @@ export function summarize(file: SolanaStocksFile, rec: Records, today: string): 
 
 /** Shown in the 402 challenge and in /.well-known/x402.json. Field meanings: /docs. */
 export const PAID_DESCRIPTION =
-  "Tokenized stock on Solana (xStocks / Ondo Global Markets) — the underlying company's record: its SEC " +
-  "filings (latest 20: form, filed date, document URL) and XBRL financials (quarterly / annual revenue, " +
-  "operating income, net income, diluted EPS, cash, shares outstanding — each with form, filed date and " +
-  "accession), plus every condition this site set on it with its verdict, evidence URL and reasoning, and the " +
-  "next earnings date from a primary source. Charged when there is something to sell (an SEC filer or a " +
-  "condition); otherwise answered free. Field reference: /docs.";
+  "Tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack Securities) — the underlying company's " +
+  "disclosures: its SEC filings (latest 20: form, filed date, document URL) and XBRL financials (quarterly / annual " +
+  "revenue, operating income, net income, diluted EPS, cash, shares outstanding — each with form, filed date and " +
+  "accession), the next earnings date from a primary source, and the token mints. Charged only for an SEC filer; " +
+  "otherwise answered free. Field reference: /docs.";
 
 export type SolanaStockAccess = "not-found" | "free-only" | "paid";
 
@@ -140,7 +138,6 @@ export function freeBody(
   file: SolanaStocksFile,
   rec: Records,
   today: string,
-  baseUrl: string,
 ) {
   const want = ticker.toUpperCase();
   const tokens = file.tokens.filter((t) => t.ticker === want);
@@ -162,36 +159,26 @@ export function freeBody(
     condition_count: rows.length,
     result_counts: resultCounts(rows),
     latest_verdict: latestVerdict(rows),
-    full:
-      rows.length > 0
-        ? {
-            url: `${baseUrl}/api/solana-stocks/${encodeURIComponent(want)}?view=full`,
-            price_usdc: "0.001",
-            network: "solana",
-            scheme: "exact",
-          }
-        : null,
     token_list_updated_at: file.updated_at,
   };
 }
 
+/**
+ * Paid view (an SEC filer): the facts only — tokens, next earnings, financials as filed. The conditions
+ * this site set, their verdicts and signals are judgments, so they are not sold (2026-12-07); they stay in
+ * the free view and the free MCP tools.
+ */
 export function fullBody(
   ticker: string,
   file: SolanaStocksFile,
   rec: Records,
   today: string,
-  baseUrl: string,
 ) {
-  const free = freeBody(ticker, file, rec, today, baseUrl);
+  const free = freeBody(ticker, file, rec, today);
   if (!free) return null;
-  const { full: _full, ...rest } = free;
-  void _full;
-  return {
-    ...rest,
-    conditions: conditionsFor(ticker, rec),
-    financials: financialsOf(ticker, rec),
-    signals: signalsFor(ticker, rec),
-  };
+  const { condition_count: _c, result_counts: _r, latest_verdict: _v, ...facts } = free;
+  void _c; void _r; void _v;
+  return { ...facts, financials: financialsOf(ticker, rec) };
 }
 
 /** Free rows for the page (question, date, result, evidence). */

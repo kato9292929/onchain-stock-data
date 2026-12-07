@@ -185,7 +185,7 @@ test("every row carries question, ticker, target date, result and evidence — n
   assert.equal(ext.evidence_url, "https://n");
 });
 
-test("the free view gives mint, dates and the latest verdict as a full row; the full view adds the rest", () => {
+test("the free view gives mint, dates and the latest verdict; the paid view is facts only (no conditions, verdicts or signals)", () => {
   const free = freeBody("msft", FILE, REC2, "2026-10-29", "https://osd");
   assert.equal(free.tokens[0].solana_mint, "XsMSFT");
   assert.equal(free.condition_count, 2);
@@ -195,20 +195,18 @@ test("the free view gives mint, dates and the latest verdict as a full row; the 
   assert.equal(free.latest_verdict.ticker, "MSFT");
   assert.equal(free.latest_verdict.evidence_url, "https://e");
   assert.equal(free.latest_verdict.reasoning, undefined, "reasoning is paid");
-  assert.equal(free.full.url, "https://osd/api/solana-stocks/MSFT?view=full");
+  assert.equal(free.full, undefined, "free answers never point at a paid endpoint");
   assert.equal(free.date_source_meaning, undefined, "no explanatory text in responses");
   assert.equal(free.conditions, undefined, "no condition rows in the free view");
   assert.equal(free.financials, undefined, "financials are paid");
 
   const full = fullBody("MSFT", FILE, REC2, "2026-10-29", "https://osd");
   assert.equal(full.full, undefined);
-  assert.equal(full.conditions.length, 2);
-  const judged = full.conditions.find((c) => c.result === "hit");
-  assert.deepEqual(judged.evidence_urls, ["https://e"]);
-  assert.deepEqual(judged.verdict_history, [{ status: "miss" }]);
   assert.match(full.financials.latest_quarter.revenue.source_url, /^https:\/\/www\.sec\.gov\/Archives\//);
-  assert.equal(full.signals[0].verified, false);
-  assert.equal(freeBody("ZZZ", FILE, REC, "2026-10-29", "https://osd").full, null);
+  assert.equal(full.tokens[0].solana_mint, "XsMSFT");
+  for (const k of ["conditions", "signals", "condition_count", "result_counts", "latest_verdict"]) {
+    assert.equal(full[k], undefined, `${k} is a judgment and is not sold`);
+  }
 });
 
 test("Backpack Securities: the .US assets with a Solana mint, each verified on-chain", async () => {

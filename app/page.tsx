@@ -85,14 +85,14 @@ export default async function Home() {
                 {
                   price: `${PER_CALL_PRICE.usdc} USDC`,
                   unit: "per call",
-                  what: "Per-company data: SEC filings & financials, Japan large-holding reports",
-                  detail: "/api/solana-stocks/{ticker}?view=full · /api/edinet/{code} (large holdings)",
+                  what: "Per-company facts: EDINET filings (Japan), SEC filings & financials (US)",
+                  detail: "/api/edinet/company/{code} · /api/edinet/financials/{code} · /api/edinet/{code} · /api/solana-stocks/{ticker}?view=full",
                 },
                 {
-                  price: "$0.01",
-                  unit: "per call",
-                  what: "Selection: conditions, verdicts, hit rate",
-                  detail: "/api/alpha/… — the weekly picks and how each condition was judged",
+                  price: "Free",
+                  unit: "MCP and JSON",
+                  what: "Search, lists and Selection (conditions, verdicts, hit rate) — not investment advice",
+                  detail: "https://osd.x402jp.com/api/mcp · /api/alpha/… · /api/catalyst/{ticker} · /api/themes/{theme}",
                 },
               ].map((row) => (
                 <div key={row.what} className="bg-[#0a152d] p-6">

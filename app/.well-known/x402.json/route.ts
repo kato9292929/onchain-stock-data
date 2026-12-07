@@ -94,52 +94,11 @@ export function GET(): NextResponse {
     version: 2,
     name: "Onchain Stock Data",
     description:
-      "Claude-run equity research for AI agents: weekly US/JP portfolios (holdings + verifiable catalysts) and dated-catalyst scoring. Every paid resource settles per call in USDC on Solana (exact, gas sponsored by the facilitator) — $0.01 for the /api/alpha/* surface, 0.001 USDC for the per-company /api/catalyst/{ticker}, /api/edinet/{code} and /api/solana-stocks/{ticker}?view=full lookups. A free, unsigned surface (the MCP server and four JSON endpoints) is listed under `free_endpoints` / `mcp`.",
+      "Per-company facts for AI agents, paid per call over x402 with no account: Japanese companies' EDINET filings (company details, financials, large shareholding reports, one day's filings) and US / tokenized-stock disclosures (SEC filings, XBRL financials, neocloud numbers). USDC on Solana (exact); /api/edinet/company also takes JPYC on Polygon. Searching, lists and anything with a judgment (selections, conditions, verdicts, themes) is free: the MCP server and the JSON endpoints under `free_endpoints`. Not investment advice.",
     operator: "x402 Inc.",
     region: "APAC",
     base_url: PUBLIC_BASE_URL,
     endpoints: [
-      {
-        path: "/api/alpha/portfolio/current",
-        method: "GET",
-        description:
-          "Claude US Portfolio - current weekly 10-name selection (ticker, weight, thesis).",
-        accepts: solanaOnlyLeg("/api/alpha/portfolio/current", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/alpha/portfolio/scorecard",
-        method: "GET",
-        description:
-          "Claude US Portfolio scorecard - catalyst hit-rate, recent verdicts, and `coverage` (whether every selected week reached the scorer). No returns / benchmark data. `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` and `coverage.unregistered` for that.",
-        accepts: solanaOnlyLeg("/api/alpha/portfolio/scorecard", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/alpha/jp/portfolio/current",
-        method: "GET",
-        description:
-          "Claude JP Portfolio - current weekly 10-name Japan-equity selection.",
-        accepts: solanaOnlyLeg("/api/alpha/jp/portfolio/current", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/alpha/jp/scorecard",
-        method: "GET",
-        description:
-          "Claude JP Portfolio scorecard - catalyst hit-rate and `coverage` (whether every selected week reached the scorer). No benchmark index. `as_of` is when the answer was computed, NOT a freshness signal - read `last_verdict_at` and `coverage.unregistered` for that.",
-        accepts: solanaOnlyLeg("/api/alpha/jp/scorecard", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/alpha/jp/catalysts",
-        method: "GET",
-        description: "Claude JP dated catalysts.",
-        accepts: solanaOnlyLeg("/api/alpha/jp/catalysts", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/catalyst/:ticker",
-        method: "GET",
-        description:
-          "Per-company record: every condition set on the company (sector themes, neocloud, Physical AI, US / JP Weekly) with question, target date, result, evidence URL, reasoning and history; next earnings date from a primary source; latest disclosed financials from SEC EDGAR / TDnet XBRL with document URLs. A company with no condition returns the free view at no cost (?view=free is always free); an unknown ticker returns 404. Field reference: /docs.",
-        accepts: solanaOnlyLeg("/api/catalyst/:ticker", PER_CALL_PRICE.base_units),
-      },
       {
         path: "/api/edinet/:code",
         method: "GET",
@@ -193,13 +152,6 @@ export function GET(): NextResponse {
         accepts: solanaOnlyLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE.base_units),
       },
       {
-        path: "/api/themes/:theme?view=full",
-        method: "GET",
-        description:
-          "One theme in one call (neocloud US/JP, physical AI US/JP, weekly selections, sector themes such as data centers · power): every member's catalysts with question, target date and structured conditions with the source document, latest verdict with evidence URL, next earnings from a primary source, Solana token mints; for neocloud-us / neocloud-jp also every member's disclosed numbers over time. 0.01 USDC. Field reference: /docs.",
-        accepts: solanaOnlyLeg("/api/themes/:theme?view=full", THEME_CALL_PRICE.base_units),
-      },
-      {
         path: "/api/solana-stocks/:ticker?view=full",
         method: "GET",
         description: SOLANA_STOCKS_PAID_DESCRIPTION,
@@ -210,6 +162,42 @@ export function GET(): NextResponse {
     // Unsigned, no payment. Kept out of `endpoints` so a directory crawler
     // iterating payable resources never meets a zero-accept entry.
     free_endpoints: [
+      {
+        path: "/api/alpha/portfolio",
+        method: "GET",
+        description: "The US weekly selection as last made, with selected_on and last_updated (the selection is no longer run weekly). Not investment advice.",
+        url: resourceUrl("/api/alpha/portfolio"),
+      },
+      {
+        path: "/api/alpha/jp/portfolio",
+        method: "GET",
+        description: "The Japan weekly selection as last made, with selected_on and last_updated. Not investment advice.",
+        url: resourceUrl("/api/alpha/jp/portfolio"),
+      },
+      {
+        path: "/api/alpha/portfolio/scorecard",
+        method: "GET",
+        description: "How the US selection's dated conditions were judged (hit rate, recent verdicts), with last_updated `as_of` is when the answer was computed, NOT a freshness signal - read last_verdict_at and coverage.unregistered. Not investment advice.",
+        url: resourceUrl("/api/alpha/portfolio/scorecard"),
+      },
+      {
+        path: "/api/alpha/jp/scorecard",
+        method: "GET",
+        description: "How the Japan selection's dated conditions were judged, with last_updated `as_of` is when the answer was computed, NOT a freshness signal - read last_verdict_at and coverage.unregistered. Not investment advice.",
+        url: resourceUrl("/api/alpha/jp/scorecard"),
+      },
+      {
+        path: "/api/alpha/jp/catalysts",
+        method: "GET",
+        description: "Dated conditions on Japanese companies and their verdicts, with last_updated. Not investment advice.",
+        url: resourceUrl("/api/alpha/jp/catalysts"),
+      },
+      {
+        path: "/api/catalyst/:ticker",
+        method: "GET",
+        description: "Every condition set on one company with its verdict and evidence, next earnings, disclosed financials, with last_updated (?view=free for the short view). Not investment advice.",
+        url: resourceUrl("/api/catalyst/:ticker"),
+      },
       {
         path: "/api/alpha/catalysts/physical-ai",
         method: "GET",
@@ -254,7 +242,7 @@ export function GET(): NextResponse {
         path: "/api/themes/:theme",
         method: "GET",
         description:
-          "One theme's members: ticker, company, next earnings (primary source only), next event date, Solana token yes/no; for neocloud-us / neocloud-jp also each member's latest contracted and energized MW and the theme total. Field reference: /docs.",
+          "One theme's members: ticker, company, next earnings (primary source only), next event date, Solana token yes/no; for neocloud-us / neocloud-jp also each member's latest contracted and energized MW and the theme total. ?view=full adds every member's conditions and verdicts. Carries last_updated; not investment advice. Field reference: /docs.",
         url: resourceUrl("/api/themes/:theme"),
       },
       {
