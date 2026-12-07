@@ -1,6 +1,6 @@
 /**
  * The PHOSPHOR landing's behaviour: loader, binary decode, the CRT dive and return, the sticky 3D stage with its
- * four panels, the source marquee and the poster carousel. Browser-only; start() returns a cleanup.
+ * four panels, the source marquee. Browser-only; start() returns a cleanup.
  */
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -141,11 +141,10 @@ export function start(root: HTMLElement): () => void {
   const bubbleText = q("[data-bubble-text]");
   const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
   const pos = { ...mouse };
-  let dragging = false;
   let bubbleOn = "";
   const tick = () => {
     const ratio = gsap.ticker.deltaRatio(60);
-    const k = (1 - (1 - 0.15) ** ratio) * (dragging ? 0.75 : 1);
+    const k = (1 - (1 - 0.15) ** ratio);
     pos.x += (mouse.x - pos.x) * k;
     pos.y += (mouse.y - pos.y) * k;
     bubble.style.transform = `translate(${pos.x + 18}px, ${pos.y + 18}px)`;
@@ -201,7 +200,6 @@ export function start(root: HTMLElement): () => void {
   const shade = q("[data-shade]");
   const boot = q("[data-boot]");
   const clickLayer = q("[data-click]");
-  const line3 = q('[data-line="3"]');
   const corner = q("[data-corner]");
   const skip = q("[data-skip]");
   const hairline = q("[data-hairline]");
@@ -320,7 +318,6 @@ export function start(root: HTMLElement): () => void {
     });
     gsap.to(shade, { opacity: 0, duration: 1.8, delay: 0.35, ease: "sine.inOut" });
     gsap.to(boot, { opacity: 0, duration: 0.35 });
-    gsap.to(line3, { xPercent: -100, duration: 1.5, ease: "power4.in" });
     gsap.to([corner, hairline, skip], { autoAlpha: 0, duration: 1.5, ease: "power4.in" });
     const dur = Number.isFinite(diveVideo.duration) && diveVideo.duration > 0 ? diveVideo.duration : 6.16;
     later((dur - 1) * 1000, () => finishDive(false));
@@ -331,7 +328,7 @@ export function start(root: HTMLElement): () => void {
     clearTimeout(autoTimer);
     setState("skipped");
     lenis.start();
-    gsap.to([loop, line3, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
+    gsap.to([loop, corner, skip, hairline, boot], { autoAlpha: 0, duration: 1, ease: "power4.inOut" });
     setBubble("");
     gsap.to(hero, {
       autoAlpha: 0,
@@ -351,8 +348,7 @@ export function start(root: HTMLElement): () => void {
     lenis.stop();
     lenis.scrollTo(0, { immediate: true, force: true });
     hero.style.display = "";
-    gsap.set([line3, corner, skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
-    gsap.set(line3, { xPercent: -100 });
+    gsap.set([corner, skip, hairline, loop, boot], { clearProps: "opacity,visibility" });
     gsap.set([corner, skip, boot], { autoAlpha: 0 });
     loop.style.visibility = "visible";
     loopVideo.pause();
@@ -361,7 +357,6 @@ export function start(root: HTMLElement): () => void {
 
     const land = () => {
       void loopVideo.play().catch(() => {});
-      gsap.to(line3, { xPercent: 0, duration: reduced ? 0 : 1.5, ease: "power4.out" });
       gsap.to([corner, skip, hairline], { autoAlpha: 1, duration: 0.8 });
       decode(corner);
       gsap.to(boot, { autoAlpha: 1, duration: 0.4 });
@@ -370,7 +365,6 @@ export function start(root: HTMLElement): () => void {
       setState("idle");
     };
     if (reduced) {
-      gsap.set(line3, { xPercent: 0 });
       land();
       return;
     }
@@ -563,7 +557,7 @@ export function start(root: HTMLElement): () => void {
   io.observe(q("[data-stage]"));
   cleanups.push(() => io.disconnect());
 
-  // ── credits: heading, marquee, carousel ──
+  // ── credits: heading, marquee ──
   const credH = q("[data-credits-h]");
   ScrollTrigger.create({ trigger: credH, start: "0% 90%", once: true, onEnter: () => decode(credH) });
   const strip = q("[data-marquee-strip]");
@@ -589,83 +583,6 @@ export function start(root: HTMLElement): () => void {
   });
   if (!reduced) gsap.fromTo(strip, { x: "10vw" }, { x: "-10vw", ease: "none", scrollTrigger: { trigger: mq, start: "top bottom", end: "bottom top", scrub: true } });
 
-  let flkty: { destroy: () => void } | null = null;
-  const carousel = q("[data-carousel]");
-  import("flickity").then(({ default: Flickity }) => {
-    if (dead) return;
-    const f = new Flickity(carousel, {
-      watchCSS: true,
-      contain: false,
-      wrapAround: false,
-      dragThreshold: 10,
-      prevNextButtons: false,
-      pageDots: false,
-      cellAlign: "center",
-      selectedAttraction: 0.015,
-      friction: 0.25,
-      percentPosition: true,
-      initialIndex: 1,
-    });
-    flkty = f;
-    const transform = () => {
-      const W = innerWidth;
-      const map = (x: number, a: number, b: number) => {
-        const t = Math.max(-1, Math.min(1, x / W));
-        return t < 0 ? b + (a - b) * -t : b + (a - b) * t;
-      };
-      f.slides.forEach((slide: { target: number; cells: { element: HTMLElement }[] }) => {
-        const x = f.x < 0 ? slide.target - Math.abs(f.x) : slide.target + f.x;
-        const s = map(x, 0.5, 1);
-        const r = Math.max(-45, Math.min(45, (x / W) * 45));
-        slide.cells.forEach((c) => {
-          const card = c.element.querySelector<HTMLElement>(".ph-card");
-          if (card) card.style.transform = `scale(${s}) perspective(${W}px) rotateY(${r}deg)`;
-        });
-      });
-    };
-    f.on("scroll", transform);
-    transform();
-    on(window, "resize", transform);
-    f.on("dragStart", () => (dragging = true));
-    f.on("dragEnd", () => (dragging = false));
-    // clicking a side card selects it instead of following its link
-    qa("[data-poster]").forEach((a, i) =>
-      on(a, "click", (e: MouseEvent) => {
-        if (f.selectedIndex !== i) {
-          e.preventDefault();
-          f.select(i);
-        }
-      }),
-    );
-    let busy = false;
-    let queued = 0;
-    const step = (dir: number) => {
-      busy = true;
-      f.select(f.selectedIndex + dir);
-      later(500, () => {
-        busy = false;
-        if (queued) {
-          const d = queued;
-          queued = 0;
-          step(d);
-        }
-      });
-    };
-    on(
-      carousel,
-      "wheel",
-      (e: WheelEvent) => {
-        const dir = e.deltaY > 0 ? 1 : -1;
-        const atEnd = (dir > 0 && f.selectedIndex >= f.cells.length - 1) || (dir < 0 && f.selectedIndex <= 0);
-        if (atEnd || Math.abs(e.deltaY) < 2) return;
-        e.preventDefault();
-        if (busy) queued = dir;
-        else step(dir);
-      },
-      { passive: false },
-    );
-  });
-
   // ── resize ──
   on(window, "resize", () => {
     setVh();
@@ -678,7 +595,6 @@ export function start(root: HTMLElement): () => void {
     dead = true;
     timers.forEach(clearTimeout);
     cleanups.forEach((f) => f());
-    flkty?.destroy();
     scene?.dispose();
     ctx.revert();
     ScrollTrigger.getAll().forEach((t) => t.kill());

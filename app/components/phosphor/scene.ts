@@ -72,7 +72,7 @@ function drawScreen(g: CanvasRenderingContext2D, mode: Mode, t: number, glitch: 
   } else if (mode === "logo") {
     g.textAlign = "center";
     g.font = font(700, 82);
-    g.fillText("JP×x402", W / 2, 205);
+    g.fillText("> x402_", W / 2, 205);
     g.globalAlpha = 0.75;
     g.font = font(500, 22);
     g.fillText("AI AGENT × ONCHAIN", W / 2, 252);
@@ -161,7 +161,7 @@ function floppyLabel(listed: string) {
   g.fillRect(24, 110, 208, 34);
   g.fillStyle = "#101010";
   g.font = '700 26px "Sometype Mono", monospace';
-  g.fillText("JP×x402", 36, 137);
+  g.fillText("x402", 36, 137);
   g.font = '700 24px "Sometype Mono", monospace';
   g.fillText("EDINET_01", 36, 186);
   g.font = '500 20px "Sometype Mono", monospace';

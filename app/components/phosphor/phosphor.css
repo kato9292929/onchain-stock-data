@@ -680,11 +680,11 @@ html.lenis body {
   font-weight: 500;
 }
 .ph-word {
-  font-family: var(--font-outfit), "Outfit", sans-serif;
-  font-weight: 500;
+  font-family: var(--font-mono-stack);
+  font-weight: 600;
   font-size: 13.4vw;
   line-height: 0.86;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.04em;
   margin-top: calc(3.6 * var(--vh, 1vh));
   white-space: nowrap;
 }
@@ -714,11 +714,11 @@ html.lenis body {
 }
 .ph-credits-h {
   text-align: center;
-  font-family: var(--font-outfit), "Outfit", sans-serif;
-  font-weight: 500;
+  font-family: var(--font-mono-stack);
+  font-weight: 600;
   font-size: 7.9vw;
   line-height: 0.9;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   color: var(--text);
 }
 .ph-marquee {
@@ -749,66 +749,6 @@ html.lenis body {
   font-weight: inherit;
   opacity: 0.6;
   padding-left: 2.3vw;
-}
-.ph-carousel {
-  margin-top: clamp(28px, 3vw, 44px);
-}
-.ph-carousel::after {
-  content: "flickity";
-  display: none;
-}
-.ph-carousel:not(.flickity-enabled) {
-  display: flex;
-  overflow-x: auto;
-}
-.ph-carousel .flickity-viewport {
-  overflow: visible;
-}
-.ph-cell {
-  width: 42.7vw;
-  margin: 0 1.4vw;
-  flex-shrink: 0;
-}
-.ph-card {
-  will-change: transform;
-}
-.ph-poster {
-  position: relative;
-  display: block;
-  aspect-ratio: 960 / 590;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 138, 61, 0.4);
-  background-color: #1a1512;
-  background-size: 213.333% auto;
-  background-repeat: no-repeat;
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
-  overflow: hidden;
-}
-.ph-poster-title {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 18px 20px;
-  font-weight: 700;
-  font-size: clamp(18px, 2.4vw, 40px);
-  letter-spacing: -0.04em;
-  color: #fff3e4;
-  text-shadow: 0 2px 0 #000, 0 0 18px rgba(0, 0, 0, 0.8);
-  background: linear-gradient(0deg, rgba(10, 8, 7, 0.75), transparent);
-}
-.ph-meta {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 14px;
-  font-size: var(--small);
-  letter-spacing: 0.06em;
-  color: var(--dim);
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-.ph-cell.is-selected .ph-meta {
-  opacity: 1;
 }
 .ph-foot {
   margin: clamp(60px, 7vw, 110px) var(--pad) 0;
@@ -921,9 +861,6 @@ html.lenis body {
   .ph-credits-h {
     font-size: 11vw;
   }
-  .ph-cell {
-    width: 66vw;
-  }
 }
 @media (max-width: 560px) {
   .ph-pill-label {
@@ -947,9 +884,6 @@ html.lenis body {
   }
   .ph-credits-h {
     font-size: 12.4vw;
-  }
-  .ph-cell {
-    width: 70vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {

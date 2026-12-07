@@ -23,8 +23,8 @@ export function SiteChrome({ children }: { children: React.ReactNode; lang: "en"
   return (
     <>
       <header className="ph-topbar">
-        <Link href="/" className="ph-logo">
-          JP × X402
+        <Link href="/" className="ph-home">
+          / HOME
         </Link>
         <nav aria-label="Site">
           {NAV.map((n) => (

@@ -43,7 +43,6 @@
     "@x402jp/delivery-receipt-verify": "^0.1.1",
     "clsx": "^2.1.1",
     "fflate": "^0.8.3",
-    "flickity": "2.2.1",
     "gsap": "3.13.0",
     "lenis": "1.2.3",
     "lucide-react": "^1.39.0",

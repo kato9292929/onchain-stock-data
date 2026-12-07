@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import "flickity/css/flickity.css";
 import "./phosphor.css";
 import { MEDIA } from "./media";
 
@@ -28,14 +27,6 @@ const Down = () => (
 );
 
 const SOURCES = ["EDINET", "SEC EDGAR", "TDNET", "XSTOCKS", "ONDO", "BACKPACK", "SUNRISE", "JUPITER"];
-
-/** Poster tiles of the sheet: [x%, y%] background positions. */
-const TILE = {
-  forest: "3.40% 3.51%",
-  riders: "96.69% 3.51%",
-  signal: "3.40% 94.03%",
-  island: "96.69% 94.03%",
-} as const;
 
 export function Landing({ facts }: { facts: LandingFacts }) {
   const root = useRef<HTMLDivElement>(null);
@@ -80,22 +71,13 @@ export function Landing({ facts }: { facts: LandingFacts }) {
     },
   ];
 
-  const posters = [
-    { title: "EDINET", meta: `${facts.edinetListed} COMPANIES`, tile: TILE.riders, href: "/docs/edinet" },
-    { title: "SOLANA STOCKS", meta: `${facts.solanaStocks} STOCKS`, tile: TILE.forest, href: "/solana-stocks" },
-    { title: "COVERAGE", meta: "EVERY COUNT, DATED", tile: TILE.signal, href: "/coverage" },
-    { title: "SELECTION", meta: "FREE", tile: TILE.island, href: "/selection" },
-    { title: "NEOCLOUD", meta: "THEME", tile: TILE.riders, href: "/themes/neocloud" },
-    { title: "DOCS", meta: "X402 + MCP", tile: TILE.forest, href: "/docs" },
-  ];
-
   return (
     <div className="ph" ref={root}>
       {/* Loader */}
       <div className="ph-loader" data-loader>
         <div className="ph-loader-box" data-loader-box>
           <div className="ph-loader-row">
-            <span className="ph-loader-name">JP × X402</span>
+            <span className="ph-loader-name">&gt; LOADING_</span>
             <span className="ph-loader-pct" data-loader-pct>
               0%
             </span>
@@ -216,13 +198,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
           <video data-return-video muted playsInline preload="auto" src={MEDIA.ret} />
           <div className="ph-shade" data-shade />
         </div>
-        <h1 className="ph-headline">
-          <span className="ph-line ph-via" data-line="3">
-            <span data-split data-stagger="0.03">
-              AI agent × Onchain
-            </span>
-          </span>
-        </h1>
         <p className="ph-corner ph-nocase" data-corner data-split data-stagger="0.0125">
           {facts.edinetListed} LISTED COMPANIES IN JAPAN.
           <br />
@@ -310,19 +285,6 @@ export function Landing({ facts }: { facts: LandingFacts }) {
               ))}
             </div>
           </div>
-        </div>
-        <div className="ph-carousel flickity-carousel" data-carousel data-cursor-bubble-text="DRAG">
-          {posters.map((p) => (
-            <div className="ph-cell" key={p.title} data-cell>
-              <div className="ph-card">
-                <Link href={p.href} className="ph-poster" style={{ backgroundImage: `url("${MEDIA.posters}")`, backgroundPosition: p.tile }} aria-label={p.title} data-poster />
-                <div className="ph-meta">
-                  <span>{p.title} →</span>
-                  <span>{p.meta}</span>
-                </div>
-              </div>
-            </div>
-          ))}
         </div>
         <footer className="ph-foot">
           <nav>

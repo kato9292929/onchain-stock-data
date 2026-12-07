@@ -123,6 +123,11 @@ body.ph-site ::selection {
 .ph-site .bg-\[\#0a152d\] {
   background-color: #1d0d04;
 }
+/* text-slate-100 is remapped dark; on these dark blocks it must stay light */
+.ph-site .bg-slate-900.text-slate-100,
+.ph-site .bg-slate-900 .text-slate-100 {
+  color: #ffe0c2;
+}
 .ph-site .border-\[\#0a152d\] {
   border-color: var(--accent);
 }
@@ -171,13 +176,12 @@ body.ph-site ::selection {
   border-bottom: 1px solid var(--line);
   text-transform: uppercase;
 }
-.ph-topbar .ph-logo {
-  font-weight: 700;
-  font-size: clamp(18px, 1.6vw, 24px);
-  letter-spacing: -0.045em;
+.ph-topbar .ph-home {
+  font-size: var(--small);
+  letter-spacing: 0.04em;
   color: var(--text);
 }
-.ph-topbar .ph-logo:hover {
+.ph-topbar .ph-home:hover {
   color: var(--accent);
   text-decoration: none;
 }
