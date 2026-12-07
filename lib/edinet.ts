@@ -1115,12 +1115,8 @@ export function largeHoldingsFromDocs(docs: EdinetDoc[], ticker: string, issuerE
 }
 
 /** The large-holding time series for one company over the last `windowDays` of EDINET lists (each list cached weekly). */
-export async function getLargeHoldings(
-  ticker: string,
-  windowDays: number = LARGE_HOLDING_WINDOW_DAYS,
-  opts: { issuerEdinet?: string | null; detailLimit?: number } = {},
-): Promise<LargeHoldings> {
-  const detailLimit = opts.detailLimit ?? LARGE_HOLDING_DETAIL_LIMIT;
+/** The last `windowDays` calendar days (UTC), newest first. */
+function windowDates(windowDays: number): string[] {
   const today = new Date();
   const dates: string[] = [];
   for (let i = 0; i < windowDays; i++) {
@@ -1128,7 +1124,41 @@ export async function getLargeHoldings(
     d.setUTCDate(today.getUTCDate() - i);
     dates.push(ymd(d));
   }
-  const lh = largeHoldingsFromDocs(await fetchDateLists(dates), ticker, opts.issuerEdinet ?? null);
+  return dates;
+}
+
+/** One line of the free large-holding list: who filed, when, and which kind of report. Nothing from inside the report. */
+export interface LargeHoldingListRow {
+  filer: string | null;
+  filed: string | null;
+  kind: LargeHoldingKind;
+  document: string | null;
+}
+
+/**
+ * The FREE list of large-holding reports on one company (MCP large_holdings): filer, date and kind of report only,
+ * read off EDINET's document lists. The contents (holding ratio, purpose, shares, joint holders) are not read here:
+ * they are the per-call /api/edinet/{code} and /api/edinet/company/{code}. Pure over the lists.
+ */
+export function largeHoldingListOf(lh: LargeHoldings): { issuer_name: string | null; count: number; filings: LargeHoldingListRow[] } {
+  return {
+    issuer_name: lh.issuer_name,
+    count: lh.filings.length,
+    filings: lh.filings.map((f) => ({ filer: f.holder_name, filed: f.submit_datetime, kind: f.kind, document: f.doc_description })),
+  };
+}
+
+export async function getLargeHoldingList(ticker: string, windowDays: number = LARGE_HOLDING_WINDOW_DAYS) {
+  return largeHoldingListOf(largeHoldingsFromDocs(await fetchDateLists(windowDates(windowDays)), ticker, null));
+}
+
+export async function getLargeHoldings(
+  ticker: string,
+  windowDays: number = LARGE_HOLDING_WINDOW_DAYS,
+  opts: { issuerEdinet?: string | null; detailLimit?: number } = {},
+): Promise<LargeHoldings> {
+  const detailLimit = opts.detailLimit ?? LARGE_HOLDING_DETAIL_LIMIT;
+  const lh = largeHoldingsFromDocs(await fetchDateLists(windowDates(windowDays)), ticker, opts.issuerEdinet ?? null);
   // Read the newest reports: what the newest five say, and every one's 根拠条文 (特例報告 or not, as signals judges it).
   const toRead = lh.filings.slice(0, LARGE_HOLDING_CLAUSE_LIMIT);
   for (let k = 0; k < toRead.length; k += 6) {

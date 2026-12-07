@@ -99,7 +99,7 @@ async function main() {
     })),
   );
 
-  const EXPECTED = ["portfolio_get", "catalysts_list", "scoreboard_get", "signal_get"];
+  const EXPECTED = ["portfolio_get", "selection_list", "theme_get", "solana_stock_get", "large_holdings"];
   const names = tools.map((t) => t.name).sort();
   for (const n of EXPECTED) {
     if (!names.includes(n)) throw new Error(`tools/list missing "${n}"`);
@@ -119,9 +119,9 @@ async function main() {
   // 3) tools/call — one sample call per tool.
   const calls = [
     ["portfolio_get", { market: "us" }],
+    ["selection_list", { category: "physical-ai", scoreboard: true, limit: 3 }],
+    // an old name: still answered (rewritten to selection_list), not listed
     ["catalysts_list", { theme: "physical-ai", limit: 3 }],
-    ["scoreboard_get", {}],
-    ["signal_get", {}],
   ];
   for (const [name, args] of calls) {
     const result = await rpc("tools/call", { name, arguments: args });

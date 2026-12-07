@@ -3,7 +3,7 @@ import { withTestnetPaywall, corsPreflight } from "@/lib/x402-route";
 import { getSignals } from "@/lib/signals";
 
 /**
- * TESTNET paid twin of the MCP `signal_get` tool — the "agent pays" demo.
+ * TESTNET: pre-generated signals behind x402 — the "agent pays" demo (the free MCP twin signal_get was removed 2026-12-07).
  *
  * Unpaid → 402 (Base Sepolia USDC accept). An x402-capable client (AA) signs a
  * testnet USDC payment and retries → 200 with the pre-generated signals.

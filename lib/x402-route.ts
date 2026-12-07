@@ -411,7 +411,11 @@ export function withSolanaUsdcAndJpycPaywall(
   opts: { units: string; jpyc: string; description: string; resourcePath: string },
 ): (req: NextRequest) => Promise<NextResponse> {
   const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
-  const withJpyc: RouteConfig = { ...rc, accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
+  // mimeType: without it @x402/core puts resource.mimeType "" in the 402, the buyer copies that
+  // resource into its payload, and CDP's verify rejects the payload ("'paymentPayload' is invalid:
+  // must match one of [x402V2Pay…]", 2026-12-07, after extra.resource was already gone). The JPYC
+  // gateway, which CDP accepts, sends "application/json"; this route answers application/json.
+  const withJpyc: RouteConfig = { ...rc, mimeType: "application/json", accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
   assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
   return withX402AndInternal(handler, withJpyc);
 }

@@ -52,9 +52,16 @@ test("Selection routes are free and carry last_updated + the not-advice notice",
 });
 
 // Closed 2026-12-07: answered 410 with no paywall, so nothing can be charged.
-const CLOSED_ROUTES = ["app/api/alpha/catalyst/submit/route.ts", "app/api/alpha/catalyst/[catalyst_id]/score/route.ts"];
+const CLOSED_ROUTES = [
+  "app/api/alpha/catalyst/submit/route.ts",
+  "app/api/alpha/catalyst/[catalyst_id]/score/route.ts",
+  // Closed 2026-12-07: the same content is in /api/edinet/company/{code}.
+  "app/api/edinet/tender-offers/[code]/route.ts",
+  "app/api/edinet/buybacks/[code]/route.ts",
+  "app/api/edinet/extraordinary/[code]/route.ts",
+];
 
-test("catalyst submit / score are closed: 410, never paywalled", async () => {
+test("closed routes (catalyst submit / score, EDINET tender-offers / buybacks / extraordinary): 410, never paywalled", async () => {
   for (const file of CLOSED_ROUTES) {
     const src = await routeSrc(file);
     assert.doesNotMatch(src, /Paywall/, `${file} must not ask for payment`);

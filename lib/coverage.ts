@@ -127,7 +127,7 @@ export async function coverage(): Promise<CoverageRow[]> {
       unit: "companies",
       counted_on: day(themes?.updated_at),
       source: { label: "The neocloud articles' company list (data/themes.json)", url: null },
-      free: ["neocloud_theme", "neocloud_company", "neocloud_digest", "theme_get"],
+      free: ["theme_get", "neocloud_company", "neocloud_digest"],
       paid: ["/api/neocloud/{ticker}?view=full", "/api/neocloud/digest?view=full"],
     },
     {
@@ -137,7 +137,7 @@ export async function coverage(): Promise<CoverageRow[]> {
       unit: "companies",
       counted_on: day(themes?.updated_at),
       source: { label: "The neocloud articles' company list (data/themes.json)", url: null },
-      free: ["neocloud_theme", "neocloud_company", "neocloud_digest", "theme_get"],
+      free: ["theme_get", "neocloud_company", "neocloud_digest"],
       paid: ["/api/neocloud/{ticker}?view=full", "/api/neocloud/digest?view=full"],
     },
     {
