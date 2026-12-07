@@ -36,9 +36,18 @@ const PAID_ALPHA_ROUTES = [
   ["app/api/alpha/jp/portfolio/current/route.ts", "/api/alpha/jp/portfolio/current"],
   ["app/api/alpha/jp/scorecard/route.ts", "/api/alpha/jp/scorecard"],
   ["app/api/alpha/jp/catalysts/route.ts", "/api/alpha/jp/catalysts"],
-  ["app/api/alpha/catalyst/submit/route.ts", "/api/alpha/catalyst/submit"],
-  ["app/api/alpha/catalyst/[catalyst_id]/score/route.ts", "/api/alpha/catalyst/:catalyst_id/score"],
 ];
+
+// Closed 2026-12-07: answered 410 with no paywall, so nothing can be charged.
+const CLOSED_ROUTES = ["app/api/alpha/catalyst/submit/route.ts", "app/api/alpha/catalyst/[catalyst_id]/score/route.ts"];
+
+test("catalyst submit / score are closed: 410, never paywalled", async () => {
+  for (const file of CLOSED_ROUTES) {
+    const src = await routeSrc(file);
+    assert.doesNotMatch(src, /Paywall/, `${file} must not ask for payment`);
+    assert.match(src, /status: 410/, `${file} answers 410`);
+  }
+});
 
 test("Claude Portfolio + Catalyst routes are Solana-only at $0.01", async () => {
   for (const [file, resourcePath] of PAID_ALPHA_ROUTES) {

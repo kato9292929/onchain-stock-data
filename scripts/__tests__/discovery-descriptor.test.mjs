@@ -90,7 +90,7 @@ test("per-call endpoints advertise PER_CALL_PRICE, Solana-only", () => {
 
 test("the /api/alpha surface advertises $0.01 on Solana", () => {
   const alpha = body.endpoints.filter((e) => e.path.startsWith("/api/alpha/"));
-  assert.ok(alpha.length >= 7, "the alpha surface should still be advertised");
+  assert.ok(alpha.length >= 5, "the alpha surface should still be advertised");
   for (const e of alpha) {
     assert.equal(e.accepts.length, 1, `${e.path} must offer exactly one leg`);
     assert.equal(e.accepts[0].network, SOLANA_NETWORK);

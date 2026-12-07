@@ -9,7 +9,6 @@ import {
   buildRouteConfig,
   isJpycLeg,
   jpycLeg,
-  resourceUrl,
   POLYGON_NETWORK,
   buildSolanaOnlyRouteConfig,
   buildTestnetRouteConfig,
@@ -412,7 +411,7 @@ export function withSolanaUsdcAndJpycPaywall(
   opts: { units: string; jpyc: string; description: string; resourcePath: string },
 ): (req: NextRequest) => Promise<NextResponse> {
   const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
-  const withJpyc: RouteConfig = { ...rc, accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc, resourceUrl(opts.resourcePath))] };
+  const withJpyc: RouteConfig = { ...rc, accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
   assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
   return withX402AndInternal(handler, withJpyc);
 }

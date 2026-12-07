@@ -18,7 +18,7 @@ const { withX402AndInternal } = await import("../../lib/x402-route.ts");
 const SOLANA = x.SOLANA_NETWORK;
 const route = () => {
   const rc = x.buildSolanaOnlyRouteConfig(x.solanaUsdcUnits("5000"), "d", "/api/edinet/company/:code");
-  return { ...rc, accepts: [...rc.accepts, x.jpycLeg("0.75", x.resourceUrl("/api/edinet/company/:code"))] };
+  return { ...rc, accepts: [...rc.accepts, x.jpycLeg("0.75")] };
 };
 
 function client(networks, calls) {
@@ -57,9 +57,8 @@ test("the JPYC requirement is the gateway's, field for field; Solana USDC stays 
     payTo: "0xb04c275C85ddb34CdF1A6f48A4A749f969377a6e",
     maxTimeoutSeconds: 300,
   });
-  assert.equal(extra.name, "JPY Coin");
-  assert.equal(extra.version, "1");
-  assert.equal(extra.assetTransferMethod, "eip3009");
+  // Exactly the gateway's extra — CDP rejected the payload when it also carried `resource`.
+  assert.deepEqual(extra, { name: "JPY Coin", version: "1", assetTransferMethod: "eip3009" });
 });
 
 test("the safety valve passes the route and fails closed on any drift", () => {
@@ -77,6 +76,7 @@ test("the safety valve passes the route and fails closed on any drift", () => {
   assert.throws(drift((a) => (a[1].price.extra.name = "JPYC")), /x402 safety/, "other EIP-712 name");
   assert.throws(drift((a) => (a[0].price.amount = "1")), /x402 safety/, "USDC amount");
   assert.throws(drift((a) => a.pop()), /x402 safety/, "one leg");
+  assert.throws(drift((a) => (a[1].extra = { resource: "x" })), /x402 safety/, "extra.resource on the JPYC leg");
 });
 
 async function payJpyc(handler) {

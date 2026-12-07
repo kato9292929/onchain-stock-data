@@ -352,14 +352,16 @@ export function jpycAtomic(jpyc: string): string {
 /** JPYC price per EDINET endpoint, in JPYC. Only /api/edinet/company sells in JPYC. */
 export const EDINET_PRICE_JPYC = { company: "0.75" } as const;
 
-export function jpycLeg(jpyc: string, resource: string): PaymentOption {
+export function jpycLeg(jpyc: string): PaymentOption {
   return {
     scheme: "exact",
     network: POLYGON_NETWORK,
     payTo: PAY_TO_POLYGON_JPYC,
     price: { amount: jpycAtomic(jpyc), asset: ASSET_POLYGON_JPYC, extra: { ...JPYC_EIP712_EXTRA } },
     maxTimeoutSeconds: JPYC_MAX_TIMEOUT_SECONDS,
-    extra: { resource },
+    // No `extra.resource` (the Solana leg has one): CDP's verify rejected the payload with it
+    // ("'paymentPayload' is invalid", 2026-12-07). The gateway's accept, which CDP accepts, has
+    // exactly { name, version, assetTransferMethod }.
   };
 }
 
@@ -391,7 +393,9 @@ export function assertSolanaUsdcAndJpyc(rc: RouteConfig, units: string, jpyc: st
     price.amount === jpycAtomic(jpyc) &&
     price.extra?.name === JPYC_EIP712_EXTRA.name &&
     price.extra?.version === JPYC_EIP712_EXTRA.version &&
-    price.extra?.assetTransferMethod === JPYC_EIP712_EXTRA.assetTransferMethod;
+    price.extra?.assetTransferMethod === JPYC_EIP712_EXTRA.assetTransferMethod &&
+    Object.keys(price.extra ?? {}).length === 3 &&
+    j.extra === undefined;
   if (!ok) throw new Error(`[x402 safety] JPYC leg must be ${jpyc} JPYC on ${POLYGON_NETWORK} to ${PAY_TO_POLYGON_JPYC}, got ${JSON.stringify(j)}`);
 }
 

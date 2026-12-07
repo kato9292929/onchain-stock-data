@@ -134,20 +134,6 @@ export function GET(): NextResponse {
         accepts: solanaOnlyLeg("/api/alpha/jp/catalysts", ALPHA_PRICE_UNITS),
       },
       {
-        path: "/api/alpha/catalyst/submit",
-        method: "POST",
-        description:
-          "Submit an external catalyst for Claude verdict scoring. Body: { ticker, catalyst_description, target_date, submitter_contact? }.",
-        accepts: solanaOnlyLeg("/api/alpha/catalyst/submit", ALPHA_PRICE_UNITS),
-      },
-      {
-        path: "/api/alpha/catalyst/:catalyst_id/score",
-        method: "GET",
-        description:
-          "Lookup the Claude verdict for a submitted external catalyst (pending|hit|partial|miss|na).",
-        accepts: solanaOnlyLeg("/api/alpha/catalyst/:catalyst_id/score", ALPHA_PRICE_UNITS),
-      },
-      {
         path: "/api/catalyst/:ticker",
         method: "GET",
         description:
