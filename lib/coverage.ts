@@ -2,7 +2,6 @@
  * Coverage: how many names the site carries, where each count comes from, and what is free (MCP) and
  * what is paid (per call). One place for the numbers: /coverage and the front page read them from here.
  */
-import { stockTableRows } from "./stock-table-rows";
 import { getCodeList } from "./edinet-codelist";
 import { getThemes } from "./themes";
 import { getPortfolioHistory, getJpPortfolioHistory } from "./data";
@@ -30,72 +29,76 @@ const day = (t: string | null | undefined) => (t ? t.slice(0, 10) : null);
 export const solanaTickerCount = (tokens: { ticker: string }[]) => new Set(tokens.map((t) => t.ticker)).size;
 
 export async function coverage(): Promise<CoverageRow[]> {
-  const [file, stocks, codes, themes, us, jp] = await Promise.all([
+  const [file, codes, themes, us, jp] = await Promise.all([
     getSolanaStocks().catch(() => null),
-    stockTableRows().catch(() => null),
     getCodeList().catch(() => null),
     getThemes().catch(() => null),
     getPortfolioHistory().catch(() => null),
     getJpPortfolioHistory().catch(() => null),
   ]);
-  const c = stocks?.counts;
-  const solanaOn = day(stocks?.updatedAt);
   const entries = [...(codes?.entries?.values() ?? [])];
   const theme = (id: string) => themes?.themes.find((t) => t.id === id);
   const solanaFree = ["solana_stock_get", "onchain_trending"];
   const solanaPaid = ["/api/solana-stocks/{ticker}?view=full"];
+  // Per issuer we count tokens, not stocks: one stock can be issued by several issuers, so the issuer rows add up to
+  // more than the number of stocks (the first row).
+  const tokens = file?.tokens ?? [];
+  const tokensBy = (prefix: string) => (file ? tokens.filter((t) => t.issuer.startsWith(prefix)).length : null);
+  const overlap = `A stock issued by more than one issuer has one token from each, so these rows add up to ${tokens.length.toLocaleString("en-US")} tokens across ${file ? solanaTickerCount(tokens).toLocaleString("en-US") : "—"} stocks.`;
 
   return [
     {
       id: "solana-all",
       label: "Tokenized stocks on Solana — all issuers",
       count: file ? solanaTickerCount(file.tokens) : null,
-      unit: "stocks (distinct underlying tickers)",
+      unit: "stocks (each underlying stock counted once)",
       counted_on: day(file?.updated_at),
       source: { label: "The issuers' own token lists (rows below), each mint checked on-chain", url: null },
       free: solanaFree,
       paid: solanaPaid,
+      note: `${tokens.length.toLocaleString("en-US")} tokens in all: a stock can be issued by more than one issuer.`,
     },
     {
       id: "xstocks",
-      label: "Tokenized stocks on Solana — xStocks",
-      count: c?.xStocks ?? null,
-      unit: "stocks",
-      counted_on: solanaOn,
+      label: "Tokens on Solana — xStocks",
+      count: tokensBy("xStocks"),
+      unit: "tokens",
+      counted_on: day(file?.updated_at),
       source: { label: "xStocks token list (issuer's own page), each mint checked on-chain", url: "https://xstocks.fi/us/products" },
       free: solanaFree,
       paid: solanaPaid,
     },
     {
       id: "ondo",
-      label: "Tokenized stocks on Solana — Ondo Global Markets",
-      count: c?.Ondo ?? null,
-      unit: "stocks",
-      counted_on: solanaOn,
+      label: "Tokens on Solana — Ondo Global Markets",
+      count: tokensBy("Ondo"),
+      unit: "tokens",
+      counted_on: day(file?.updated_at),
       source: { label: "Ondo Global Markets token list (issuer's own page)", url: "https://docs.ondo.finance/addresses" },
       free: solanaFree,
       paid: solanaPaid,
     },
     {
       id: "backpack",
-      label: "Tokenized stocks on Solana — Backpack Securities",
-      count: c?.Backpack ?? null,
-      unit: "stocks",
-      counted_on: solanaOn,
+      label: "Tokens on Solana — Backpack Securities",
+      count: tokensBy("Backpack"),
+      unit: "tokens",
+      counted_on: day(file?.updated_at),
       source: { label: "Backpack Securities asset list, each mint checked on-chain", url: "https://api.backpack.exchange/api/v1/assets" },
       free: solanaFree,
       paid: solanaPaid,
+      note: overlap,
     },
     {
       id: "sunrise",
       label: "Listed via Sunrise (issued by Backpack Securities)",
-      count: c?.Sunrise ?? null,
-      unit: "stocks",
-      counted_on: solanaOn,
+      count: file ? tokens.filter((t) => t.sunrise_listed_at).length : null,
+      unit: "tokens",
+      counted_on: day(file?.updated_at),
       source: { label: "Sunrise (Wormhole Labs) listing list, read weekly", url: "https://app.sunrise.xyz" },
       free: ["sunrise_listings", "solana_stock_get"],
       paid: solanaPaid,
-      note: "Included in the Backpack Securities row.",
+      note: "Included in the Backpack Securities tokens.",
     },
     {
       id: "edinet-listed",
