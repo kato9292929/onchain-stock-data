@@ -46,7 +46,7 @@ export default function DocsPage() {
           <Link href="/coverage" className="text-sky-700 hover:underline">
             /coverage
           </Link>
-          . Japanese companies (EDINET) in English:{" "}
+          . Japanese companies (EDINET):{" "}
           <Link href="/docs/edinet" className="text-sky-700 hover:underline">
             /docs/edinet
           </Link>

@@ -4,8 +4,8 @@ import { detailsPrice } from "@/lib/edinet-events";
 import { PUBLIC_BASE_URL } from "@/lib/x402";
 
 export const metadata = {
-  title: "EDINET in English — MCP and per-call API — Onchain Stock Data",
-  description: "Read Japanese companies' EDINET filings in English: a free MCP server for each company's recent events, and a per-call x402 endpoint for the details.",
+  title: "EDINET — MCP and per-call API — Onchain Stock Data",
+  description: "Japanese companies' EDINET filings: a free MCP server for each company's recent events, and a per-call x402 endpoint for the details.",
 };
 
 const MCP_URL = `${PUBLIC_BASE_URL}/api/mcp`;
@@ -30,10 +30,10 @@ export default function EdinetDocsPage() {
   return (
     <div className="font-inter space-y-8">
       <header className="space-y-2">
-        <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET in English</h1>
+        <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-slate-500">
           What is happening to a company listed in Japan, read from its filings on EDINET (the Financial Services Agency&apos;s disclosure
-          system) and written in English. The list of events is free over MCP; the details of a company are {price} USDC (or 0.75 JPYC) per call over x402.
+          system). The list of events is free over MCP; the details of a company are {price} USDC (or 0.75 JPYC) per call over x402.
         </p>
       </header>
 

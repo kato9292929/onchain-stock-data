@@ -1,0 +1,218 @@
+/* ──────────────────────────────────────────────────────────────────────
+   Site-wide look (PHOSPHOR): graphite black, ember orange, cream type, one
+   face (Sometype Mono). The pages keep their Tailwind classes; the colour
+   variables those classes read are pointed at the dark palette here, so a
+   page that says text-slate-900 / bg-white / border-slate-200 comes out
+   cream on black without being edited. Unlayered on purpose: it must win
+   over Tailwind's @layer theme / utilities.
+   ────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #101010;
+  --mid: #2f2b27;
+  --crt: #4a2410;
+  --accent: #ff8a3d;
+  --text: #f2ede6;
+  --dim: rgba(242, 237, 230, 0.72);
+  --line: rgba(242, 237, 230, 0.2);
+  --pad: clamp(18px, 2.2vw, 34px);
+  --small: max(10.5px, 0.86vw);
+  --card: #171513;
+  --background: var(--bg);
+  --foreground: var(--text);
+  --font-mono-stack: var(--font-mono-face), "JetBrains Mono", ui-monospace, "Hiragino Sans", "Noto Sans JP", monospace;
+
+  /* slate: the pages' text and rule scale, turned over (900 = brightest). */
+  --color-slate-50: #171513;
+  --color-slate-100: #1e1b18;
+  --color-slate-200: #2c2824;
+  --color-slate-300: #4a443e;
+  --color-slate-400: #8a837b;
+  --color-slate-500: #a39c93;
+  --color-slate-600: #bdb6ad;
+  --color-slate-700: #d6d0c8;
+  --color-slate-800: #e6e0d8;
+  --color-slate-900: #f2ede6;
+  --color-gray-200: #2c2824;
+  --color-gray-500: #a39c93;
+
+  /* sky was the link colour: links are ember orange now. */
+  --color-sky-50: #23140b;
+  --color-sky-100: #2c180c;
+  --color-sky-200: #5a2e14;
+  --color-sky-500: #ff8a3d;
+  --color-sky-600: #ff8a3d;
+  --color-sky-700: #ff9d5c;
+  --color-sky-800: #ffb36b;
+
+  --color-emerald-50: #0f1e15;
+  --color-emerald-200: #1f4a30;
+  --color-emerald-400: #4fd88a;
+  --color-emerald-500: #3ecf7a;
+  --color-emerald-600: #5fdc93;
+  --color-emerald-700: #7ee3a8;
+
+  --color-rose-50: #261113;
+  --color-rose-200: #5a2328;
+  --color-rose-500: #ff6b72;
+  --color-rose-600: #ff7d83;
+  --color-rose-700: #ff9095;
+  --color-red-400: #ff7d83;
+
+  --color-amber-50: #241a08;
+  --color-amber-200: #5a4012;
+  --color-amber-300: #6e4f17;
+  --color-amber-500: #ffc857;
+  --color-amber-600: #ffcf6b;
+  --color-amber-700: #ffd680;
+  --color-amber-800: #ffdd94;
+  --color-amber-900: #ffe4a8;
+
+  --color-orange-50: #24140a;
+  --color-orange-700: #ffb36b;
+  --color-violet-50: #1c1426;
+  --color-violet-700: #c9a7ff;
+  --color-gold: #ff8a3d;
+  --color-gold-bright: #ffb36b;
+}
+
+html,
+body.ph-site {
+  background: var(--bg);
+}
+body.ph-site {
+  color: var(--text);
+  font-family: var(--font-mono-stack);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+body.ph-site a {
+  color: var(--accent);
+}
+body.ph-site a:hover {
+  color: #ffb36b;
+}
+body.ph-site ::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* The old faces all resolve to the one face now. */
+.font-outfit,
+.font-inter,
+.font-display,
+.font-mono,
+.font-sans {
+  font-family: var(--font-mono-stack) !important;
+}
+.ph-site h1,
+.ph-site h2,
+.ph-site h3 {
+  font-weight: 300 !important;
+  letter-spacing: -0.03em;
+}
+.ph-site h1 {
+  text-transform: uppercase;
+}
+
+/* Surfaces that were white / near-black / navy. */
+.ph-site .bg-white,
+.ph-site .bg-white\/90,
+.ph-site .bg-\[\#f9fafb\] {
+  background-color: var(--card);
+}
+.ph-site .bg-slate-900,
+.ph-site .bg-\[\#0a152d\] {
+  background-color: #1d0d04;
+}
+/* text-slate-100 is remapped dark; on these dark blocks it must stay light */
+.ph-site .bg-slate-900.text-slate-100,
+.ph-site .bg-slate-900 .text-slate-100 {
+  color: #ffe0c2;
+}
+.ph-site .border-\[\#0a152d\] {
+  border-color: var(--accent);
+}
+.ph-site .text-\[\#0a1b33\] {
+  color: var(--text);
+}
+.ph-site .text-\[\#64748b\] {
+  color: #a39c93;
+}
+.ph-site .terminal-card {
+  border-color: var(--line);
+  background: var(--card);
+  box-shadow: none;
+}
+.ph-site .terminal-card:hover {
+  border-color: rgba(255, 138, 61, 0.5);
+}
+.ph-site table th {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ph-site pre,
+.ph-site code {
+  font-family: var(--font-mono-stack);
+}
+.ph-site input,
+.ph-site select,
+.ph-site textarea {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Inner-page chrome (nav bar). */
+.ph-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px var(--pad);
+  background: rgba(16, 16, 16, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  text-transform: uppercase;
+}
+.ph-topbar .ph-home {
+  font-size: var(--small);
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+.ph-topbar .ph-home:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.ph-topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: var(--small);
+  letter-spacing: 0.04em;
+}
+.ph-topbar nav a {
+  color: var(--dim);
+}
+.ph-topbar nav a:hover,
+.ph-topbar nav a[aria-current="page"] {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* One face, one weight scale: emphasis is 500 at most, never bold. */
+.ph-site .font-medium,
+.ph-site .font-semibold,
+.ph-site .font-bold,
+.ph-site .font-extrabold,
+.ph-site b,
+.ph-site strong {
+  font-weight: 500 !important;
+}
+/* Headings stay at the thin weight even when they carry font-semibold etc. */
+.ph-site :is(h1, h2, h3)[class] {
+  font-weight: 300 !important;
+}

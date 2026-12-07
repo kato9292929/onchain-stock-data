@@ -34,7 +34,7 @@ export function PerformanceChart({ records }: { records: PerformanceRecord[] }) 
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: -8 }}>
-          <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+          <CartesianGrid stroke="rgba(242,237,230,.12)" strokeDasharray="3 3" />
           <XAxis dataKey="date" stroke="#94a3b8" tick={{ fontSize: 11 }} minTickGap={24} />
           <YAxis
             stroke="#94a3b8"
@@ -52,7 +52,7 @@ export function PerformanceChart({ records }: { records: PerformanceRecord[] }) 
             labelStyle={{ color: "#475569" }}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Line type="monotone" dataKey="Portfolio" stroke="#0ea5e9" dot={false} strokeWidth={2} />
+          <Line type="monotone" dataKey="Portfolio" stroke="#ff8a3d" dot={false} strokeWidth={2} />
           <Line type="monotone" dataKey="SPY" stroke="#94a3b8" dot={false} strokeWidth={1.5} />
           <Line type="monotone" dataKey="QQQ" stroke="#f59e0b" dot={false} strokeWidth={1.5} />
         </LineChart>
