@@ -49,7 +49,6 @@ export async function esrSummary(ctx: SummaryContext) {
       pipeline: "edinet-extraordinary-v4",
       reasons: "reason: the EDINET taxonomy's English label of the reason element; reason_ja: its Japanese label. null: the report could not be read.",
       urls: Object.fromEntries(docs.map((d) => [d.doc_id, pdf(d.doc_id)])),
-      sections: `/api/edinet/extraordinary/${ctx.code}?sections=1 returns the reports' sections as written (same price)`,
     },
   };
 }

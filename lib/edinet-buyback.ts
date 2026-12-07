@@ -201,7 +201,6 @@ export async function buybackSummary(ctx: SummaryContext) {
       pipeline: "edinet-buybacks-v3",
       documents: docs.map((d: EdinetDoc) => ({ doc_id: d.doc_id, doc_type_code: d.doc_type_code, filed: d.submit_datetime?.slice(0, 10) ?? null, read: !!read.get(d.doc_id), url: pdf(d.doc_id) })),
       ...(ctx.docs.length > docs.length ? { older_reports: ctx.docs.length - docs.length } : {}),
-      sections: `/api/edinet/buybacks/${ctx.code}?sections=1 returns the reports' sections as written (same price)`,
     },
   };
 }

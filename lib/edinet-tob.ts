@@ -463,7 +463,6 @@ export async function tobSummary(ctx: SummaryContext) {
       processed_by: TOB_PROCESSED_BY,
       pipeline: "edinet-tender-offers-v3",
       documents: offers.flatMap((o, i) => o.docs.map((d) => ({ card: `T${i + 1}`, doc_id: d.doc_id, doc_type_code: d.doc_type_code, filed: day(d), read: read.has(d.doc_id), url: pdf(d.doc_id) }))),
-      sections: `${"/api/edinet/tender-offers/"}${ctx.code}?sections=1 returns the documents' sections as written (same price)`,
     },
   };
 }

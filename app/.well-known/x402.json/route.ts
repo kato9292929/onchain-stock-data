@@ -260,8 +260,23 @@ export function GET(): NextResponse {
       transport: "streamable-http",
       auth: "none",
       description:
-        "Read-only MCP tools over the same committed research, free and unsigned.",
-      tools: ["portfolio_get", "catalysts_list", "scoreboard_get", "signal_get", "solana_stock_get", "themes_list", "theme_get"],
+        "Read-only MCP tools, free and unsigned: search and lists (EDINET, SEC, Solana tokenized stocks, themes, conditions and verdicts). Per-company facts are the per-call endpoints above.",
+      tools: [
+        "search_company",
+        "get_company_events",
+        "stock_brief",
+        "onchain_trending",
+        "sunrise_listings",
+        "selection_list",
+        "large_holdings",
+        "large_holding_signals",
+        "neocloud_company",
+        "neocloud_digest",
+        "portfolio_get",
+        "themes_list",
+        "theme_get",
+        "solana_stock_get",
+      ],
     },
 
     // Base Sepolia demo. Deliberately NOT in `endpoints`: it settles in
@@ -272,7 +287,7 @@ export function GET(): NextResponse {
         path: "/api/testnet/signal",
         method: "GET",
         description:
-          "Paid twin of the free MCP `signal_get` tool, for exercising the 402 -> sign -> 200 loop. TESTNET ONLY — settles in Base Sepolia USDC, not real funds.",
+          "Pre-generated signals behind x402, for exercising the 402 -> sign -> 200 loop. TESTNET ONLY — settles in Base Sepolia USDC, not real funds.",
         network: BASE_SEPOLIA_NETWORK,
         asset: ASSET_BASE_SEPOLIA_USDC,
         payTo: PAY_TO_BASE_SEPOLIA,

@@ -45,7 +45,7 @@ The plugin lives in `plugins/osd/` (marketplace: `.claude-plugin/marketplace.jso
 | `/alpha/portfolio/history` | 過去の週次 portfolio と、週ごとの銘柄入替タイムライン | 無料 (HTML) |
 | `/alpha/portfolio/[ticker]` | 銘柄詳細 (Claude full thesis・entry/current price) | 無料 (HTML) |
 | `/catalysts` · `/catalysts/[sector]` | Physical AI シリーズの日付つきカタリストと採点記録 | 無料 (HTML) |
-| `/api/mcp` | MCP サーバ (`portfolio_get`・`catalysts_list`・`scoreboard_get`・`signal_get`・`solana_stock_get`) | 無料・署名不要 |
+| `/api/mcp` | MCP サーバ（14 ツール。一覧は `/.well-known/x402.json` の `mcp.tools`。2026-12-07 に 21 → 14 にまとめ、旧名は呼べば新しいツールに回す） | 無料・署名不要 |
 | `/api/alpha/...` | 上記ページの JSON 版 + 外部 catalyst の投稿/判定 | **x402 有料 $0.01** |
 | `/api/catalyst/{ticker}` · `/api/edinet/{code}` | 個別銘柄のカタリスト詳細 / EDINET 開示メタ | **x402 有料 0.001 USDC** |
 
