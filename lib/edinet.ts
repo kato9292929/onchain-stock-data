@@ -137,9 +137,7 @@ function apiKey(): string {
  * trailing "0" (e.g. 7203 → 72030). Pass-through for values already 5-digit. */
 export function secCodeFor(ticker: string): string {
   const t = String(ticker).trim();
-  // EDINET writes a TSE code with a fifth check character "0": 7203 → 72030, and the codes with a letter given
-  // since 2024 the same way (215A → 215A0).
-  if (/^[0-9][0-9A-Z]{3}$/i.test(t)) return `${t.toUpperCase()}0`;
+  if (/^\d{4}$/.test(t)) return `${t}0`;
   return t;
 }
 
