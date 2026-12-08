@@ -206,12 +206,18 @@ type HolderRow = {
   important_proposal: boolean | null;
   borrowed_funds: { any: boolean; jpy: string | null } | null;
   read: boolean;
+  obligation_date?: string | null;
+  reason_categories?: string[];
+  corrects_doc_id?: string;
 };
 
 const KIND: Record<string, string> = { initial: "new 5% report", change: "change report", correction: "correction" };
 
-export function largeHoldersText(b: { filings: HolderRow[]; total: number; older_not_read?: number }): string {
-  const lines = [`Large shareholding reports on this company: ${b.total}${b.older_not_read ? ` (${b.older_not_read} older not read)` : ""}, newest first.`, ""];
+export function largeHoldersText(b: { filings: HolderRow[]; total: number; older_not_read?: number; corrections_merged?: number }): string {
+  const lines = [
+    `Large shareholding reports on this company: ${b.total}${b.older_not_read ? ` (${b.older_not_read} older not read)` : ""}, newest first.${b.corrections_merged ? ` A corrected report is shown once, as corrected (${b.corrections_merged} superseded version${b.corrections_merged > 1 ? "s" : ""} left out).` : ""}`,
+    "",
+  ];
   for (const r of b.filings) {
     const ratio =
       r.ratio_pct == null
@@ -220,6 +226,9 @@ export function largeHoldersText(b: { filings: HolderRow[]; total: number; older
           ? `${r.ratio_previous_pct}% → ${r.ratio_pct}% (${r.change_pt! >= 0 ? "+" : ""}${r.change_pt} pt)`
           : `${r.ratio_pct}%`;
     const extra = [
+      r.obligation_date && `obligation date ${r.obligation_date}`,
+      r.reason_categories?.length ? `reason: ${r.reason_categories.join(", ")}` : null,
+      r.corrects_doc_id && `corrects ${r.corrects_doc_id}`,
       r.ratio_computed && "total = sum of joint holders",
       r.joint_holders.length > 1 && `${r.joint_holders.length} holders jointly`,
       r.purpose.categories.length ? `purpose: ${r.purpose.categories.join(", ")}` : r.purpose.as_written ? "purpose: see as_written" : null,
@@ -230,6 +239,6 @@ export function largeHoldersText(b: { filings: HolderRow[]; total: number; older
     lines.push(`- ${r.filed ?? "–"} ${KIND[r.kind] ?? r.kind}: ${name(r.holder)} ${ratio}${extra.length ? `; ${extra.join("; ")}` : ""}${r.read ? "" : " (report not read)"}`);
   }
   lines.push("");
-  lines.push("Ratios are the reports' own (a joint report without a total: the holders' sum, marked). Borrowed funds = total acquisition funding − own funds.");
+  lines.push("Ratios are the reports' own (a joint report without a total: the holders' sum, marked). Borrowed funds = total acquisition funding − own funds. Obligation date: the date the duty to report arose (報告義務発生日); several reports may be filed the same day.");
   return lines.join("\n");
 }

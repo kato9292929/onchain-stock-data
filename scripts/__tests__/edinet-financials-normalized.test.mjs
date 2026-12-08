@@ -58,3 +58,17 @@ test("financials: a holding company's own table heading is the parent scope (Res
   assert.equal(tableScope("(2) 当社の当事業年度の前4事業年度及び当事業年度に係る主要な経営指標等の推移"), "non_consolidated");
   assert.equal(tableScope("(1) 当連結会計年度の前4連結会計年度及び当連結会計年度に係る主要な経営指標等の推移"), "consolidated");
 });
+
+test("financials mapping: every key's row heading fits it; the IFRS BPS element carries its note", async () => {
+  const { normalize, headingFits, mappingEntry } = await import("../../lib/edinet-financials-normalized.ts");
+  const n = normalize(TOYOTA.series ?? TOYOTA);
+  for (const [k, m] of Object.entries(n.mapping)) if (m) assert.equal(m.heading_mismatch, undefined, `${k}: ${m.row_heading}`);
+  assert.equal(n.mapping.bps.element_id, "jpcrp_cor:EquityToAssetRatioIFRSSummaryOfBusinessResults");
+  assert.match(n.mapping.bps.element_note, /1株当たり親会社所有者帰属持分/);
+  assert.equal(n.mapping.equity_ratio.element_note, undefined);
+  // The check catches a row in the wrong key.
+  assert.equal(headingFits("equity_ratio", "1株当たり親会社の 所有者に帰属する持分 (円)"), false);
+  assert.equal(headingFits("bps", "親会社所有者帰属 持分比率 (%)"), false);
+  assert.equal(mappingEntry("equity_ratio", { element_id: "a:B", scope: "consolidated", label_ja: "1株当たり純資産額 (円)" }).heading_mismatch, true);
+  assert.equal(headingFits("bps", null), null);
+});

@@ -125,3 +125,40 @@ test("tob: a self tender offer's price row names the class (普通株式)", asyn
   const t = terms([{ element_id: "jptoi_cor:PriceOfPurchaseEtcTextBlock", label_ja: "買付け等の価格等", text: "上場株券等の種類\t買付け等の価格\n普通株式\t１株につき、金2,725円" }]);
   assert.equal(t.price[0].jpy, "2725");
 });
+
+test("tender offer status: the last day is 'ends today', the next day 'ended' (Japan date)", async () => {
+  const { offerStatus } = await import("../../lib/edinet-tob.ts");
+  const at = (today) => offerStatus({ withdrawn: false, outcome: null, resultReported: false, end: "2026-12-07", today });
+  assert.equal(at("2026-12-06"), "open");
+  assert.equal(at("2026-12-07"), "open, period ends today");
+  assert.equal(at("2026-12-08"), "period ended, no result report yet");
+  assert.equal(offerStatus({ withdrawn: false, outcome: "completed", resultReported: true, end: "2026-04-27", today: "2026-12-08" }), "result reported: completed");
+});
+
+test("issuer's own tender offer report (7203, S100Y1FI): counts from 応募数 / 買付数, no 成否 → completed", () => {
+  const sections = [
+    { element_id: "jptoi_cor:NumberOfListedShareCertificatesEtcAcquiredByPurchaseEtcTextBlock", label_ja: "買付け等を行った上場株券等の数", text: "上場株券等の種類\t普通株式\n応募数(株)\t1,193,574,956\n買付数(株)\t1,192,330,962" },
+  ];
+  const r = result(sections);
+  assert.equal(r.outcome, "completed");
+  assert.equal(r.tendered.count, "1193574956");
+  assert.equal(r.purchased.count, "1192330962");
+  assert.equal(r.purchased.unit, "shares");
+  assert.match(r.as_written, /応募数\(株\) 1,193,574,956/);
+  // Found by its Japanese heading too, whatever the element is named.
+  assert.equal(result([{ ...sections[0], element_id: "x:Other" }]).purchased.count, "1192330962");
+  // A third party's report keeps its 合計 row and 成否 sentence.
+  const third = result(FIX.res2972);
+  assert.notEqual(third.outcome, "completed");
+});
+
+test("squeeze-out: another company's (「豊田自動織機スクイーズアウト手続」) is not the subject's", async () => {
+  const { plans, otherCompanySqueeze } = await import("../../lib/edinet-tob.ts");
+  const other = "当社は、豊田自動織機株券等を非公開化するための一連の手続(以下「豊田自動織機スクイーズアウト手続」といいます。)の完了後に自己株式を取得します。";
+  assert.equal(otherCompanySqueeze(other), true);
+  assert.equal(otherCompanySqueeze("対象者の株主を公開買付者のみとするための一連の手続(以下「本スクイーズアウト手続」といいます。)を実施する予定です。"), false);
+  assert.equal(otherCompanySqueeze("いわゆるスクイーズアウトを行う予定です。"), false);
+  const sec = (text) => [{ element_id: "jptoo-ton_cor:PurposeOfPurchaseEtcTextBlock", label_ja: "買付け等の目的", text }];
+  assert.equal(plans(sec(other)).squeeze_out_planned, null);
+  assert.equal(plans(sec("対象者の株主を公開買付者のみとするための一連の手続(以下「本スクイーズアウト手続」といいます。)を実施する予定です。")).squeeze_out_planned, true);
+});

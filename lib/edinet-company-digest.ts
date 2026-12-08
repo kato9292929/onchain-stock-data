@@ -69,7 +69,7 @@ export async function companyDigest(code: string, now = new Date()) {
   const name = company.name_en || company.name_ja || code;
   const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
   const text = [
-    `# ${name} (${code}) — from its filings on EDINET (Japan's FSA), as of ${now.toISOString().slice(0, 10)}`,
+    `# ${name} (${code}) — from its filings on EDINET (Japan's FSA), as of ${new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10)} (Japan time)`,
     part("Tender offers (last 365 days)", tob?.text ?? null, "No tender offer by or for this company in the last 365 days."),
     part("Large shareholders (last 365 days)", lh ? largeHoldersText(lh) : null, "No large shareholding report on this company in the last 365 days."),
     part("Share buybacks (last 180 days)", bb?.text ?? null, "No share buyback status report in the last 180 days."),

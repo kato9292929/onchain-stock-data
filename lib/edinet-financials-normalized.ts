@@ -46,6 +46,61 @@ const REPORTED = {
 
 const local = (id: string) => id.split(":").pop() ?? id;
 
+/**
+ * What the report's own row heading must say for each key: a check that the element picked is the row it should be
+ * (the heading is the report's, the element the taxonomy's). A mismatch is flagged in source.mapping. Pure.
+ */
+const HEADING: Record<string, { is: RegExp; not?: RegExp }> = {
+  revenue: { is: /売上|収益|収入/, not: /1株当たり/ },
+  operating_income: { is: /営業(利益|損失|損益)/ },
+  ordinary_income: { is: /経常(利益|損失|損益)/ },
+  pretax_income: { is: /税引前|税金等調整前/ },
+  net_income_parent: { is: /利益|損失|損益/, not: /1株当たり|率/ },
+  total_assets: { is: /総資産|資産合計/ },
+  equity: { is: /純資産|持分|資本/, not: /1株当たり|比率|利益率/ },
+  operating_cf: { is: /営業活動/ },
+  investing_cf: { is: /投資活動/ },
+  financing_cf: { is: /財務活動/ },
+  cash: { is: /現金及び現金同等物/ },
+  eps: { is: /1株当たり.*(利益|損失|損益)/ },
+  bps: { is: /1株当たり.*(純資産|持分|資本)/ },
+  dps: { is: /1株当たり配当/ },
+  employees: { is: /従業員/ },
+  roe: { is: /利益率|ROE/ },
+  equity_ratio: { is: /(自己資本|持分)比率/, not: /1株当たり/ },
+  payout_ratio: { is: /配当性向/ },
+};
+
+/** Whether a key's row heading says what the key is (null: no heading, nothing to check). Pure. */
+export function headingFits(key: string, heading: string | null | undefined): boolean | null {
+  const h = HEADING[key];
+  if (!h || !heading) return null;
+  const t = heading.normalize("NFKC").replace(/\s+/g, "");
+  return h.is.test(t) && !(h.not && h.not.test(t));
+}
+
+/** The IFRS taxonomy names its 1株当たり親会社所有者帰属持分 element EquityToAssetRatioIFRS…, despite the English. */
+const ELEMENT_NOTES: [RegExp, string][] = [
+  [
+    /^EquityToAssetRatioIFRS(SummaryOfBusinessResults|KeyFinancialData)$/,
+    "In EDINET's IFRS taxonomy this element is 1株当たり親会社所有者帰属持分 (equity per share, JPY per share), despite its English name; the equity ratio is RatioOfOwnersEquityToGrossAssetsIFRS….",
+  ],
+];
+
+type MappingEntry = { element_id: string; scope: string; row_heading: string | null; element_note?: string; heading_mismatch?: true };
+
+/** One key's entry in source.mapping: the element, its row heading, and the checks above. Pure. */
+export function mappingEntry(key: string, s: { element_id: string; scope: string; label_ja: string | null }): MappingEntry {
+  const note = ELEMENT_NOTES.find(([r]) => r.test(local(s.element_id)))?.[1];
+  return {
+    element_id: s.element_id,
+    scope: s.scope,
+    row_heading: s.label_ja,
+    ...(note ? { element_note: note } : {}),
+    ...(headingFits(key, s.label_ja) === false ? { heading_mismatch: true as const } : {}),
+  };
+}
+
 /** Pick the series for a key: the first pattern that matches, consolidated first. Pure. */
 function pick(series: Placed[], patterns: RegExp[], parentFallback = true) {
   for (const scope of parentFallback ? ["consolidated", "non_consolidated"] : ["consolidated"]) {
@@ -119,7 +174,7 @@ export function splitYears(series: Placed[], fys: string[], labels: string[]) {
 export function normalize(series: Placed[]) {
   const fys = [...new Set(series.flatMap((s) => s.values.map((v) => v.period_end)).filter((x): x is string => !!x))].sort().slice(-5);
   const labels = fys.map(fyLabel);
-  const mapping: Record<string, { element_id: string; scope: string; row_heading: string | null } | null> = {};
+  const mapping: Record<string, MappingEntry | null> = {};
   const figures: Record<string, (Row & { label: string }) | null> = {};
   const num: Record<string, Record<string, number | null>> = {};
   // A company with consolidated statements: its parent-only rows are not mixed in (except dividends per share,
@@ -127,7 +182,7 @@ export function normalize(series: Placed[]) {
   const consolidated = series.some((s) => s.scope === "consolidated" && s.values.length);
   for (const k of KEYS) {
     const s = pick(series, k.patterns, k.parentAlways || (!consolidated && (k.parentFallback ?? false)));
-    mapping[k.key] = s ? { element_id: s.element_id, scope: s.scope, row_heading: s.label_ja } : null;
+    mapping[k.key] = s ? mappingEntry(k.key, s) : null;
     if (!s) {
       figures[k.key] = null;
       continue;
@@ -152,7 +207,7 @@ export function normalize(series: Placed[]) {
   const reported = (name: keyof typeof REPORTED) => {
     const s = pick(series, REPORTED[name], false);
     if (!s) return null;
-    mapping[name] = { element_id: s.element_id, scope: s.scope, row_heading: s.label_ja };
+    mapping[name] = mappingEntry(name, s);
     const values: Record<string, string | null> = {};
     fys.forEach((end, i) => {
       const v = s.values.find((x) => x.period_end === end);
