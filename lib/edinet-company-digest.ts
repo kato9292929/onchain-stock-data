@@ -9,11 +9,34 @@ import { summaryFor } from "./edinet-code-docs-route";
 import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-kinds";
 import { financialsText, largeHoldersText, tenderOffersText } from "./edinet-text";
 import { largeShareholders } from "./edinet-holders";
-import { getCodeList } from "./edinet-codelist";
+import { getCodeList, type CodeList } from "./edinet-codelist";
+import { fillName } from "./edinet-names";
 
-type Company = { code: string; name_en: string | null; name_ja: string | null };
+type Company = { code: string; name_en: string | null; name_ja: string | null; name_romaji?: string };
 
 export class DigestUnavailable extends Error {}
+
+/** A mistake in this code (not EDINET failing to answer): reported as such, never as edinet_unavailable. */
+export function isCodeError(e: unknown): boolean {
+  if (e instanceof ReferenceError || e instanceof SyntaxError || e instanceof RangeError) return true;
+  // fetch() rejects with a TypeError ("fetch failed") when the network fails: that one is EDINET not answering.
+  return e instanceof TypeError && !/fetch failed|network|terminated|socket|ECONN|ETIMEDOUT/i.test(e.message);
+}
+
+/**
+ * The company named in the digest: from the first part that carries it, else from EDINET's code list by its TSE code
+ * (a company whose only filings in the window are large shareholding reports on it), with the Japanese name kept and
+ * its reading in romaji when the list has no English name. Never throws: a code the list does not have keeps the code.
+ */
+export async function digestCompany(code: string, fromParts: Company | undefined, names: CodeList | null): Promise<Company> {
+  if (fromParts) return fromParts;
+  const hit = [...(names?.entries?.entries() ?? [])].find(([, e]) => e.code === code);
+  if (!hit) return { code, name_en: null, name_ja: null };
+  const [edinet, e] = hit;
+  const p = await fillName({ code, name_en: e.name_en, name_ja: e.name || null, edinet_code: edinet }, names).catch(() => null);
+  const { edinet_code: _e, name_en_source: _s, ...c } = p ?? { code, name_en: e.name_en, name_ja: e.name || null }; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return c as Company;
+}
 
 export async function companyDigest(code: string, now = new Date()) {
   const parts = await Promise.allSettled([
@@ -25,6 +48,7 @@ export async function companyDigest(code: string, now = new Date()) {
   ]);
   // A part EDINET could not serve: no answer (and nothing charged) rather than an incomplete one.
   const failed = parts.find((p) => p.status === "rejected") as PromiseRejectedResult | undefined;
+  if (failed && isCodeError(failed.reason)) throw failed.reason;
   if (failed) throw new DigestUnavailable(failed.reason instanceof Error ? failed.reason.message : String(failed.reason));
   const [fin, bb, tob, esr, lh] = parts.map((p) => (p as PromiseFulfilledResult<unknown>).value) as [
     Awaited<ReturnType<typeof financialsFor>>,
@@ -57,7 +81,11 @@ export async function companyDigest(code: string, now = new Date()) {
   }
   // An investment corporation's summary table carries no tagged figures: only stray statement items would show.
   const finEmpty = !!fin && ["revenue", "net_income_parent", "total_assets"].every((k) => !fin.figures[k]);
-  const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
+  const company = await digestCompany(
+    code,
+    (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company | undefined,
+    await getCodeList().catch(() => null),
+  );
   const name = company.name_en || company.name_ja || code;
   const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
   const text = [

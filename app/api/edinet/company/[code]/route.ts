@@ -37,8 +37,11 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json(body);
   } catch (err) {
     built.delete(code);
-    const message = err instanceof DigestUnavailable || err instanceof Error ? err.message : "edinet error";
-    return NextResponse.json({ error: "edinet_unavailable", message, source: SOURCE_LABEL }, { status: 502 });
+    // EDINET not answering is 502 edinet_unavailable; anything else is a fault here, 500 internal_error, so the two
+    // are told apart. Both cancel settlement: nothing is charged.
+    if (err instanceof DigestUnavailable) return NextResponse.json({ error: "edinet_unavailable", message: err.message, source: SOURCE_LABEL }, { status: 502 });
+    console.error("edinet company digest", code, err);
+    return NextResponse.json({ error: "internal_error", message: err instanceof Error ? err.message : String(err), code, source: SOURCE_LABEL }, { status: 500 });
   }
 }
 
