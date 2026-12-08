@@ -177,7 +177,7 @@ function floppyLabel(listed: string) {
 }
 
 export function createScene(canvas: HTMLCanvasElement, opts: { reduced: boolean; listed?: string }): Scene {
-  const listed = (opts.listed ?? "3812").replace(/,/g, "");
+  const listed = (opts.listed ?? "3810").replace(/,/g, "");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;

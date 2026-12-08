@@ -18,7 +18,7 @@ export default async function Home() {
   const solana = row("solana-all");
 
   const facts: LandingFacts = {
-    edinetListed: fmt(edinet?.count, "3,812"),
+    edinetListed: fmt(edinet?.count, "3,810"),
     edinetAsOf: edinet?.counted_on ?? null,
     solanaStocks: fmt(solana?.count, "2,024"),
     solanaAsOf: solana?.counted_on ?? null,
