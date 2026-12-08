@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
@@ -133,8 +134,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 
 const paidGet = withSolanaUsdcMicroPaywall(handler, {
   units: EDINET_PRICE_UNITS.financials,
-  description:
-    "One listed Japanese company's latest annual securities report (有価証券報告書) on EDINET (source: EDINET, Financial Services Agency, Japan): every numeric item of its 主要な経営指標等の推移 table (key financial data — net sales or revenue, ordinary profit, profit, net assets, total assets, per-share data, equity ratio, ROE, PER, cash flows, employees, dividends …, consolidated and parent-only, for every period the report shows) and operating profit from the income statement (current and prior year), each with its XBRL element id, Japanese label, the EDINET taxonomy's English label, period end, scope, unit and the value as filed. Read from the report's official CSV (type=5); nothing estimated or translated. No report in the last 400 days → 404, not charged. Settled per call in USDC on Solana (exact-svm).",
+  description: EDINET_DESCRIPTIONS.financials,
+  extensions: EDINET_DISCOVERY.financials(),
   resourcePath: "/api/edinet/financials/:code",
 });
 

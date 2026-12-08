@@ -230,6 +230,13 @@ const facilitatorClients: FacilitatorClient[] = [
 export const x402Server = new x402ResourceServer(facilitatorClients);
 registerExactEvmScheme(x402Server);
 registerExactSvmScheme(x402Server);
+/**
+ * Bazaar declarations are sent as each route builds them (lib/edinet-discovery.ts). @x402/next would otherwise
+ * register @x402/extensions' bazaar hook on its own; with OSD's per-route withX402 that hook sees the route as "*"
+ * and rewrites the template to ":var1" with no path parameters. Holding the "bazaar" key with no hooks keeps the
+ * declaration as written. It touches no payment option, verify or settle step.
+ */
+x402Server.registerExtension({ key: "bazaar" });
 
 /**
  * Build a v2 RouteConfig that advertises both Base USDC and Solana USDC
