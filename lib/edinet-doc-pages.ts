@@ -514,3 +514,15 @@ const res = await fetchWithPayment("${PUBLIC_BASE_URL}/api/edinet/company/7203")
 console.log(res.status);                          // 200
 console.log(res.headers.get("PAYMENT-RESPONSE")); // the settlement (transaction), base64 JSON
 const body = await res.json();                    // { text, company, financials, ... }`;
+
+/**
+ * Purchases made to check that paying and receiving data works, shown on /edinet ("Payment verification").
+ * Add one row per check. `tx` is the settlement on Polygon (JPYC to PAY_TO_POLYGON_JPYC); times are JST.
+ */
+export interface PaymentCheck { date: string; code: string; name: string; market: string; paid: string; via: string; tx: string | null; at_jst: string | null; also?: string }
+export const PAYMENT_CHECKS: PaymentCheck[] = [
+  { date: "2026-12-08", code: "7203", name: "Toyota Motor", market: "Prime", paid: "0.75 JPYC on Polygon", via: "AgentPay402 MCP", tx: "0x919d2de364163a06322bf49def759e6a7ce6b271300defaf1ca2afdf485659b2", at_jst: "04:40", also: "Also checked with 0.005 USDC on Solana." },
+  { date: "2026-12-08", code: "2702", name: "McDonald's Holdings Japan", market: "Standard", paid: "0.75 JPYC on Polygon", via: "AgentPay402 MCP", tx: "0xc09fd1a649ef81ed43a75e4f52788cebeca919f9712d9c6b64186e9b473dbc2b", at_jst: "13:58" },
+  { date: "2026-12-08", code: "215A", name: "Timee", market: "Growth", paid: "0.75 JPYC on Polygon", via: "AgentPay402 MCP", tx: "0x593bf880a71b831352153d49511e2aac566b044ae4db1d98f32454794b579945", at_jst: "14:34" },
+  { date: "2026-12-08", code: "8951", name: "Nippon Building Fund", market: "J-REIT", paid: "0.75 JPYC on Polygon", via: "AgentPay402 MCP", tx: "0x6b60b372309357eaf6d624d1b61077a43b9d9d50fbe1c960983732f92d3b1796", at_jst: "14:35" },
+];
