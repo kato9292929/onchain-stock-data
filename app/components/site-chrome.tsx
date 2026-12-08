@@ -8,7 +8,8 @@ const NAV = [
   { href: "/coverage", label: "Coverage" },
   { href: "/solana-stocks", label: "Solana stocks" },
   { href: "/selection", label: "Selection" },
-  { href: "/docs/edinet", label: "EDINET" },
+  { href: "/edinet", label: "EDINET402" },
+  { href: "/x402", label: "x402" },
   { href: "/docs", label: "Docs" },
 ];
 

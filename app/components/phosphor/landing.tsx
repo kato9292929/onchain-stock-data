@@ -28,13 +28,22 @@ const Down = () => (
 
 /** The site's pages, EDINET first: the fixed bar at the bottom (two rows) and the footer. */
 const SITE_LINKS = [
-  { href: "/docs/edinet", label: "/ EDINET" },
+  { href: "/edinet", label: "/ EDINET402" },
+  { href: "/x402", label: "/ X402" },
   { href: "/coverage", label: "/ COVERAGE" },
   { href: "/solana-stocks", label: "/ SOLANA STOCKS" },
   { href: "/selection", label: "/ SELECTION" },
   { href: "/docs", label: "/ DOCS" },
   { href: "/.well-known/x402.json", label: "/ X402.JSON" },
   { href: "https://github.com/kato9292929/onchain-stock-data", label: "/ GITHUB" },
+];
+
+/** The footer's legal and contact links (the same as every other page's footer). */
+const LEGAL_LINKS = [
+  { href: "/terms", label: "/ TERMS" },
+  { href: "/privacy", label: "/ PRIVACY" },
+  { href: "/legal", label: "/ COMMERCIAL DISCLOSURE" },
+  { href: "mailto:hello@x402jp.com", label: "/ CONTACT" },
 ];
 
 const SOURCES = ["EDINET", "SEC EDGAR", "TDNET", "XSTOCKS", "ONDO", "BACKPACK", "SUNRISE", "JUPITER"];
@@ -126,7 +135,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         {[SITE_LINKS.slice(0, 4), SITE_LINKS.slice(4)].map((row, i) => (
           <div className="ph-pill-row" key={i}>
             {row.map((l) => (
-              <a key={l.href} href={l.href} className={l.href === "/docs/edinet" ? "on" : undefined}>
+              <a key={l.href} href={l.href} className={l.href === "/edinet" ? "on" : undefined}>
                 {l.label}
               </a>
             ))}
@@ -237,7 +246,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         </div>
         <footer className="ph-foot">
           <nav>
-            {SITE_LINKS.map((l) => (
+            {[...SITE_LINKS, ...LEGAL_LINKS].map((l) => (
               <a key={l.href} href={l.href}>
                 {l.label}
               </a>

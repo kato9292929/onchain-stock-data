@@ -1,3 +1,14 @@
+const LINKS = [
+  { href: "/docs/edinet", label: "Docs" },
+  { href: "/x402", label: "x402" },
+  { href: "/coverage", label: "Coverage" },
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/legal", label: "Commercial disclosure" },
+  { href: "mailto:hello@x402jp.com", label: "Contact (hello@x402jp.com)" },
+  { href: "https://github.com/kato9292929/onchain-stock-data", label: "GitHub" },
+];
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-slate-200 mt-12">
@@ -18,14 +29,14 @@ export function SiteFooter() {
           (Superstate × Solana) · Jupiter · Helius · yfinance · alpha posts
           manually curated by the owner.
         </p>
-        <p>
-          <a
-            href="https://github.com/kato9292929/onchain-stock-data"
-            className="text-slate-600 hover:text-slate-900"
-          >
-            github.com/kato9292929/onchain-stock-data
-          </a>
-        </p>
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+          {LINKS.map((l) => (
+            <a key={l.href} href={l.href} className="text-slate-600 hover:text-slate-900">
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <p>© x402 Inc.</p>
       </div>
     </footer>
   );
