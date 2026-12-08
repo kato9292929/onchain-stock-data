@@ -18,6 +18,11 @@ export function SiteFooter() {
           (Superstate × Solana) · Jupiter · Helius · yfinance · alpha posts
           manually curated by the owner.
         </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1" lang="ja">
+          <a href="/legal" className="text-slate-600 hover:text-slate-900">特定商取引法に基づく表記</a>
+          <a href="/terms" className="text-slate-600 hover:text-slate-900">利用規約</a>
+          <a href="/privacy" className="text-slate-600 hover:text-slate-900">プライバシーポリシー</a>
+        </p>
         <p>
           <a
             href="https://github.com/kato9292929/onchain-stock-data"
