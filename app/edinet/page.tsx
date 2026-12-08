@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ENDPOINTS, MCP_URL, edinetCoverage, firstSentence } from "@/lib/edinet-doc-pages";
+import { ENDPOINTS, MCP_URL, PAYMENT_CHECKS, edinetCoverage, firstSentence } from "@/lib/edinet-doc-pages";
+import { PAY_TO_POLYGON_JPYC } from "@/lib/x402";
 import { Code } from "../components/docs-ui";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +73,34 @@ export default async function EdinetHome() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section id="payment-verification" className="space-y-3">
+        <h2 className="font-outfit text-xl font-semibold text-[#0a1b33]">Payment verification (alpha)</h2>
+        <p className="text-sm text-slate-600">
+          Before release we buy <Code>/api/edinet/company/{"{code}"}</Code> for a few companies with a real wallet and check that the payment settles and the
+          data arrives. Each check is listed here with its on-chain record. JPYC payments go to{" "}
+          <a href={`https://polygonscan.com/address/${PAY_TO_POLYGON_JPYC}`} className="break-all font-mono text-[12px] text-sky-700 underline">{PAY_TO_POLYGON_JPYC}</a> on Polygon.
+        </p>
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full text-left text-[13px]">
+            <thead className="bg-slate-50 text-slate-500">
+              <tr><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 font-medium">Company</th><th className="px-3 py-2 font-medium">Market</th><th className="px-3 py-2 font-medium">Paid</th><th className="px-3 py-2 font-medium">Record</th></tr>
+            </thead>
+            <tbody>
+              {PAYMENT_CHECKS.map((c) => (
+                <tr key={`${c.date}-${c.code}`} className="border-t border-slate-100 align-top">
+                  <td className="px-3 py-2 whitespace-nowrap text-slate-600">{c.date}{c.at_jst ? ` ${c.at_jst} JST` : ""}</td>
+                  <td className="px-3 py-2"><span className="font-mono">{c.code}</span> {c.name}{c.also ? <span className="block text-[12px] text-slate-500">{c.also}</span> : null}</td>
+                  <td className="px-3 py-2 text-slate-600">{c.market}</td>
+                  <td className="px-3 py-2 whitespace-nowrap text-slate-600">{c.paid}<span className="block text-[12px] text-slate-500">via {c.via}</span></td>
+                  <td className="px-3 py-2">{c.tx ? <a href={`https://polygonscan.com/tx/${c.tx}`} className="font-mono text-[12px] text-sky-700 underline">{c.tx.slice(0, 10)}…{c.tx.slice(-6)}</a> : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-slate-500">Each row is one paid call that settled and returned data. More rows are added as we check more companies.</p>
       </section>
 
       <p className="text-xs text-slate-500">
