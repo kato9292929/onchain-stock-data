@@ -8,7 +8,7 @@ export const metadata = {
 /** Japanese (required by Japanese law) beside English. Each row: [item ja, item en, content ja, content en]. */
 const ROWS: [string, string, React.ReactNode, React.ReactNode][] = [
   ["販売事業者", "Seller", "x402株式会社（x402 Inc.）", "x402 Inc."],
-  ["運営統括責任者", "Person responsible", "代表取締役 加藤雅人", "Representative Director (name as in the Japanese column)"],
+  ["運営統括責任者", "Person responsible", "代表取締役 加藤雅人", "Masato Kato, Representative Director"],
   ["所在地", "Address", "東京都港区浜松町二丁目2番15号 浜松町ダイヤビル2F", "Hamamatsucho Diamond Building 2F, 2-2-15 Hamamatsucho, Minato-ku, Tokyo, Japan"],
   [
     "電話番号",

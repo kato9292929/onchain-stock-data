@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           items={[
             "IP addresses: handled temporarily for rate limiting and abuse prevention. They are only counted per minute in server memory and are not stored in a database or file.",
             "Payment records: for paid requests, to confirm delivery and to serve a refetch under the same payment, we store a record of the payment (transaction ID, network, payer — on Polygon the wallet address, on Solana the signature of the payment transaction — the requested URL, the data delivered, and the time). Records are kept for 8 days and then deleted automatically. The wallet address of a payer whose payment did not match the amount, asset or recipient we stated is kept without a time limit, to refuse that payer's later payments.",
-            "Access logs: date and time, URL, IP address and the like are recorded in the hosting provider's (Vercel) operational logs. Their retention follows Vercel's settings.",
+            "Access logs: date and time, URL, IP address and the like are recorded in the hosting provider's (Vercel) operational logs. They are kept for 1 day (runtime logs on Vercel's Pro plan).",
             "Cookies: the Service's API and site do not use cookies.",
           ]}
         />
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           <li>Hosting: Vercel</li>
           <li>Storage of payment records: Upstash (Redis)</li>
           <li>Payment verification and execution: PayAI (USDC on Solana), Coinbase Developer Platform (JPYC on Polygon)</li>
-          <li>Payment checks: a Solana node (RPC) provider (we send it the payment&apos;s transaction ID)</li>
+          <li>Payment checks: Helius, a Solana node (RPC) provider (we send it the payment&apos;s transaction ID)</li>
           <li>Data source: EDINET, Financial Services Agency of Japan (no User information is sent)</li>
           <li>Blockchains: Solana, Polygon</li>
         </ul>

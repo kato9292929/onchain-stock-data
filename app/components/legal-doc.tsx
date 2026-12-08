@@ -83,8 +83,8 @@ export const A = ({ href, children }: { href: string; children?: React.ReactNode
 );
 
 /** 制定日 / effective date (the day these pages were first published). */
-export const LEGAL_ENACTED = "2026年12月8日";
-export const LEGAL_ENACTED_EN = "December 8, 2026";
+export const LEGAL_ENACTED = "2026年12月9日";
+export const LEGAL_ENACTED_EN = "December 9, 2026";
 
 /** The English versions' precedence clause. */
 export const JA_PREVAILS = "This English version is provided for convenience. If it differs from the Japanese version, the Japanese version prevails.";
