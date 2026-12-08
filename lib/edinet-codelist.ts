@@ -13,7 +13,7 @@ export interface CodeList {
   byCode: Map<string, string>;
   byName: Map<string, string>;
   /** EDINET code → the filer as listed (Japanese name, English name, 4-character TSE code or null). */
-  entries?: Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean; reit?: boolean }>;
+  entries?: Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean; foreign?: boolean; reit?: boolean }>;
   /** The list's own date (「ダウンロード実行日,2026年12月06日現在」) as YYYY-MM-DD, or null. */
   asOf?: string | null;
 }
@@ -47,7 +47,7 @@ const key = (s: string) => s.normalize("NFKC").replace(/\s+/g, "");
 export function parseCodeList(text: string): CodeList {
   const byCode = new Map<string, string>();
   const byName = new Map<string, string>();
-  const entries = new Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean }>();
+  const entries = new Map<string, { name: string; name_en: string | null; code: string | null; yomi?: string | null; annual?: boolean; listed?: boolean; foreign?: boolean }>();
   const lines = text.split(/\r?\n/);
   const d = /(\d{4})年(\d{2})月(\d{2})日現在/.exec(lines[0] ?? "");
   const asOf = d ? `${d[1]}-${d[2]}-${d[3]}` : null;
@@ -57,7 +57,7 @@ export function parseCodeList(text: string): CodeList {
     const f = splitCsv(line);
     const en = (f[7] ?? "").trim();
     const sec = (f[11] ?? "").trim();
-    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null, yomi: (f[8] ?? "").trim() || null, annual: !/提出義務者以外/.test(f[1] ?? ""), listed: (f[2] ?? "").trim() === "上場" && !!sec });
+    if (f[0]) entries.set(f[0], { name: f[6] ?? "", name_en: en || null, code: sec ? sec.replace(/^(\d{3}[0-9A-Z])0$/, "$1") : null, yomi: (f[8] ?? "").trim() || null, annual: !/提出義務者以外/.test(f[1] ?? ""), listed: (f[2] ?? "").trim() === "上場" && !!sec, foreign: /外国/.test(f[1] ?? "") });
     if (!f[0] || !en) continue;
     byCode.set(f[0], en);
     if (f[6]) byName.set(key(f[6]), en);

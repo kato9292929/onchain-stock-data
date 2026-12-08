@@ -1,18 +1,55 @@
 import Link from "next/link";
 
-/** Shared layout for /legal, /terms and /privacy (Japanese text, plain reading width). */
-export function LegalDoc({ title, enacted, children }: { title: string; enacted?: string; children: React.ReactNode }) {
+/**
+ * Shared layout for the legal pages: /terms and /privacy (English, the Japanese versions prevail), /ja/terms and
+ * /ja/privacy (Japanese), and /legal (the Act on Specified Commercial Transactions notice, Japanese and English side by side).
+ */
+export function LegalDoc({
+  title,
+  enacted,
+  lang = "en",
+  other,
+  children,
+}: {
+  title: string;
+  enacted?: string;
+  lang?: "en" | "ja";
+  /** The same document in the other language. */
+  other?: { href: string; label: string };
+  children: React.ReactNode;
+}) {
+  const ja = lang === "ja";
   return (
-    <div lang="ja" className="mx-auto max-w-[820px] space-y-6 px-4 py-10 text-[14px] leading-relaxed text-slate-700 sm:px-6">
+    <div lang={lang} {...(ja ? { "data-ja-legal": "" } : {})} className="mx-auto max-w-[820px] space-y-6 px-0 py-6 text-[14px] leading-relaxed text-slate-700 sm:px-2">
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold text-[#0a1b33]">{title}</h1>
-        {enacted ? <p className="text-xs text-slate-500">制定日：{enacted}</p> : null}
+        {enacted ? <p className="text-xs text-slate-500">{ja ? `制定日：${enacted}` : `Effective: ${enacted}`}</p> : null}
+        {other ? (
+          <p className="text-xs">
+            <Link href={other.href} className="text-sky-700 hover:underline">
+              {other.label}
+            </Link>
+          </p>
+        ) : null}
       </header>
       <div className="space-y-6">{children}</div>
       <nav className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-200 pt-4 text-xs">
-        <Link href="/legal" className="text-sky-700 hover:underline">特定商取引法に基づく表記</Link>
-        <Link href="/terms" className="text-sky-700 hover:underline">利用規約</Link>
-        <Link href="/privacy" className="text-sky-700 hover:underline">プライバシーポリシー</Link>
+        {(ja
+          ? [
+              ["/legal", "特定商取引法に基づく表記"],
+              ["/ja/terms", "利用規約"],
+              ["/ja/privacy", "プライバシーポリシー"],
+            ]
+          : [
+              ["/legal", "Commercial disclosure"],
+              ["/terms", "Terms of Service"],
+              ["/privacy", "Privacy Policy"],
+            ]
+        ).map(([href, label]) => (
+          <Link key={href} href={href} className="text-sky-700 hover:underline">
+            {label}
+          </Link>
+        ))}
       </nav>
     </div>
   );
@@ -45,5 +82,9 @@ export const A = ({ href, children }: { href: string; children?: React.ReactNode
   </a>
 );
 
-/** 制定日 (the day these pages were first published). */
+/** 制定日 / effective date (the day these pages were first published). */
 export const LEGAL_ENACTED = "2026年12月8日";
+export const LEGAL_ENACTED_EN = "December 8, 2026";
+
+/** The English versions' precedence clause. */
+export const JA_PREVAILS = "This English version is provided for convenience. If it differs from the Japanese version, the Japanese version prevails.";

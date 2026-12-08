@@ -1,83 +1,85 @@
-import { LEGAL_ENACTED, LegalDoc, Ol, Section } from "../components/legal-doc";
+import { JA_PREVAILS, LEGAL_ENACTED_EN, LegalDoc, Ol, Section } from "../components/legal-doc";
 
 export const metadata = {
-  title: "プライバシーポリシー — Onchain Stock Data",
-  description: "Onchain Stock Data（EDINET402を含む）のプライバシーポリシー。",
+  title: "Privacy Policy — Onchain Stock Data",
+  description: "Privacy Policy of Onchain Stock Data, including EDINET402.",
 };
 
-// The facts below follow the code: lib/ip-limit.ts (per-instance memory, one-minute windows), lib/receipts.ts and
-// @x402jp/delivery-receipt-seller (Upstash Redis, receipt:*, 7-day refetch window + 1 day), lib/payer-blocklist.ts
-// (x402:blocked:<address>, no expiry), lib/x402.ts (PayAI for Solana, CDP for EVM). No cookie is set anywhere.
+// English translation of /ja/privacy; the Japanese version prevails. The facts follow the code: lib/ip-limit.ts
+// (per-instance memory, one-minute windows), lib/receipts.ts and @x402jp/delivery-receipt-seller (Upstash Redis,
+// receipt:*, 7-day refetch window + 1 day), lib/payer-blocklist.ts (x402:blocked:<address>, no expiry), lib/x402.ts
+// (PayAI for Solana, CDP for EVM). No cookie is set anywhere.
 export default function PrivacyPage() {
   return (
-    <LegalDoc title="プライバシーポリシー" enacted={LEGAL_ENACTED}>
-      <p>
-        x402株式会社（以下「当社」）は、Onchain Stock Data（EDINET402を含む、以下「本サービス」）における利用者の情報を、次のとおり取り扱います。
-      </p>
+    <LegalDoc title="Privacy Policy" enacted={LEGAL_ENACTED_EN} other={{ href: "/ja/privacy", label: "Japanese version (prevails)" }}>
+      <p className="text-[13px] text-slate-500">{JA_PREVAILS}</p>
+      <p>x402 Inc. (&ldquo;we&rdquo;) handles Users&apos; information in Onchain Stock Data, including EDINET402 (the &ldquo;Service&rdquo;), as follows.</p>
 
-      <Section title="1. 取得する情報">
+      <Section title="1. Information we handle">
         <p>
-          本サービスにアカウントの登録はなく、当社は氏名・メールアドレスなどの個人情報を本サービスで取得しません。本サービスの提供にあたり、次の情報を取り扱います。
+          The Service has no account registration, and we do not collect personal information such as names or email addresses through it. To provide the
+          Service, we handle the following:
         </p>
         <Ol
           items={[
-            "IPアドレス：回数制限と不正利用の防止のため、一時的に取り扱います。サーバーのメモリ上で1分ごとの回数を数えるだけで、データベースやファイルには保存しません。",
-            "決済の記録：有料のリクエストで、データを納品したことを確かめ、同じ支払いでの再取得に応じるため、決済の記録（取引ID、ネットワーク、支払元（Polygonではウォレットアドレス、Solanaでは支払いの取引の署名）、リクエストしたURL、お届けしたデータ、日時）を保存します。保存期間は8日間で、その後自動で消えます。支払いの金額・資産・送り先が当社の示した条件と合わなかった支払元のウォレットアドレスは、以後の支払いを断るために、期限を定めず保存します。",
-            "アクセスログ：ホスティング事業者（Vercel）の運用ログとして、日時・URL・IPアドレスなどが記録されます。保存期間はVercelの設定に従います。",
-            "Cookie：本サービスのAPIとサイトはCookieを使いません。",
+            "IP addresses: handled temporarily for rate limiting and abuse prevention. They are only counted per minute in server memory and are not stored in a database or file.",
+            "Payment records: for paid requests, to confirm delivery and to serve a refetch under the same payment, we store a record of the payment (transaction ID, network, payer — on Polygon the wallet address, on Solana the signature of the payment transaction — the requested URL, the data delivered, and the time). Records are kept for 8 days and then deleted automatically. The wallet address of a payer whose payment did not match the amount, asset or recipient we stated is kept without a time limit, to refuse that payer's later payments.",
+            "Access logs: date and time, URL, IP address and the like are recorded in the hosting provider's (Vercel) operational logs. Their retention follows Vercel's settings.",
+            "Cookies: the Service's API and site do not use cookies.",
           ]}
         />
-        <p>ウォレットアドレスと決済の記録は、公開のブロックチェーンに記録され、当社以外の誰でも見ることができます。</p>
+        <p>Wallet addresses and payment records are recorded on public blockchains and can be seen by anyone, not only us.</p>
       </Section>
 
-      <Section title="2. 利用目的">
+      <Section title="2. Purposes of use">
         <Ol
           items={[
-            "本サービスの提供と、データの納品の確認",
-            "回数制限、不正利用の防止、セキュリティの確保",
-            "障害の調査と対応",
-            "お問い合わせへの対応",
-            "法令にもとづく対応",
+            "Providing the Service and confirming delivery of data",
+            "Rate limiting, abuse prevention and security",
+            "Investigating and responding to failures",
+            "Responding to inquiries",
+            "Complying with laws and regulations",
           ]}
         />
       </Section>
 
-      <Section title="3. 外部のサービス">
-        <p>本サービスは、次の外部のサービスを使います。各サービスでの情報の取扱いは、各社の方針に従います。</p>
+      <Section title="3. External services">
+        <p>The Service uses the following external services. Each handles information under its own policy.</p>
         <ul className="list-disc space-y-1 pl-6">
-          <li>ホスティング：Vercel</li>
-          <li>決済の記録の保存：Upstash（Redis）</li>
-          <li>決済の確認・実行：PayAI（Solana上のUSDC）、Coinbase Developer Platform（Polygon上のJPYC）</li>
-          <li>決済の照合：Solanaのノード（RPC）の事業者（支払いの取引IDを送ります）</li>
-          <li>データの取得元：金融庁 EDINET（利用者の情報は送りません）</li>
-          <li>ブロックチェーン：Solana、Polygon</li>
+          <li>Hosting: Vercel</li>
+          <li>Storage of payment records: Upstash (Redis)</li>
+          <li>Payment verification and execution: PayAI (USDC on Solana), Coinbase Developer Platform (JPYC on Polygon)</li>
+          <li>Payment checks: a Solana node (RPC) provider (we send it the payment&apos;s transaction ID)</li>
+          <li>Data source: EDINET, Financial Services Agency of Japan (no User information is sent)</li>
+          <li>Blockchains: Solana, Polygon</li>
         </ul>
-        <p>一部のサービスは日本国外のサーバーで情報を処理します。</p>
+        <p>Some of these services process information on servers outside Japan.</p>
       </Section>
 
-      <Section title="4. 第三者への提供">
-        <p>当社は、法令にもとづく場合を除き、取得した情報を本人の同意なく第三者に提供しません。情報を販売することはありません。</p>
+      <Section title="4. Provision to third parties">
+        <p>Except as required by law, we do not provide the information we hold to third parties without the person&apos;s consent. We never sell it.</p>
       </Section>
 
-      <Section title="5. 安全管理">
-        <p>当社は、通信の暗号化（HTTPS）、アクセス権限の管理など、情報の漏えいを防ぐための措置を講じます。</p>
+      <Section title="5. Security">
+        <p>We take measures to prevent leaks, including encrypted connections (HTTPS) and access control.</p>
       </Section>
 
-      <Section title="6. 開示・訂正・削除の請求">
+      <Section title="6. Requests for disclosure, correction or deletion">
         <p>
-          当社が保有する情報について、開示・訂正・利用停止・削除をご希望の場合は、下記の窓口までご連絡ください。ブロックチェーン上の記録は、当社が削除・変更することはできません。
+          To request disclosure, correction, suspension of use or deletion of information we hold, contact us at the address below. We cannot delete or
+          change records on a blockchain.
         </p>
       </Section>
 
-      <Section title="7. 改定">
-        <p>当社は、本ポリシーを改定することがあります。改定後のポリシーは、本サービスのサイトに掲載した時点から効力を生じます。</p>
+      <Section title="7. Changes">
+        <p>We may revise this Policy. The revised Policy takes effect when posted on the Service&apos;s site.</p>
       </Section>
 
-      <Section title="8. お問い合わせ">
+      <Section title="8. Contact">
         <p>
-          x402株式会社
+          x402 Inc.
           <br />
-          東京都港区浜松町二丁目2番15号 浜松町ダイヤビル2F
+          Hamamatsucho Diamond Building 2F, 2-2-15 Hamamatsucho, Minato-ku, Tokyo, Japan
           <br />
           <a href="mailto:hello@x402jp.com" className="text-sky-700 hover:underline">
             hello@x402jp.com

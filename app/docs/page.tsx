@@ -87,9 +87,9 @@ export default function DocsPage() {
             ["value / unit", "The number as the document states it. MW for the two power items; otherwise the full amount in USD or JPY. null means the document was read and does not state it. No estimates."],
             ["low / high / period", "Guidance given as a range, and the period it covers (e.g. FY2026, Q4 2026)."],
             ["as_of / published_at", "as_of: the date the number is as of (quarter end, announcement date). published_at: the filing or release date of source_url."],
-            ["detail", "financing: instrument, rate, maturity, lender. key_contracts: counterparty (非開示 when unnamed), term, mw."],
+            ["detail", "financing: instrument, rate, maturity, lender. key_contracts: counterparty (undisclosed when unnamed), term, mw."],
             ["power / power_totals", "On /api/themes/neocloud-us and neocloud-jp: each member's latest contracted_power_mw and energized_mw, and their sum over the members that disclosed one (with how many did)."],
-            ["source", "US listed: SEC EDGAR (10-Q, 10-K, 8-K and its Ex.99, 6-K, 20-F, 40-F). JP: TDnet (決算短信, 説明資料). Unlisted: the company's own announcements."],
+            ["source", "US listed: SEC EDGAR (10-Q, 10-K, 8-K and its Ex.99, 6-K, 20-F, 40-F). JP: TDnet (earnings summaries and presentation materials). Unlisted: the company's own announcements."],
           ]}
         />
         <p className="text-[12px] text-slate-500">
@@ -138,8 +138,8 @@ export default function DocsPage() {
           rows={[
             ["date", "YYYY-MM-DD, or null when status is not confirmed."],
             ["status: confirmed", "A future date read off a primary source; source_url is that source."],
-            ["status: not_announced", "JP: the JPX 決算発表予定日 lists were read and carry no future date for the code — the company has not notified one yet."],
-            ["status: unverified", "No primary source could be checked (US companies without an announcement on record, or the JPX fetch failed). Counted as 取得失敗."],
+            ["status: not_announced", "JP: the JPX earnings announcement schedule lists were read and carry no future date for the code — the company has not notified one yet."],
+            ["status: unverified", "No primary source could be checked (US companies without an announcement on record, or the JPX fetch failed). Counted as a failed fetch."],
             ["source_url", "JP: the JPX schedule workbook (https://www.jpx.co.jp/listing/event-schedules/financial-announcement/). US: the company's IR / press-release page the date was read from."],
             ["checked_at", "When the source was read."],
           ]}
@@ -182,11 +182,11 @@ export default function DocsPage() {
           rows={[
             ["US source", "SEC EDGAR XBRL companyfacts. latest_quarter (a ~90-day period) and latest_annual (~365 days): revenue, operating_income, net_income, eps_diluted."],
             ["US value fields", "value, unit, period_start, period_end, concept (us-gaap tag), form (10-Q / 10-K), filed, source_url (the filing on EDGAR)."],
-            ["JP source", "TDnet 決算短信 XBRL (Summary). latest: revenue (売上高), operating_income (営業利益), ordinary_income (経常利益, JGAAP only), net_income (親会社株主に帰属する当期純利益)."],
-            ["JP period", "Q1_YTD / Q2_YTD / Q3_YTD are cumulative from the start of the fiscal year, as 決算短信 report them; FY is the full year. basis: consolidated or non_consolidated."],
-            ["JP value fields", "value (JPY), prior_value, yoy_pct, source_url (the 短信 PDF on TDnet), disclosed_at. TDnet keeps documents for about a month, so older source_url links may have expired."],
+            ["JP source", "TDnet earnings summary (kessan tanshin) XBRL (Summary). latest: revenue (net sales), operating_income, ordinary_income (Japanese GAAP only), net_income (attributable to owners of the parent)."],
+            ["JP period", "Q1_YTD / Q2_YTD / Q3_YTD are cumulative from the start of the fiscal year, as the earnings summaries report them; FY is the full year. basis: consolidated or non_consolidated."],
+            ["JP value fields", "value (JPY), prior_value, yoy_pct, source_url (the earnings summary PDF on TDnet), disclosed_at. TDnet keeps documents for about a month, so older source_url links may have expired."],
             ["prior_value / yoy_pct", "Same period one year earlier, as reported in the same filing. yoy_pct = (value − prior) / prior × 100, 1 dp; null when either is missing or prior ≤ 0."],
-            ["null", "No filing in reach yet: a private company, a non-US filer without us-gaap facts, or a JP company with no 短信 since the extraction started."],
+            ["null", "No filing in reach yet: a private company, a non-US filer without us-gaap facts, or a JP company with no earnings summary since the extraction started."],
           ]}
         />
       </Section>

@@ -1,126 +1,139 @@
-import { A, LEGAL_ENACTED, LegalDoc, Ol, Section, X402_JSON } from "../components/legal-doc";
+import { A, JA_PREVAILS, LEGAL_ENACTED_EN, LegalDoc, Ol, Section, X402_JSON } from "../components/legal-doc";
 
 export const metadata = {
-  title: "利用規約 — Onchain Stock Data",
-  description: "Onchain Stock Data（EDINET402を含む）の利用規約。",
+  title: "Terms of Service — Onchain Stock Data",
+  description: "Terms of Service of Onchain Stock Data, including EDINET402.",
 };
 
+/** English translation of /ja/terms; the Japanese version prevails. */
 export default function TermsPage() {
   return (
-    <LegalDoc title="利用規約" enacted={LEGAL_ENACTED}>
-      <Section title="第1条（適用）">
+    <LegalDoc title="Terms of Service" enacted={LEGAL_ENACTED_EN} other={{ href: "/ja/terms", label: "Japanese version (prevails)" }}>
+      <p className="text-[13px] text-slate-500">{JA_PREVAILS}</p>
+
+      <Section title="Article 1 (Scope)">
         <p>
-          本規約は、x402株式会社（以下「当社」）が提供する Onchain Stock Data およびその一部である EDINET402（以下あわせて「本サービス」）の利用に適用されます。特定商取引法に基づく表記とプライバシーポリシーは、本規約の一部を構成します。
+          These Terms apply to the use of Onchain Stock Data and EDINET402, which is part of it (together, the &ldquo;Service&rdquo;), provided by x402 Inc.
+          (&ldquo;we&rdquo;). The Commercial Disclosure and the Privacy Policy form part of these Terms.
         </p>
       </Section>
 
-      <Section title="第2条（定義）">
+      <Section title="Article 2 (Definitions)">
         <Ol
           items={[
-            "「本データ」とは、本サービスが返すデータをいいます。",
-            "「利用者」とは、本サービスにリクエストを送る個人・法人、およびその指示で動くプログラム（AIエージェントを含む）をいいます。",
-            "「x402」とは、HTTPの402（Payment Required）の応答で支払い条件を示し、リクエストごとに暗号資産で決済する方式をいいます。",
+            "“Data” means the data the Service returns.",
+            "“User” means an individual or entity that sends requests to the Service, and any program acting on their instructions (including AI agents).",
+            "“x402” means the method of stating payment terms in an HTTP 402 (Payment Required) response and settling each request in crypto assets.",
           ]}
         />
       </Section>
 
-      <Section title="第3条（本サービスの内容）">
+      <Section title="Article 3 (The Service)">
         <Ol
           items={[
-            "本サービスは、金融庁のEDINETで公開されている開示書類をもとに当社が編集・加工したデータなどを、x402によりリクエストごとに有料で、または無料で提供します。",
-            "本サービスにアカウントの登録は不要です。",
-            "EDINET402はα版です。提供する項目、対象の銘柄、価格、対応する決済手段は、予告なく変わることがあります。",
+            "The Service provides data that we edit and process from disclosure documents published on EDINET of the Financial Services Agency of Japan, and other data, for a fee per request through x402, or free of charge.",
+            "No account registration is required.",
+            "EDINET402 is an alpha version. The items provided, the companies covered, prices and accepted means of payment may change without notice.",
           ]}
         />
       </Section>
 
-      <Section title="第4条（料金と決済）">
+      <Section title="Article 4 (Fees and payment)">
         <Ol
           items={[
-            <>有料のAPIの料金は、402の応答と <A href={X402_JSON} /> に表示する金額とします。</>,
-            "決済は、利用者が自らのウォレットで署名し、ブロックチェーン上で行われます。当社は利用者の秘密鍵や資金を預かりません。",
-            "決済は、Solana上のUSDCはPayAIの、Polygon上のJPYCはCoinbase Developer Platformの決済サービス（facilitator）を通じて確認・実行されます。",
-            "ブロックチェーン上で完了した決済は、取り消し・返金できません。ただし、データをお届けする前に失敗したリクエストには課金しません。",
-            "ブロックチェーンの手数料、ウォレットの管理、ウォレットのセキュリティは利用者の責任とします。",
+            <>The fee for a paid API is the amount shown in its 402 response and at <A href={X402_JSON} />.</>,
+            "Payments are signed by the User with the User's own wallet and made on a blockchain. We do not hold the User's private keys or funds.",
+            "Payments are verified and executed through payment services (facilitators): PayAI for USDC on Solana, and Coinbase Developer Platform for JPYC on Polygon.",
+            "A payment completed on a blockchain cannot be cancelled or refunded. However, a request that fails before the data is delivered is not charged.",
+            "Blockchain fees, wallet management and wallet security are the User's responsibility.",
           ]}
         />
       </Section>
 
-      <Section title="第5条（本データの出典と取扱い）">
+      <Section title="Article 5 (Source and handling of the Data)">
         <Ol
           items={[
-            "本データのうちEDINETに由来するものは、公共データ利用規約（第1.0版、PDL1.0）のもとで公開されている情報を、当社が編集・加工したものです。当社は応答ごとに出典と、当社が編集・加工したことを表示します。",
-            "本サービスは金融庁とは関係がなく、金融庁が内容を保証するものではありません。",
-            "本データは書類の決まった欄から機械で読み取ったもので、当社は正確性・完全性・最新性を保証しません。英語にした項目は決まった対訳表で置き換えたもので、日本語の原文が正となります。",
-            "利用者が本データを第三者に提供する場合は、PDL1.0に従い出典を表示してください。",
+            "Data derived from EDINET is information published under the Public Data License, Version 1.0 (PDL1.0), edited and processed by us. Each response states the source and that we edited and processed it.",
+            "The Service is not affiliated with the Financial Services Agency, and the Agency does not guarantee its contents.",
+            "The Data is read mechanically from fixed fields of the documents; we do not guarantee its accuracy, completeness or timeliness. Items given in English are replaced using fixed translation tables; the Japanese original prevails.",
+            "When the User provides the Data to a third party, the User must state the source in accordance with PDL1.0.",
           ]}
         />
       </Section>
 
-      <Section title="第6条（投資判断に関する免責）">
+      <Section title="Article 6 (No investment advice)">
         <p>
-          本サービスは情報の提供のみを目的とし、特定の銘柄の売買や公開買付への応募を勧めるものではなく、投資助言を行うものでもありません。当社は金融商品取引法にもとづく投資助言・代理業の登録をしていません。投資の判断は、原本の書類を確かめたうえで、利用者自身の責任で行ってください。
+          The Service is for information only. It does not recommend buying or selling any security or tendering into any tender offer, and it does not
+          provide investment advice. We are not registered as an investment advisory or agency business under the Financial Instruments and Exchange Act.
+          Users make investment decisions at their own responsibility, after checking the original documents.
         </p>
       </Section>
 
-      <Section title="第7条（禁止事項）">
-        <p>利用者は、次の行為をしてはなりません。</p>
+      <Section title="Article 7 (Prohibited acts)">
+        <p>Users must not:</p>
         <Ol
           items={[
-            "法令または公序良俗に反する行為",
-            "本サービスの決済や回数制限を回避する行為",
-            "本サービスやEDINETに過度な負荷をかける行為",
-            "不正アクセスや、本サービスの運営を妨げる行為",
-            "本データを、出典を示さずに、または国が作成した未加工の情報であるかのように第三者に提供する行為",
-            "その他、当社が不適切と判断する行為",
+            "act against laws or public order and morals;",
+            "circumvent the Service's payments or rate limits;",
+            "place an excessive load on the Service or on EDINET;",
+            "access the Service without authorization or interfere with its operation;",
+            "provide the Data to a third party without stating its source, or as if it were unprocessed information created by the government;",
+            "do anything else we reasonably consider inappropriate.",
           ]}
         />
       </Section>
 
-      <Section title="第8条（利用の制限）">
+      <Section title="Article 8 (Restriction of use)">
         <p>
-          当社は、利用者が本規約に違反した、またはそのおそれがあると判断した場合、事前の通知なく、そのリクエストを拒否し、または利用を制限できます。
+          If we determine that a User has violated these Terms, or may do so, we may refuse that User&apos;s requests or restrict their use without prior
+          notice.
         </p>
       </Section>
 
-      <Section title="第9条（変更・中断・終了）">
+      <Section title="Article 9 (Change, suspension and termination)">
         <p>
-          当社は、保守、障害、EDINETや決済サービス・ブロックチェーンの停止、その他やむを得ない事由により、本サービスの全部または一部を、事前の通知なく変更・中断・終了できます。
+          We may change, suspend or terminate all or part of the Service without prior notice for maintenance, failures, outages of EDINET, payment services
+          or blockchains, or other unavoidable reasons.
         </p>
       </Section>
 
-      <Section title="第10条（保証の否認と責任の制限）">
+      <Section title="Article 10 (Disclaimer of warranties and limitation of liability)">
         <Ol
           items={[
-            "本サービスは現状のまま提供され、当社は特定の目的への適合性、継続性、正確性を保証しません。",
-            "当社は、決済サービス、ウォレット、ブロックチェーン、EDINET、AIアシスタントなど、第三者のサービスの不具合による損害について責任を負いません。",
-            "当社の責めに帰すべき事由により利用者に損害が生じた場合、当社の責任は、故意または重大な過失による場合を除き、その損害の原因となったリクエストで利用者が支払った金額を上限とします。消費者契約法その他の法令で責任の制限が認められない場合は、この限りではありません。",
+            "The Service is provided as is. We do not warrant its fitness for a particular purpose, its continuity or its accuracy.",
+            "We are not liable for damage caused by failures of third-party services, including payment services, wallets, blockchains, EDINET and AI assistants.",
+            "If a User suffers damage for a reason attributable to us, our liability, except in cases of intent or gross negligence, is limited to the amount the User paid for the request that caused the damage. This does not apply where the Consumer Contract Act or other laws do not permit such a limitation.",
           ]}
         />
       </Section>
 
-      <Section title="第11条（知的財産権）">
+      <Section title="Article 11 (Intellectual property)">
         <p>
-          本サービスのプログラム、サイト、編集・加工の方法にかかる権利は、当社または正当な権利者に帰属します。EDINETに由来する情報の取扱いは、PDL1.0に従います。
+          Rights in the Service&apos;s programs, site and methods of editing and processing belong to us or their rightful holders. Information derived from
+          EDINET is handled in accordance with PDL1.0.
         </p>
       </Section>
 
-      <Section title="第12条（個人情報）">
-        <p>当社は、プライバシーポリシーに従い、利用者の情報を取り扱います。</p>
+      <Section title="Article 12 (Personal information)">
+        <p>We handle Users&apos; information in accordance with the Privacy Policy.</p>
       </Section>
 
-      <Section title="第13条（規約の変更）">
+      <Section title="Article 13 (Changes to these Terms)">
         <p>
-          当社は、本規約を変更できます。変更後の規約は、本サービスのサイトに掲載した時点から効力を生じます。重要な変更は、事前にサイトでお知らせします。
+          We may change these Terms. The changed Terms take effect when posted on the Service&apos;s site. We will announce important changes on the site in
+          advance.
         </p>
       </Section>
 
-      <Section title="第14条（反社会的勢力の排除）">
-        <p>利用者は、暴力団その他の反社会的勢力に該当せず、これらと関係を持たないことを表明し、保証します。</p>
+      <Section title="Article 14 (Exclusion of anti-social forces)">
+        <p>Users represent and warrant that they are not, and have no relationship with, organized crime groups or other anti-social forces.</p>
       </Section>
 
-      <Section title="第15条（準拠法・管轄）">
-        <p>本規約は日本法に準拠します。本サービスに関する紛争は、東京地方裁判所を第一審の専属的合意管轄裁判所とします。</p>
+      <Section title="Article 15 (Governing law and jurisdiction)">
+        <p>
+          These Terms are governed by the laws of Japan. The Tokyo District Court has exclusive jurisdiction of first instance over any dispute relating to
+          the Service.
+        </p>
       </Section>
     </LegalDoc>
   );
