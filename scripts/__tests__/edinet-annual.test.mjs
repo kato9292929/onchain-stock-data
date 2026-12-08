@@ -89,3 +89,14 @@ test("financials: the latest 有価証券報告書, or its correction when it ha
   assert.equal((await findLatestAnnualReport("7203", { now: new Date("2026-12-04T00:00:00Z"), list })).report.doc_id, "S1", "a correction without CSV is not used");
   assert.equal(await findLatestAnnualReport("9999", { now: new Date("2026-12-04T00:00:00Z"), list, windowDays: 30 }), null);
 });
+
+test("financials: an alphanumeric TSE code (215A) is found by EDINET's 5-character 証券コード (215A0)", async () => {
+  const { secCodeFor } = await import("../../lib/edinet.ts");
+  assert.equal(secCodeFor("7203"), "72030");
+  assert.equal(secCodeFor("215A"), "215A0");
+  assert.equal(secCodeFor("593A"), "593A0");
+  assert.equal(secCodeFor("215A0"), "215A0", "the 5-character form stays as it is");
+  const doc = reshape({ docID: "T1", secCode: "215A0", edinetCode: "E39760", filerName: "株式会社タイミー", docTypeCode: "120", submitDateTime: "2026-01-28 15:00", withdrawalStatus: "0", csvFlag: "1" });
+  const list = async (d) => (d === "2026-01-28" ? [doc] : []);
+  assert.equal((await findLatestAnnualReport("215A", { now: new Date("2026-12-08T00:00:00Z"), list })).report.doc_id, "T1");
+});
