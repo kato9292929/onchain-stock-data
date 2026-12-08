@@ -116,13 +116,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
 
       {/* Fixed chrome */}
       <header className="ph-nav">
-        <div className="ph-nav-left">
-          <span className="ph-powered ph-nocase" data-split data-stagger="0.0125">
-            EDINET402 α ·
-            <br />
-            PAY IN JPYC / USDC
-          </span>
-        </div>
+        <div className="ph-nav-left" />
         <a href="#offer" className="ph-explore" data-anchor="explore" data-hover-scramble>
           <span className="ph-explore-word" data-split data-stagger="0.03">
             EXPLORE
@@ -135,7 +129,7 @@ export function Landing({ facts }: { facts: LandingFacts }) {
         {[SITE_LINKS.slice(0, 4), SITE_LINKS.slice(4)].map((row, i) => (
           <div className="ph-pill-row" key={i}>
             {row.map((l) => (
-              <a key={l.href} href={l.href} className={l.href === "/edinet" ? "on" : undefined}>
+              <a key={l.href} href={l.href}>
                 {l.label}
               </a>
             ))}
