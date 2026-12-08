@@ -15,13 +15,20 @@ type Company = { code: string; name_en: string | null; name_ja: string | null };
 
 export class DigestUnavailable extends Error {}
 
+async function fromCodeList(code: string, names: ReturnType<typeof getCodeList>): Promise<Company> {
+  const list = await names.catch(() => null);
+  for (const e of list?.entries?.values() ?? []) if (e.code === code) return { code, name_en: e.name_en ?? null, name_ja: e.name || null };
+  return { code, name_en: null, name_ja: null };
+}
+
 export async function companyDigest(code: string, now = new Date()) {
+  const names = getCodeList();
   const parts = await Promise.allSettled([
     financialsFor(code),
     summaryFor(BUYBACKS_KIND, code),
     summaryFor(TENDER_OFFERS_KIND, code),
     summaryFor(EXTRAORDINARY_KIND, code),
-    getCodeList().then((names) => largeShareholders(code, names)),
+    names.then((list) => largeShareholders(code, list)),
   ]);
   // A part EDINET could not serve: no answer (and nothing charged) rather than an incomplete one.
   const failed = parts.find((p) => p.status === "rejected") as PromiseRejectedResult | undefined;
@@ -57,7 +64,8 @@ export async function companyDigest(code: string, now = new Date()) {
   }
   // An investment corporation's summary table carries no tagged figures: only stray statement items would show.
   const finEmpty = !!fin && ["revenue", "net_income_parent", "total_assets"].every((k) => !fin.figures[k]);
-  const company = (fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company;
+  // Only large-holding reports on it (no own filing in the window): its name from EDINET's code list, as written.
+  const company: Company = ((fin?.company ?? (bb?.body.company as Company) ?? (tob?.body.company as Company) ?? (esr?.body.company as Company)) as Company | undefined) ?? (await fromCodeList(code, names));
   const name = company.name_en || company.name_ja || code;
   const part = (title: string, text: string | null, none: string) => `## ${title}\n\n${text ?? none}`;
   const text = [

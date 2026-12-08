@@ -37,8 +37,10 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json(body);
   } catch (err) {
     built.delete(code);
-    const message = err instanceof DigestUnavailable || err instanceof Error ? err.message : "edinet error";
-    return NextResponse.json({ error: "edinet_unavailable", message, source: SOURCE_LABEL }, { status: 502 });
+    // EDINET did not serve a part: 502. Anything else is a fault in this code, not EDINET's: 500. Neither is charged.
+    if (err instanceof DigestUnavailable) return NextResponse.json({ error: "edinet_unavailable", message: err.message, source: SOURCE_LABEL }, { status: 502 });
+    console.error(`[company] ${code}:`, err);
+    return NextResponse.json({ error: "internal_error", message: "This seller failed to build the answer. Nothing was charged.", code, source: SOURCE_LABEL }, { status: 500 });
   }
 }
 

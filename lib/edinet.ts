@@ -137,7 +137,8 @@ function apiKey(): string {
  * trailing "0" (e.g. 7203 → 72030). Pass-through for values already 5-digit. */
 export function secCodeFor(ticker: string): string {
   const t = String(ticker).trim();
-  if (/^\d{4}$/.test(t)) return `${t}0`;
+  // EDINET's 証券コード is the TSE code plus a check digit 0, also for the alphanumeric codes of 2024 on (215A → 215A0).
+  if (/^\d{3}[0-9A-Z]$/.test(t)) return `${t}0`;
   return t;
 }
 
