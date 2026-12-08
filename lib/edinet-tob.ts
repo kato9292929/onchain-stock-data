@@ -108,7 +108,7 @@ export function opinionFromOverview(cell: string | null) {
 }
 
 /** 公開買付けの成否 by its fixed wording. Pure. */
-export function outcome(text: string | null): "succeeded" | "failed" | null {
+export function outcome(text: string | null): "succeeded" | "failed" | "completed" | null {
   if (!text) return null;
   const t = nfkc(text);
   if (/全部の買付け等を行いません|不成立|成立しませんでした/.test(t)) return "failed";
@@ -236,10 +236,24 @@ export function largeHoldingReportFilers(sections: DocSection[]): string[] {
   return out;
 }
 
+/** A sentence about another company's squeeze-out: 「<name>スクイーズアウト手続」 with a name other than 本 / 対象者. Pure. */
+export function otherCompanySqueeze(sentence: string): boolean {
+  for (const m of nfkc(sentence).matchAll(/([\p{Script=Han}\p{Script=Katakana}ー・A-Za-z0-9]{2,})スクイーズアウト/gu)) {
+    if (!/^(本|対象者|当該)/.test(m[1]) && !/(本|対象者|当該)$/.test(m[1])) return true;
+  }
+  return false;
+}
+
 /** What the purpose text says about delisting, a squeeze-out, MBO and the offeror's relation to the subject (fixed phrases). Pure. */
 export function plans(sections: DocSection[]) {
-  const t = nfkc(sections.filter((x) => /Purpose|目的/.test(x.element_id + (x.label_ja ?? ""))).map((x) => x.text).join("\n"));
-  if (!t.trim()) return null;
+  const all = nfkc(sections.filter((x) => /Purpose|目的/.test(x.element_id + (x.label_ja ?? ""))).map((x) => x.text).join("\n"));
+  if (!all.trim()) return null;
+  // Only what is said of the subject: a sentence on another company's squeeze-out (「豊田自動織機スクイーズアウト手続」,
+  // named by that company) is left out of what follows.
+  const t = all
+    .split(/(?<=。)/)
+    .filter((x) => !otherCompanySqueeze(x))
+    .join("");
   const delisting = /上場廃止(となる|される)(見込み|予定)|上場廃止となります/.test(t) ? true : /上場(を)?維持(する|される)(方針|予定|見込み)/.test(t) ? false : null;
   const method = /株式売渡請求|株券等売渡請求/.test(t) ? "demand for sale of shares (kabushiki uriwatashi seikyu)" : /株式(の)?併合/.test(t) ? "share consolidation" : /投資口(の)?併合/.test(t) ? "unit consolidation" : null;
   const squeeze = method ? true : /スクイーズアウト/.test(t) ? true : null;
@@ -300,19 +314,39 @@ export const opinionText = (sections: DocSection[]) =>
 /** A result report's outcome and counts (row 合計 of 買付け等を行った株券等の数: tendered, purchased). Pure. */
 export function result(sections: DocSection[]) {
   const ok = find(sections, /SuccessOrFailure/, /公開買付けの成否/);
-  const table = find(sections, /^NumberOfShareCertificatesEtcAcquiredByPurchase/, /買付け等を行った株券等の数/);
-  const total = table ? row(rows(table), "合計") : null;
+  const table = find(sections, /^NumberOf(Listed)?ShareCertificatesEtcAcquiredByPurchase/, /買付け等を行った(上場)?株券等の数/);
+  const r = table ? rows(table) : new Map<string, string[]>();
+  const total = row(r, "合計");
+  // An issuer's own tender offer (発行者による公開買付報告書) has no 成否 and writes the counts as rows: 応募数 / 買付数.
+  const own = !total ? { tendered: row(r, "応募数")?.[0] ?? null, purchased: row(r, "買付数")?.[0] ?? null } : null;
+  // Its rows name the unit in the heading (応募数(株)), not in the cell.
+  const unitOf = (head: string) => ([...r.keys()].find((k) => k.startsWith(head))?.includes("口") ? "units" : "shares");
+  const withUnit = (c: ReturnType<typeof count>, head: string) => (c && own && !c.unit ? { ...c, unit: unitOf(head) } : c);
+  const tendered = withUnit(count(total?.[0] ?? own?.tendered), "応募数");
+  const purchased = withUnit(count(total?.[1] ?? own?.purchased), "買付数");
+  const asWritten = ok ? nfkc(ok).replace(/^.*?】\s*/, "").slice(0, 300) : table ? nfkc(table).replace(/\t/g, " ").replace(/[ \u3000]+/g, " ").trim().slice(0, 300) : null;
   return {
-    outcome: outcome(ok),
-    tendered: count(total?.[0]),
-    purchased: count(total?.[1]),
+    outcome: outcome(ok) ?? (!ok && purchased?.count && Number(purchased.count) > 0 ? ("completed" as const) : null),
+    tendered,
+    purchased,
     ownership_after_pct: (() => {
       const ratio = find(sections, /^HoldingRatioOfShareCertificatesEtcAfterPurchaseEtcTextBlock$/);
       const after = ratio ? row(rows(ratio), "買付け等を行った後における株券等所有割合") : null;
       return after ? (/([\d.]+)/.exec(nfkc(after.at(-1) ?? ""))?.[1] ?? null) : null;
     })(),
-    as_written: ok ? nfkc(ok).replace(/^.*?】\s*/, "").slice(0, 300) : null,
+    as_written: asWritten,
   };
+}
+
+/** An offer's status on `today` (Japan date): its last day is "ends today", the day after "ended". Pure. */
+export function offerStatus(a: { withdrawn: boolean; outcome: string | null; resultReported: boolean; end: string | null; today: string }): string | null {
+  if (a.withdrawn) return "withdrawn";
+  if (a.outcome) return `result reported: ${a.outcome}`;
+  if (a.resultReported) return "result reported";
+  if (!a.end) return null;
+  if (a.end > a.today) return "open";
+  if (a.end === a.today) return "open, period ends today";
+  return "period ended, no result report yet";
 }
 
 const OFFER_CARDS = 3;
@@ -381,8 +415,9 @@ export async function tobSummary(ctx: SummaryContext) {
     const first = <T>(f: (x: DocSection[]) => T | null) => offerorRead.map((r) => f(r.sections)).find((x) => x != null) ?? null;
     const pl = first(plans);
     const offeror = party(offerorCode, offerorDoc?.filer_name ?? null);
+    const self = offerorCode === subjectCode;
     const offerorType =
-      offerorCode === subjectCode
+      self
         ? "the subject itself (self tender offer)"
         : pl?.mbo
           ? "management buyout (MBO)"
@@ -397,8 +432,8 @@ export async function tobSummary(ctx: SummaryContext) {
       offeror,
       subject: party(subjectCode, subjectDoc?.filer_name ?? null),
       offeror_type: offerorType,
-      relation_to_subject: pl?.relation_to_subject ?? null,
-      status: withdrawn ? "withdrawn" : res?.outcome ? `result reported: ${res.outcome}` : resDoc ? "result reported" : end && end >= today ? "open" : end ? "period ended, no result report yet" : null,
+      relation_to_subject: self ? null : (pl?.relation_to_subject ?? null),
+      status: offerStatus({ withdrawn, outcome: res?.outcome ?? null, resultReported: !!resDoc, end, today }),
       purpose: t?.purpose ?? null,
       price: t?.price ?? [],
       price_history: priceHistory,
@@ -426,8 +461,10 @@ export async function tobSummary(ctx: SummaryContext) {
         const min = t?.minimum?.count;
         return all && min ? { value: ((Number(min) / Number(all)) * 100).toFixed(2), computed: true, formula: "minimum / all voting rights × 100 (the registration's table)" } : null;
       })(),
-      delisting_expected: pl?.delisting_expected ?? null,
-      squeeze_out: pl ? { planned: pl.squeeze_out_planned, method: pl.squeeze_out_method } : null,
+      // An issuer buying its own shares does not take itself private: what its filing says of a squeeze-out or
+      // delisting is about another company (e.g. one whose shares it sells back), so neither is shown.
+      delisting_expected: self ? null : (pl?.delisting_expected ?? null),
+      squeeze_out: self || !pl ? null : { planned: pl.squeeze_out_planned, method: pl.squeeze_out_method },
       ownership_after_pct: t ? { if_all_bought: t.ownership_after_if_all_bought_pct, at_minimum: t.ownership_after_at_minimum_pct } : null,
       subject_opinion: op?.stance
         ? { ...op, filed: pos ? day(pos) : null, by: "subject (position statement)" }
