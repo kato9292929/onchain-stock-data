@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { THEME_CALL_PRICE } from "@/lib/x402";
 import { getDocumentsForDate, SOURCE_LABEL, EDITED_LABEL } from "@/lib/edinet";
@@ -89,8 +90,8 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
 
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
   units: THEME_CALL_PRICE.base_units,
-  description:
-    "Of one day's 大量保有報告書 / 変更報告書 on EDINET (source: EDINET, PDL1.0), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10%. Each with its reasons, the ratio before → after, and the purpose and important proposal in full. Settled per call in USDC on Solana (exact-svm).",
+  description: EDINET_DESCRIPTIONS.signals,
+  extensions: EDINET_DISCOVERY.signals(),
   // The payment names the day it buys.
   resourceOf: (req) => {
     const q = new URL(req.url).searchParams.get("date");

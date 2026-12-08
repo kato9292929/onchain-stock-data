@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { EDINET_PRICE_UNITS } from "@/lib/x402";
 import { getDocumentsForDate, SOURCE_LABEL, EDITED_LABEL } from "@/lib/edinet";
@@ -65,8 +66,8 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
 
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
   units: EDINET_PRICE_UNITS.filings,
-  description:
-    "Every document filed on EDINET on one day (source: EDINET, PDL1.0), by kind — annual / semi-annual reports, extraordinary reports, share buyback status reports, tender offers, large shareholding reports and the rest — each with the company (and its English name from EDINET's code list), document type, submission time, document id, parent document, PDF URL and, where OSD reads it in full, detail_url. From the EDINET document list only. Settled per call in USDC on Solana (exact-svm).",
+  description: EDINET_DESCRIPTIONS.filings,
+  extensions: EDINET_DISCOVERY.filings(),
   resourceOf: (req) => {
     const q = new URL(req.url).searchParams.get("date");
     return `/api/edinet/filings${q ? `?date=${q}` : ""}`;

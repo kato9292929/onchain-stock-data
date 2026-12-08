@@ -391,7 +391,7 @@ export function withSolanaOnlyPaywall(
  */
 export function withSolanaUsdcMicroPaywall(
   handler: Handler,
-  opts: { units: string; description: string; resourcePath: string },
+  opts: { units: string; description: string; resourcePath: string; extensions?: Record<string, unknown> },
 ): (req: NextRequest) => Promise<NextResponse> {
   const rc = buildSolanaOnlyRouteConfig(
     solanaUsdcUnits(opts.units),
@@ -399,7 +399,12 @@ export function withSolanaUsdcMicroPaywall(
     opts.resourcePath,
   );
   assertSolanaExactUsdc(rc, opts.units); // safety valve: network / mint / == units
-  return withX402AndInternal(handler, rc);
+  return withX402AndInternal(handler, withExtensions(rc, opts.extensions));
+}
+
+/** The route's declared extensions (the Bazaar discovery declaration): carried in the 402, no effect on payment. */
+function withExtensions(rc: RouteConfig, extensions?: Record<string, unknown>): RouteConfig {
+  return extensions ? { ...rc, extensions } : rc;
 }
 
 /** CDP's schema for resource.description in a payment payload (x402ResourceInfo → Description). */
@@ -411,7 +416,7 @@ export const CDP_DESCRIPTION_MAX = 500;
  */
 export function withSolanaUsdcAndJpycPaywall(
   handler: Handler,
-  opts: { units: string; jpyc: string; description: string; resourcePath: string },
+  opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown> },
 ): (req: NextRequest) => Promise<NextResponse> {
   const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
   // CDP's verify checks the payload's resource (copied by the buyer from this 402) against its schema:
@@ -423,7 +428,7 @@ export function withSolanaUsdcAndJpycPaywall(
   }
   const withJpyc: RouteConfig = { ...rc, mimeType: "application/json", accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
   assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
-  return withX402AndInternal(handler, withJpyc);
+  return withX402AndInternal(handler, withExtensions(withJpyc, opts.extensions));
 }
 
 /**
@@ -454,12 +459,12 @@ export function withTestnetPaywall(
  */
 export function withSolanaUsdcMicroPaywallAt(
   handler: Handler,
-  opts: { units: string; description: string; resourceOf: (req: NextRequest) => string },
+  opts: { units: string; description: string; resourceOf: (req: NextRequest) => string; extensions?: Record<string, unknown> },
 ): (req: NextRequest) => Promise<NextResponse> {
   const build = (resourcePath: string) => {
     const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, resourcePath);
     assertSolanaExactUsdc(rc, opts.units);
-    return withX402AndInternal(handler, rc);
+    return withX402AndInternal(handler, withExtensions(rc, opts.extensions));
   };
   build("/"); // fail closed at import time, as withSolanaUsdcMicroPaywall does
   const byResource = new Map<string, (req: NextRequest) => Promise<NextResponse>>();

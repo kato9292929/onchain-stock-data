@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EDINET_DESCRIPTIONS, EDINET_KEYWORDS, EDINET_TAGS, SERVICE_NAME } from "@/lib/edinet-discovery";
 import { PAID_DESCRIPTION as SOLANA_STOCKS_PAID_DESCRIPTION } from "@/lib/solana-stocks";
 import {
   ASSET_BASE_SEPOLIA_USDC,
@@ -102,22 +103,28 @@ export function GET(): NextResponse {
       {
         path: "/api/edinet/:code",
         method: "GET",
-        description:
-          "大量保有報告書 time series for a TSE ticker from EDINET: every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submit datetime, doc id — and for the newest five the holding ratio (%), previous ratio, change, shares held and purpose, read from each report's XBRL. Settled per call in USDC on Solana.",
+        description: EDINET_DESCRIPTIONS.large_holdings,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
         accepts: solanaOnlyLeg("/api/edinet/:code", PER_CALL_PRICE.base_units),
       },
       {
         path: "/api/edinet/signals?date=YYYY-MM-DD",
         method: "GET",
-        description:
-          "Of one day's 大量保有報告書 / 変更報告書 / 訂正 on EDINET (350 / 360), only the filings a trader acts on: special-regime (特例報告) and dealer-inventory filings left out; kept when newly over 5%, a purpose naming going-private, a tender offer, governance, corporate value, important proposals, a capital alliance or management participation (not a founder's stable holding), or an important proposal filled in, up 2 points or more, or crossing 10% — each with its reasons, the ratio before → after, shares held, and the purpose and important proposal in full. The unpaid 402 carries the day's total and kept counts; a day with none kept is 200 and free. 0.01 USDC.",
+        description: EDINET_DESCRIPTIONS.signals,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
         accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
       },
       {
         path: "/api/edinet/company/:code",
         method: "GET",
-        description:
-          "Everything in one listed Japanese company's EDINET filings in one call, as one English text plus JSON: the latest annual report's key figures for five years under common keys with ROE, ROA, margins, payout ratio and growth; share buybacks by resolution and month; tender offers by or for it (price, period and its changes, minimum, the subject's opinion, the result); extraordinary reports with their reasons. Read mechanically from the filings; no model. Nothing found → 404, not charged. 0.005 USDC on Solana, or 0.75 JPYC on Polygon.",
+        description: EDINET_DESCRIPTIONS.company,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
         accepts: [
           ...solanaOnlyLeg("/api/edinet/company/:code", EDINET_PRICE_UNITS.company),
           jpycLeg("/api/edinet/company/:code", EDINET_PRICE_JPYC.company),
@@ -126,15 +133,19 @@ export function GET(): NextResponse {
       {
         path: "/api/edinet/financials/:code",
         method: "GET",
-        description:
-          "One listed Japanese company's latest annual securities report (有価証券報告書) on EDINET: its 主要な経営指標等の推移 (key financial data) table — consolidated and parent-only, every period shown — and operating profit from the income statement (current and prior year). Each value is returned only after it is found on the report's own inline XBRL pages with the same value, under the column of its period and in the table of its scope; each series carries its XBRL element id, the row heading as the report words it, the EDINET taxonomy's English label (a filer's own elements: its own taxonomy's), unit, and per period the period end, the column heading and the value as filed. Anything the pages do not confirm is listed in not_verified, not returned. No estimates, no translation. No report in 400 days → 404, not charged. 0.001 USDC.",
+        description: EDINET_DESCRIPTIONS.financials,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
         accepts: solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials),
       },
       {
         path: "/api/edinet/filings?date=YYYY-MM-DD",
         method: "GET",
-        description:
-          "Every document filed on EDINET on one day, by kind (annual / semi-annual reports, extraordinary reports, share buyback status reports, tender offers, large shareholding reports, …): company and its English name (EDINET code list), document type, submission time, document id, parent document, PDF URL, and detail_url where OSD reads it in full. The unpaid 402 carries the day's counts; a day with no documents is 200 and free. 0.005 USDC.",
+        description: EDINET_DESCRIPTIONS.filings,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
         accepts: solanaOnlyLeg("/api/edinet/filings", EDINET_PRICE_UNITS.filings),
       },
       {

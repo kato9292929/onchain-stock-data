@@ -1,4 +1,5 @@
 import { getCodeList, nameEn, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
+import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { firstFilerEn } from "@/lib/edinet-signals-day";
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
@@ -146,8 +147,8 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 const paidGet = withSolanaUsdcMicroPaywall(handler, {
   units: PER_CALL_PRICE.base_units,
   // What the 402 challenge shows a buyer: keep it in step with the response.
-  description:
-    "One company's 大量保有報告書 time series from EDINET (source: EDINET, PDL1.0): every 大量保有報告書 and 変更報告書 (EDINET code 350) and 訂正 (360) on its shares in the last 180 days — holder, report type, submission datetime, document id — and, for the newest five, what each report says: holding ratio (%), the previous ratio and the change in points, shares held, purpose of holding and each joint holder's share. Settled per call in USDC on Solana (exact-svm).",
+  description: EDINET_DESCRIPTIONS.large_holdings,
+  extensions: EDINET_DISCOVERY.large_holdings(),
   resourcePath: "/api/edinet/:code",
 });
 
