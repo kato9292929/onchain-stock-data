@@ -233,10 +233,28 @@ registerExactSvmScheme(x402Server);
 /**
  * Bazaar declarations are sent as each route builds them (lib/edinet-discovery.ts). @x402/next would otherwise
  * register @x402/extensions' bazaar hook on its own; with OSD's per-route withX402 that hook sees the route as "*"
- * and rewrites the template to ":var1" with no path parameters. Holding the "bazaar" key with no hooks keeps the
- * declaration as written. It touches no payment option, verify or settle step.
+ * and rewrites the template to ":var1" with no path parameters. Holding the "bazaar" key ourselves (no
+ * enrichDeclaration) keeps the declaration as written. Its one hook only fills in a missing bazaar extension
+ * before settle (below); it changes no payment option, amount, payTo, network or verify step.
  */
-x402Server.registerExtension({ key: "bazaar" });
+export const BAZAAR_EXTENSION = {
+  key: "bazaar",
+  hooks: {
+    /**
+     * CDP lists a route in Bazaar from the bazaar extension inside the buyer's PaymentPayload at settle, and the
+     * buyer is expected to copy it from the 402. Some buyers (wallet approval pages, MCP clients) don't, and then
+     * the sale is never catalogued. When the payload carries no bazaar extension, add the one this route declared.
+     * Only `extensions` is touched: it is unsigned metadata, and the signed authorization, amount, asset, payTo
+     * and network are left exactly as the buyer sent them. A payload that already carries one is left alone.
+     */
+    onBeforeSettle: async (declaration, ctx) => {
+      const payload = ctx.paymentPayload as { x402Version?: number; extensions?: Record<string, unknown> };
+      if (payload.x402Version !== 2 || payload.extensions?.bazaar !== undefined) return;
+      payload.extensions = { ...(payload.extensions ?? {}), bazaar: declaration };
+    },
+  },
+} satisfies Parameters<typeof x402Server.registerExtension>[0];
+x402Server.registerExtension(BAZAAR_EXTENSION);
 
 /**
  * Build a v2 RouteConfig that advertises both Base USDC and Solana USDC
