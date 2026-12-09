@@ -176,6 +176,30 @@ function isSolanaNetwork(network: string): boolean {
  * So we state the split in code instead of inferring it from order: CDP serves
  * EVM, PayAI serves Solana, whatever either one claims.
  */
+/**
+ * The supported-kinds fetch, retried. @x402/core retries it only on 429, and initialize() keeps whatever loaded:
+ * one failed fetch at a cold start drops that facilitator's networks for the life of the instance. Seen in
+ * production: CDP answered 401 at 2026-12-08 23:20Z and 2026-12-09 07:22Z (JPYC/Polygon dropped, Solana only),
+ * and PayAI's TLS handshake was reset at 2026-12-09 07:02Z (that route answered 503). CDP's other fetches with the
+ * same key succeeded, so these are transient. Each retry builds fresh auth headers (a new CDP JWT).
+ */
+export async function getSupportedWithRetry(
+  inner: Pick<FacilitatorClient, "getSupported">,
+  label: string,
+  delaysMs: number[] = [500], // one retry: an unreachable host costs ~10s per connect attempt, so two facilitators stay under maxDuration 60s
+): Promise<SupportedResponse> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await inner.getSupported();
+    } catch (err) {
+      if (attempt >= delaysMs.length) throw err;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[x402] ${label} supported-kinds fetch failed (attempt ${attempt + 1}), retrying: ${msg.slice(0, 200)}`);
+      await new Promise((r) => setTimeout(r, delaysMs[attempt]));
+    }
+  }
+}
+
 function scopeToNetworks(
   inner: FacilitatorClient,
   label: string,
@@ -183,7 +207,7 @@ function scopeToNetworks(
 ): FacilitatorClient {
   return {
     async getSupported(): Promise<SupportedResponse> {
-      const supported = await inner.getSupported();
+      const supported = await getSupportedWithRetry(inner, label);
       const kinds = supported.kinds.filter((kind) => allow(String(kind.network)));
       const dropped = supported.kinds.length - kinds.length;
       if (dropped > 0) {
