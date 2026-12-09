@@ -192,8 +192,12 @@ export async function getSupportedWithRetry(
     try {
       return await inner.getSupported();
     } catch (err) {
-      if (attempt >= delaysMs.length) throw err;
       const msg = err instanceof Error ? err.message : String(err);
+      if (attempt >= delaysMs.length) {
+        // @x402/core's own warning does not say which facilitator failed; this line does.
+        console.warn(`[x402] ${label} supported-kinds fetch failed after ${attempt + 1} attempts: ${msg.slice(0, 200)}`);
+        throw err;
+      }
       console.warn(`[x402] ${label} supported-kinds fetch failed (attempt ${attempt + 1}), retrying: ${msg.slice(0, 200)}`);
       await new Promise((r) => setTimeout(r, delaysMs[attempt]));
     }
