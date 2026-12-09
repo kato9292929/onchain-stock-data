@@ -239,6 +239,28 @@ registerExactSvmScheme(x402Server);
 x402Server.registerExtension({ key: "bazaar" });
 
 /**
+ * Why a settle failed, in the facilitator's words. When settle throws, the response @x402/next hands back carries
+ * no PAYMENT-RESPONSE, so asPaymentUnavailable (lib/x402-route.ts) could only log "Facilitator receipt: (none)" and
+ * the cause of real buyers' failed payments was lost. This only logs (network, status, reason, message on one
+ * line); it never recovers, retries or changes the outcome, and logs nothing from the signed payload or the payer.
+ */
+export function settleFailureLine(network: string | undefined, error: unknown): string {
+  const e = error as { name?: string; message?: string; statusCode?: number; errorReason?: string; errorMessage?: string };
+  const oneLine = (v: unknown) => String(v).replace(/\s+/g, " ").slice(0, 500);
+  const parts = [
+    `network=${network ?? "?"}`,
+    `error=${e?.name ?? typeof error}`,
+    e?.statusCode !== undefined ? `status=${e.statusCode}` : null,
+    e?.errorReason ? `reason=${oneLine(e.errorReason)}` : null,
+    `message=${oneLine(e?.errorMessage ?? e?.message ?? error)}`,
+  ];
+  return `[x402] settle failure: ${parts.filter(Boolean).join(" ")}`;
+}
+x402Server.onSettleFailure(async (ctx) => {
+  console.error(settleFailureLine(ctx.requirements?.network, ctx.error));
+});
+
+/**
  * Build a v2 RouteConfig that advertises both Base USDC and Solana USDC
  * payment options for the given price. Clients pick whichever they want
  * to settle in.
