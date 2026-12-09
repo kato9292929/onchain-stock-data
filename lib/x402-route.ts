@@ -179,8 +179,19 @@ function isFacilitatorUnavailable(err: unknown): boolean {
 export function asPaymentUnavailable(
   res: NextResponse,
   routeConfig: RouteConfig,
+  req: Request,
 ): NextResponse {
   if (res.status !== 402 || res.headers.has("PAYMENT-REQUIRED")) return res;
+  // A browser (Accept: text/html + a Mozilla user agent) gets @x402/next's HTML paywall page: 402 with no
+  // PAYMENT-REQUIRED header. That is a challenge, not a failed settlement. Until 2026-12-09 it was rewritten to
+  // 503 "this seller could not settle", so anyone who opened a paid URL in a browser saw a seller failure and the
+  // log counted a "settlement failed" with no payment involved. Only a request that carried a payment can have
+  // failed to settle; anything else, and any HTML page, passes through unchanged.
+  if (!PAYMENT_HEADERS.some((n) => req.headers.get(n))) return res;
+  // With a payment attached, an HTML 402 can only be the paywall for a payment @x402 could not decode (no
+  // verify or settle ran). No route here configures settlementFailedResponseBody / customPaywallHtml; if one
+  // ever does, an HTML settle failure would pass through as a bare 402 — re-check this line then.
+  if ((res.headers.get("content-type") ?? "").includes("text/html")) return res;
 
   // The facilitator's own words, when it left any. The settle receipt is where
   // `free_tier_exhausted` and its top-up URL live, and a seller who cannot see
@@ -264,10 +275,10 @@ export function withX402AndInternal(
   const receiptConfig = sellsJpyc ? { ...routeConfig, accepts: legs.filter((l) => !isJpycLeg(l)) } : routeConfig;
   const requirement = server === x402Server ? solanaRequirement(receiptConfig) : null;
   const paidWith = (wrapped: (req: NextRequest) => Promise<NextResponse>) => (req: NextRequest): Promise<NextResponse> => {
-    if (!requirement || (sellsJpyc && paysOn(req) === POLYGON_NETWORK)) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig));
+    if (!requirement || (sellsJpyc && paysOn(req) === POLYGON_NETWORK)) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
     const u = new URL(req.url);
     return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
-      paywalled: async (r) => asPaymentUnavailable(await wrapped(asNext(r)), routeConfig),
+      paywalled: async (r) => asPaymentUnavailable(await wrapped(asNext(r)), routeConfig, r),
       resource: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
       requirement,
       onDelivered: opts.onDelivered,
