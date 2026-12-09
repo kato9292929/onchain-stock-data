@@ -448,14 +448,15 @@ export const UPDATES = [
   "The company code lists (listed companies and J-REITs) are fetched again weekly.",
 ];
 
-/** The company endpoint's PAYMENT-REQUIRED header, base64-decoded, as production sent it on 2026-12-08 (extensions left out). */
+/** The company endpoint's PAYMENT-REQUIRED header for /api/edinet/company/7203, base64-decoded (extensions left out). Since 2026-12-09 `resource.url` is the URL requested; `extra.resource` keeps the route template. */
 export const DECODED_402 = {
   "x402Version": 2,
   "error": "Payment required",
   "resource": {
-    "url": "https://osd.x402jp.com/api/edinet/company/:code",
+    "url": "https://osd.x402jp.com/api/edinet/company/7203",
     "description": "… (the endpoint description, as in Pricing)",
-    "mimeType": "application/json"
+    "mimeType": "application/json",
+    "serviceName": "EDINET402 (Onchain Stock Data)"
   },
   "accepts": [
     {
