@@ -5,10 +5,10 @@ import Link from "next/link";
 import { SiteFooter } from "./site-footer";
 
 const NAV = [
+  { href: "/edinet", label: "EDINET402" },
   { href: "/coverage", label: "Coverage" },
   { href: "/solana-stocks", label: "Solana stocks" },
   { href: "/selection", label: "Selection" },
-  { href: "/edinet", label: "EDINET402" },
   { href: "/x402", label: "x402" },
   { href: "/docs", label: "Docs" },
 ];
