@@ -167,45 +167,68 @@ export function reshape(r: RawResult): EdinetDoc {
 /**
  * EDINET answers an error (429 Too Many Requests, 500 …) with HTTP 200 and a JSON body whose metadata.status says so
  * (API spec v2, 3-3), and the document API with a JSON body instead of the ZIP. Such a 200 must never be read as data
- * or kept in the fetch cache: it once made whole days look empty for a week. edinetFetch reads the cached copy first;
- * if it is an error, it expires that copy (by tag) and asks EDINET again without the cache, waiting longer each time.
+ * or cached: it once made whole days look empty for a week. Errors throw, and a throw is never cached.
+ *
+ * The API key travels in the URL (`Subscription-Key`, EDINET API v2), so the URL is never handed to Next's fetch
+ * cache: its key is the URL, and Next logs that URL whenever an entry is over 2MB ("Failed to set Next.js data cache
+ * for https://api.edinet-fsa.go.jp/…&Subscription-Key=…", seen in production 2026-12-08). EDINET is fetched with
+ * `cache: "no-store"`, and the result is cached by OSD under the tag alone (`edinet-list-<date>`, `edinet-doc5-<id>`),
+ * which holds no key. Any message carrying the URL goes through redactEdinetUrl.
  */
 export type EdinetBody = { kind: "json"; json: { metadata?: { status?: string; message?: string }; results?: RawResult[] } } | { kind: "zip"; bytes: Uint8Array };
+type CachedBody = null | { kind: "json"; json: Extract<EdinetBody, { kind: "json" }>["json"] } | { kind: "zip"; b64: string };
 
-async function expireTag(tag: string) {
-  try {
-    const { revalidateTag } = await import("next/cache");
-    revalidateTag(tag, { expire: 0 });
-  } catch {
-    // Outside a request (tests, scripts) there is no cache to expire.
-  }
+export function redactEdinetUrl(text: string): string {
+  return text.replace(/(Subscription-Key=)[^&\s"']+/gi, "$1***");
 }
 
-export async function edinetFetch(url: string, opts: { revalidate: number; tag: string; want: "json" | "zip"; attempts?: number }): Promise<EdinetBody | null> {
-  const attempts = opts.attempts ?? 3;
+async function fetchEdinetNoStore(url: string, want: "json" | "zip", attempts: number): Promise<EdinetBody | null> {
   let last = "";
   for (let i = 0; i < attempts; i++) {
     if (i) await new Promise((r) => setTimeout(r, 1500 * i));
     try {
-      const res = await fetch(url, i === 0 ? { next: { revalidate: opts.revalidate, tags: [opts.tag] } } : { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store" });
       if (res.status === 400 || res.status === 404) return null; // nothing EDINET keeps under this date / id
       if (!res.ok) {
         last = `HTTP ${res.status}`;
         continue;
       }
       const type = res.headers.get("content-type") ?? "";
-      if (opts.want === "zip" && !/json/i.test(type)) return { kind: "zip", bytes: new Uint8Array(await res.arrayBuffer()) };
+      if (want === "zip" && !/json/i.test(type)) return { kind: "zip", bytes: new Uint8Array(await res.arrayBuffer()) };
       const json = (await res.json()) as { metadata?: { status?: string; message?: string }; results?: RawResult[]; StatusCode?: number };
       const status = json.metadata?.status ?? (json.StatusCode != null ? String(json.StatusCode) : "200");
-      if (opts.want === "json" && status === "200") return { kind: "json", json };
+      if (want === "json" && status === "200") return { kind: "json", json };
       if (status === "404" || status === "400") return null;
       last = `EDINET ${status} ${json.metadata?.message ?? ""}`.trim();
-      if (i === 0) await expireTag(opts.tag);
     } catch (e) {
-      last = e instanceof Error ? e.message : String(e);
+      last = redactEdinetUrl(e instanceof Error ? e.message : String(e));
     }
   }
-  throw new Error(`EDINET unavailable for ${url.replace(/Subscription-Key=[^&]+/, "Subscription-Key=***")} (${last})`);
+  throw new Error(`EDINET unavailable for ${redactEdinetUrl(url)} (${last})`);
+}
+
+function toCached(body: EdinetBody | null): CachedBody {
+  if (!body) return null;
+  return body.kind === "zip" ? { kind: "zip", b64: Buffer.from(body.bytes).toString("base64") } : body;
+}
+function fromCached(c: CachedBody): EdinetBody | null {
+  if (!c) return null;
+  return c.kind === "zip" ? { kind: "zip", bytes: new Uint8Array(Buffer.from(c.b64, "base64")) } : c;
+}
+
+export async function edinetFetch(url: string, opts: { revalidate: number; tag: string; want: "json" | "zip"; attempts?: number }): Promise<EdinetBody | null> {
+  const run = async () => toCached(await fetchEdinetNoStore(url, opts.want, opts.attempts ?? 3));
+  let cached: CachedBody;
+  try {
+    const { unstable_cache } = await import("next/cache");
+    // Keyed by the tag (date / doc id and type) only: the URL, and so the API key, is not part of the cache key.
+    cached = await unstable_cache(run, ["edinet", opts.tag], { revalidate: opts.revalidate, tags: [opts.tag] })();
+  } catch (e) {
+    // Outside a Next request (tests, scripts) there is no cache: fetch directly. EDINET's own failures rethrow.
+    if (!(e instanceof Error && /incrementalCache missing/.test(e.message))) throw e;
+    cached = await run();
+  }
+  return fromCached(cached);
 }
 
 /** A list still being filed into (the last RECENT_LIST_DAYS JST days) is refetched every 10 minutes; older ones weekly. */
