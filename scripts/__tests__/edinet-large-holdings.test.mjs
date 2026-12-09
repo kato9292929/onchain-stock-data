@@ -93,7 +93,7 @@ test("large holdings: 共同保有者 are read with the 提出者 (filer first),
   assert.equal(d.ratio_pct, 5.13, "the total stays the 総括表's");
 });
 
-test("lists: EDINET's error answers (HTTP 503, or HTTP 200 carrying metadata.status 429) are retried without the cache, then an error — never an empty day", async () => {
+test("lists: EDINET's error answers (HTTP 503, or HTTP 200 carrying metadata.status 429) are retried (never cached: every fetch is no-store, so the key-bearing URL stays out of Next's cache), then an error — never an empty day", async () => {
   const { getDocumentsForDate } = await import("../../lib/edinet.ts");
   const keep = { fetch: globalThis.fetch, key: process.env.EDINET_API_KEY };
   process.env.EDINET_API_KEY = "test-key";
@@ -101,7 +101,7 @@ test("lists: EDINET's error answers (HTTP 503, or HTTP 200 carrying metadata.sta
   try {
     globalThis.fetch = async (_u, init) => { seen.push(init?.cache ?? "cached"); return new Response("busy", { status: 503 }); };
     await assert.rejects(() => getDocumentsForDate("2026-06-20"), /unavailable/);
-    assert.deepEqual(seen, ["cached", "no-store", "no-store"], "the cached copy, then twice past the cache");
+    assert.deepEqual(seen, ["no-store", "no-store", "no-store"], "three tries, none through Next's fetch cache");
     // EDINET's own rate limit: HTTP 200, metadata.status 429, no results (API spec v2, 3-3).
     let n = 0;
     globalThis.fetch = async () => (n++ === 0
