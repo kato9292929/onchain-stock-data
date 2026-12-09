@@ -23,6 +23,8 @@ import assert from "node:assert/strict";
 
 const { asPaymentUnavailable } = await import("../../lib/x402-route.ts");
 
+// Every older case below is a 402 answering a request that carried a payment.
+const paid = new Request("https://osd.x402jp.com/x", { headers: { "PAYMENT-SIGNATURE": "eyJ4In0=" } });
 const route = { resource: "https://osd.x402jp.com/api/alpha/portfolio/current" };
 const res = (status, headers = {}) =>
   new Response(JSON.stringify({}), { status, headers });
@@ -35,7 +37,7 @@ const RECEIPT =
 test("the shape seen on 2026-10-08 becomes 503, receipt and all", async () => {
   // 402 + `{}` + PAYMENT-RESPONSE, no PAYMENT-REQUIRED: exactly what
   // buildSettlementFailureResponse emits, and exactly what production returned.
-  const out = asPaymentUnavailable(res(402, { "PAYMENT-RESPONSE": RECEIPT }), route);
+  const out = asPaymentUnavailable(res(402, { "PAYMENT-RESPONSE": RECEIPT }), route, paid);
   assert.equal(out.status, 503);
   assert.equal(out.headers.get("Retry-After"), "60");
   const body = await out.json();
@@ -49,7 +51,7 @@ test("a header-less 402 becomes 503 even with no receipt to pass on", async () =
   // near-unreachable — processSettlement converts every throw into a failure
   // response except FacilitatorResponseError, which becomes a 502 — but the
   // header check covers it, and a missing receipt must not break the rewrite.
-  const out = asPaymentUnavailable(res(402), route);
+  const out = asPaymentUnavailable(res(402), route, paid);
   assert.equal(out.status, 503);
   const body = await out.json();
   assert.equal(body.error, "payment_unavailable");
@@ -60,7 +62,7 @@ test("a real challenge is left exactly as it is", () => {
   // Every unpaid route on this host sends PAYMENT-REQUIRED; that header is what
   // the buyer pays against. Rewriting one of these would break the protocol.
   const challenge = res(402, { "PAYMENT-REQUIRED": "eyJ4NDAyVmVyc2lvbiI6Mn0=" });
-  assert.equal(asPaymentUnavailable(challenge, route), challenge);
+  assert.equal(asPaymentUnavailable(challenge, route, paid), challenge);
 });
 
 test("PAYMENT-REQUIRED wins when both headers are present", () => {
@@ -70,12 +72,12 @@ test("PAYMENT-REQUIRED wins when both headers are present", () => {
     "PAYMENT-REQUIRED": "eyJ4NDAyVmVyc2lvbiI6Mn0=",
     "PAYMENT-RESPONSE": RECEIPT,
   });
-  assert.equal(asPaymentUnavailable(challenge, route), challenge);
+  assert.equal(asPaymentUnavailable(challenge, route, paid), challenge);
 });
 
 test("header matching is case-insensitive", () => {
   const challenge = res(402, { "payment-required": "eyJ4NDAyVmVyc2lvbiI6Mn0=" });
-  assert.equal(asPaymentUnavailable(challenge, route), challenge);
+  assert.equal(asPaymentUnavailable(challenge, route, paid), challenge);
 });
 
 test("nothing else is touched", () => {
@@ -83,6 +85,34 @@ test("nothing else is touched", () => {
     // 412 is the SDK's permit2-allowance status and carries a challenge of its
     // own; it is not ours to rewrite either.
     const r = res(status);
-    assert.equal(asPaymentUnavailable(r, route), r, `status ${status}`);
+    assert.equal(asPaymentUnavailable(r, route, paid), r, `status ${status}`);
   }
+});
+
+// 2026-12-09: a browser (Accept: text/html + Mozilla) opening a paid URL gets @x402/next's HTML paywall —
+// 402, no PAYMENT-REQUIRED. It was rewritten to 503 "could not settle", and six such visits were logged as
+// failed settlements that day with no payment involved. A request without a payment cannot have failed to settle.
+const req = (headers = {}) => new Request("https://osd.x402jp.com/api/edinet/filings", { headers });
+
+test("a browser's HTML paywall page is left as it is", () => {
+  const page = new Response("<html></html>", { status: 402, headers: { "content-type": "text/html" } });
+  assert.equal(asPaymentUnavailable(page, route, req({ accept: "text/html", "user-agent": "Mozilla/5.0" })), page);
+});
+
+test("a header-less 402 to a request that carried no payment is left as it is", () => {
+  const r = res(402);
+  assert.equal(asPaymentUnavailable(r, route, req()), r);
+});
+
+test("a header-less 402 to a request that carried a payment still becomes 503", async () => {
+  const out = asPaymentUnavailable(res(402, { "PAYMENT-RESPONSE": RECEIPT }), route, req({ "PAYMENT-SIGNATURE": "eyJ4In0=" }));
+  assert.equal(out.status, 503);
+  const v1 = asPaymentUnavailable(res(402), route, req({ "X-PAYMENT": "eyJ4In0=" }));
+  assert.equal(v1.status, 503);
+});
+
+test("an HTML 402 to a request with an undecodable payment is the paywall, left as it is", () => {
+  // @x402 only serves the HTML paywall when it found no usable payment, so no verify or settle ran.
+  const page = new Response("<html></html>", { status: 402, headers: { "content-type": "text/html" } });
+  assert.equal(asPaymentUnavailable(page, route, req({ accept: "text/html", "PAYMENT-SIGNATURE": "not-base64" })), page);
 });
