@@ -12,6 +12,7 @@ import type {
   PaymentRequirements,
   SettleResponse,
   SupportedResponse,
+  ResourceInfo,
   VerifyResponse,
 } from "@x402/core/types";
 import type { PaymentOption } from "@x402/core/http";
@@ -267,6 +268,45 @@ registerExactSvmScheme(x402Server);
 x402Server.registerExtension({ key: "bazaar" });
 
 /**
+ * The 402's `resource.url` is the URL actually requested, on the public host, path and query included; the
+ * route template (/api/edinet/company/:code) stays only in `extensions.bazaar.routeTemplate`. The CDP Bazaar lists
+ * resources by the URL it saw paid and templates them itself — Belfort's 402 says …/companies/7203/financials and is
+ * listed as …/companies/:id/financials — while OSD's template URLs were accepted ("processing") and never listed.
+ * Only `resource` changes: accepts (payTo, amount, network, asset, `extra.resource`), verify, settle and the
+ * Delivery Receipt resource (already the actual URL, lib/x402-route.ts) are untouched.
+ */
+export const SERVICE_NAME_EDINET = "EDINET402 (Onchain Stock Data)";
+export const SERVICE_NAME = "Onchain Stock Data";
+
+export function actualResourceInfo(resource: ResourceInfo, requestUrl: string | undefined): ResourceInfo {
+  if (!requestUrl) return resource;
+  let u: URL;
+  try {
+    u = new URL(requestUrl);
+  } catch {
+    return resource;
+  }
+  return {
+    ...resource,
+    url: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
+    mimeType: resource.mimeType || "application/json",
+    serviceName: resource.serviceName ?? (u.pathname.startsWith("/api/edinet/") ? SERVICE_NAME_EDINET : SERVICE_NAME),
+  };
+}
+
+function reportActualResource(server: x402ResourceServer): void {
+  const createPaymentRequired = server.createPaymentRequiredResponse.bind(server);
+  server.createPaymentRequiredResponse = async (...args: Parameters<typeof createPaymentRequired>) => {
+    const response = await createPaymentRequired(...args);
+    // args[4] is the transport context ({ request: HTTPRequestContext }) in @x402/core 2.13.0; without it, unchanged.
+    const request = (args[4] as { request?: { adapter?: { getUrl?: () => string } } } | undefined)?.request;
+    response.resource = actualResourceInfo(response.resource, request?.adapter?.getUrl?.());
+    return response;
+  };
+}
+reportActualResource(x402Server);
+
+/**
  * Why a settle failed, in the facilitator's words. When settle throws, the response @x402/next hands back carries
  * no PAYMENT-RESPONSE, so asPaymentUnavailable (lib/x402-route.ts) could only log "Facilitator receipt: (none)" and
  * the cause of real buyers' failed payments was lost. This only logs (network, status, reason, message on one
@@ -294,9 +334,9 @@ x402Server.onSettleFailure(async (ctx) => {
  * to settle in.
  *
  * `resourcePath` (e.g. `/api/stocks/:ticker`) is echoed:
- *   - at the top level as `RouteConfig.resource` so the v2 `PaymentRequired`
- *     response carries `resource.url` even when the request URL alone is
- *     ambiguous (proxies, rewrites);
+ *   - at the top level as `RouteConfig.resource` (since 2026-12-09 the 402's
+ *     `resource.url` is replaced by the URL actually requested; see
+ *     actualResourceInfo — the template stays in extensions.bazaar.routeTemplate);
  *   - per accept leg as `extra.resource` so spend-map / receipt matchers can
  *     bind a settled payment back to the specific endpoint that priced it,
  *     without needing to re-parse the top-level resource for every leg.
@@ -555,6 +595,7 @@ export const x402TestnetServer = new x402ResourceServer([
   testnetFacilitatorClient,
 ]);
 registerExactEvmScheme(x402TestnetServer);
+reportActualResource(x402TestnetServer);
 
 /**
  * Build a v2 RouteConfig advertising ONLY the Base Sepolia USDC accept, for
