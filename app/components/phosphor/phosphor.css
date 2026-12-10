@@ -696,10 +696,57 @@ body.ph-site .ph-pill a:hover {
   .ph-credits-h {
     font-size: 11vw;
   }
+  /* Phones: the panel sits in the lower half, above the fixed two-row menu. Everything in it
+     (copy and link included) must end above that menu, so the panel is compacted and its
+     height is sized by the screen's height, not its width. */
+  .ph-scene {
+    height: 40%;
+  }
+  .ph-track {
+    top: 38%;
+  }
+  .ph-track .ph-panel {
+    padding-top: 12px;
+  }
+  .ph-track .ph-scroll-down {
+    position: absolute;
+    top: 12px;
+    right: var(--pad);
+    margin: 0;
+  }
+  .ph-track .ph-panel-rule {
+    margin-top: 10px;
+  }
+  .ph-track .ph-panel-rule2 {
+    margin-top: calc(1.6 * var(--vh, 1vh));
+  }
+  .ph-track .ph-word {
+    font-size: min(12vw, calc(5.6 * var(--vh, 1vh)));
+    margin-top: calc(1.4 * var(--vh, 1vh));
+  }
+  .ph-track .ph-copy {
+    margin-top: calc(1.8 * var(--vh, 1vh));
+  }
+  .ph-track .ph-panel-link {
+    margin-top: calc(1.4 * var(--vh, 1vh));
+  }
 }
 @media (max-width: 560px) {
   .ph-word {
     font-size: 13vw;
+  }
+  .ph-track .ph-word {
+    font-size: min(13vw, calc(5.6 * var(--vh, 1vh)));
+  }
+  /* Narrow phones (320–360px): the two-row menu must fit the screen's width. */
+  .ph-pill {
+    max-width: calc(100vw - 16px);
+    padding: 9px 10px;
+    font-size: min(11px, 3vw);
+    letter-spacing: 0.01em;
+  }
+  .ph-pill-row {
+    gap: min(14px, 2.6vw);
   }
   .ph-copy {
     font-size: 13px;
