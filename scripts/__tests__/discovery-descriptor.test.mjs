@@ -23,6 +23,10 @@ const {
   BASE_NETWORK,
   ASSET_SOLANA_USDC,
   PUBLIC_BASE_URL,
+  POLYGON_NETWORK,
+  ASSET_POLYGON_JPYC,
+  PER_CALL_PRICE_JPYC,
+  jpycAtomic,
 } = await import("../../lib/x402.ts");
 
 const body = await GET().json();
@@ -73,14 +77,17 @@ test("the free surface carries no payment legs", () => {
   assert.equal(body.mcp.auth, "none");
 });
 
-test("per-call endpoints advertise PER_CALL_PRICE, Solana-only", () => {
+test("per-call endpoints advertise PER_CALL_PRICE on Solana and PER_CALL_PRICE_JPYC on Polygon (2026-12-10)", () => {
   const perCall = body.endpoints.filter((e) =>
     ["/api/edinet/:code", "/api/solana-stocks/:ticker?view=full"].includes(e.path),
   );
   assert.equal(perCall.length, 2, "every per-call endpoint must be advertised");
   for (const e of perCall) {
-    assert.equal(e.accepts.length, 1, `${e.path} must offer exactly one leg`);
-    const [leg] = e.accepts;
+    assert.equal(e.accepts.length, 2, `${e.path} must offer Solana USDC and Polygon JPYC`);
+    const [leg, jpyc] = e.accepts;
+    assert.equal(jpyc.network, POLYGON_NETWORK);
+    assert.equal(jpyc.asset, ASSET_POLYGON_JPYC);
+    assert.equal(jpyc.amount, jpycAtomic(PER_CALL_PRICE_JPYC));
     assert.equal(leg.network, SOLANA_NETWORK);
     assert.equal(leg.asset, ASSET_SOLANA_USDC);
     assert.equal(leg.amount, PER_CALL_PRICE.base_units);
@@ -129,8 +136,12 @@ test("resource URLs use the canonical public origin", () => {
 test("descriptors point at /docs and never advertise a model-estimated date", () => {
   const paid = body.endpoints.find((e) => e.path === "/api/solana-stocks/:ticker?view=full");
   const free = body.free_endpoints.find((e) => e.path === "/api/solana-stocks/:ticker");
-  for (const e of [paid, free]) {
+  // The paid description is held to CDP's 500 characters (JPYC leg) and leaves the /docs pointer out.
+  assert.ok(paid.description.length <= 500);
+  for (const e of [free]) {
     assert.match(e.description, /\/docs/);
+  }
+  for (const e of [paid, free]) {
     assert.doesNotMatch(e.description, /'model'/);
     assert.match(e.description, /primary source/);
   }

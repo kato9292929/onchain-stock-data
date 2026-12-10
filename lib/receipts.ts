@@ -30,6 +30,9 @@ import {
   createReceiptSeller,
   decodePaymentHeader,
   decodeSettleResponse,
+  checkEvmSigner,
+  getEvmAuthorization,
+  isEvmNetwork,
   isSolanaNetwork,
   normalizeNetwork,
   solanaPayerSignatures,
@@ -37,7 +40,8 @@ import {
   type ReceiptSeller,
   type ReceiptStore,
 } from "@x402jp/delivery-receipt-seller";
-import { ASSET_SOLANA_USDC, SOLANA_NETWORK } from "./x402";
+import { ASSET_POLYGON_JPYC, ASSET_SOLANA_USDC, JPYC_EIP712_EXTRA, POLYGON_NETWORK, SOLANA_NETWORK } from "./x402";
+import { polygonRpcUrl, verifyEvmSettlement } from "./evm-confirm";
 import { after } from "next/server";
 import { getBase64Encoder, getTransactionDecoder } from "@solana/kit";
 import { solanaRpcUrl, verifySettlement, type SettlementResult } from "./solana-confirm";
@@ -108,6 +112,24 @@ export function solanaRequirement(rc: RouteConfig): PaymentRequirement | null {
   return { network: a.network, payTo: a.payTo, asset: ASSET_SOLANA_USDC, amount: moneyToAtomic(p as string | number) };
 }
 
+/**
+ * The JPYC-on-Polygon requirement of a route's JPYC leg (lib/x402 jpycLeg), or null when the leg is not
+ * exactly that: Polygon, the JPYC contract, an atomic amount. The EIP-712 domain (name, version) is what
+ * the refetch signer check recovers the buyer's EIP-3009 signature against.
+ */
+export function jpycRequirement(leg: PaymentOption | undefined): PaymentRequirement | null {
+  if (!leg || leg.network !== POLYGON_NETWORK || leg.scheme !== "exact" || typeof leg.payTo !== "string") return null;
+  const p = leg.price as { amount?: unknown; asset?: unknown } | undefined;
+  if (!p || typeof p !== "object" || typeof p.amount !== "string" || String(p.asset).toLowerCase() !== ASSET_POLYGON_JPYC.toLowerCase()) return null;
+  return {
+    network: POLYGON_NETWORK,
+    payTo: leg.payTo,
+    asset: ASSET_POLYGON_JPYC,
+    amount: p.amount,
+    extra: { name: JPYC_EIP712_EXTRA.name, version: JPYC_EIP712_EXTRA.version },
+  };
+}
+
 // ── delivery ──────────────────────────────────────────────────────────────
 
 export const PAID_CACHE_CONTROL = "no-store, private";
@@ -123,7 +145,8 @@ export interface ReceiptDeps {
   seller: ReceiptSeller;
   storeKind: ReceiptStoreKind;
   /** Reads the settlement transaction on chain (lib/solana-confirm verifySettlement). */
-  verify: (signature: string, requirement: PaymentRequirement) => Promise<SettlementResult>;
+  /** `payer`: on Polygon, the signed EIP-3009 `from`; only Transfers from it count. */
+  verify: (signature: string, requirement: PaymentRequirement, payer?: string) => Promise<SettlementResult>;
   /** Runs work after the response is sent (next/server `after`). */
   defer: (work: () => Promise<void>) => void;
   blocklist: PayerBlocklist;
@@ -134,7 +157,11 @@ export interface ReceiptDeps {
 export const defaultReceiptDeps = (): ReceiptDeps => ({
   seller: receiptSeller(),
   storeKind: receiptStoreKind(),
-  verify: (sig, r) => verifySettlement(sig, r, { rpcUrl: solanaRpcUrl(r.network) }),
+  // Solana: the transaction signature; Polygon (JPYC): the transaction hash.
+  verify: (tx, r, payer) =>
+    isEvmNetwork(normalizeNetwork(r.network))
+      ? verifyEvmSettlement(tx, { ...r, from: payer }, { rpcUrl: polygonRpcUrl() })
+      : verifySettlement(tx, r, { rpcUrl: solanaRpcUrl(r.network) }),
   defer: (work) => after(work),
   blocklist: payerBlocklist(),
 });
@@ -186,6 +213,18 @@ export function solanaSignerAddresses(paymentHeader: string | null): string[] {
   }
 }
 
+/** The wallets a payment header is paid from: Solana signers, or the EIP-3009 `from` (lowercase) on EVM. */
+export function payerAddresses(paymentHeader: string | null, network: string): string[] {
+  if (isEvmNetwork(network)) {
+    const p = decodePaymentHeader(paymentHeader);
+    const from = p ? getEvmAuthorization(p)?.authorization.from : undefined;
+    return from ? [from.toLowerCase()] : [];
+  }
+  return solanaSignerAddresses(paymentHeader);
+}
+
+const sameAddress = (a: string, b: string, network: string) => (isEvmNetwork(network) ? a.toLowerCase() === b.toLowerCase() : a === b);
+
 async function markRecord(seller: ReceiptSeller, paymentId: string, check: ChainCheck) {
   const rec = await seller.store.get(paymentId);
   if (!rec) return;
@@ -229,8 +268,14 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
         return json(404, { error: "refetch_not_found", detail: "no delivery of this payment for this URL" });
       }
       const p = decodePaymentHeader(paymentHeader);
-      const signers = p && isSolanaNetwork(network) ? solanaPayerSignatures(p) : [];
-      if (!signers.includes(record.payer)) {
+      let owns = false;
+      if (p && isSolanaNetwork(network)) owns = solanaPayerSignatures(p).includes(record.payer);
+      else if (p && isEvmNetwork(network)) {
+        // The re-sent EIP-3009 authorization must carry this payment's nonce and be signed by its payer.
+        const c = await checkEvmSigner(p, record.payment_id, opts.requirement);
+        owns = c.ok && c.payer === record.payer.toLowerCase();
+      }
+      if (!owns) {
         return json(404, { error: "refetch_not_found", detail: "the payment header does not belong to this delivery" });
       }
       const check = (record as { chain_check?: ChainCheck }).chain_check;
@@ -256,7 +301,7 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
     // A payer whose earlier payment did not match is refused before verify / settle.
     if (paymentHeader) {
       // Our own receiving address is never refused (a self-payment nets 0 and once blocked it, 2026-12-02).
-      for (const a of solanaSignerAddresses(paymentHeader).filter((x) => x !== opts.requirement.payTo)) {
+      for (const a of payerAddresses(paymentHeader, network).filter((x) => !sameAddress(x, opts.requirement.payTo, network))) {
         let blocked = false;
         try {
           blocked = await deps.blocklist.has(a);
@@ -301,9 +346,11 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
     // After the body is sent: is the payment really on chain, to us, in full?
     const tx = typeof settle.transaction === "string" ? settle.transaction : "";
     const settledPayer = typeof settle.payer === "string" ? settle.payer : null;
+    const evm = isEvmNetwork(network);
+    const signedFrom = evm ? payerAddresses(paymentHeader, network)[0] : undefined;
     deps.defer(async () => {
       const r: SettlementResult = tx
-        ? await deps.verify(tx, opts.requirement).catch((e) => ({ status: "unverified" as const, detail: String(e), payer: null, received: null }))
+        ? await deps.verify(tx, opts.requirement, signedFrom).catch((e) => ({ status: "unverified" as const, detail: String(e), payer: null, received: null }))
         : { status: "unverified", detail: "no transaction in PAYMENT-RESPONSE", payer: null, received: null };
       if (r.status === "ok") return;
       const check: ChainCheck = { status: r.status, detail: r.detail, checked_at: now().toISOString() };
@@ -311,7 +358,8 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
       if (paymentId) await markRecord(seller, paymentId, check).catch((e) => log(`[x402 chain-check] could not mark record: ${e}`));
       if (r.status === "mismatch") {
         // A payment from payTo to itself nets 0: logged and marked, but our own address is never blocked.
-        const who = [...new Set([r.payer, settledPayer, ...solanaSignerAddresses(paymentHeader)].filter((x): x is string => Boolean(x) && x !== opts.requirement.payTo))];
+        // On Polygon only the signed `from` (and the facilitator's payer) is blocked, never an address read from a public RPC.
+        const who = [...new Set([evm ? null : r.payer, settledPayer, ...payerAddresses(paymentHeader, network)].filter((x): x is string => typeof x === "string" && x !== "" && !sameAddress(x, opts.requirement.payTo, network)).map((x) => (isEvmNetwork(network) ? x.toLowerCase() : x)))];
         for (const a of who) await deps.blocklist.add(a, `${r.detail} (tx ${tx})`).catch((e) => log(`[x402 chain-check] could not block ${a}: ${e}`));
       }
     });

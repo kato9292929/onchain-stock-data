@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  withSolanaUsdcMicroPaywall,
+  withSolanaUsdcAndJpycPaywall,
   withPublicCors,
   corsPreflight,
 } from "@/lib/x402-route";
-import { PER_CALL_PRICE } from "@/lib/x402";
+import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC } from "@/lib/x402";
+import { OSD_DISCOVERY } from "@/lib/edinet-discovery";
 import { freeMeta } from "@/lib/free-notice";
 import { loadSolanaStocks } from "@/lib/solana-stocks-load";
 import {
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/solana-stocks/{ticker}            FREE — issuer, Solana mint, next earnings (primary source),
  *                                            condition counts, latest verdict; not investment advice
- * GET /api/solana-stocks/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on Solana) for an SEC filer —
+ * GET /api/solana-stocks/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on Solana or 0.15 JPYC on Polygon) for an SEC filer —
  *                                            facts only: tokens, next earnings, financials as filed and
  *                                            the SEC filings. No conditions, verdicts or signals (2026-12-07).
  *
@@ -36,7 +37,7 @@ function tickerOf(req: NextRequest): string {
 
 const load = loadSolanaStocks;
 
-const paidGet = withSolanaUsdcMicroPaywall(
+const paidGet = withSolanaUsdcAndJpycPaywall(
   async (req: NextRequest) => {
     const { file, rec, today } = await load();
     const ticker = tickerOf(req);
@@ -54,7 +55,9 @@ const paidGet = withSolanaUsdcMicroPaywall(
   },
   {
     units: PER_CALL_PRICE.base_units,
+    jpyc: PER_CALL_PRICE_JPYC,
     description: PAID_DESCRIPTION,
+    extensions: OSD_DISCOVERY.solana_stocks(),
     resourcePath: "/api/solana-stocks/:ticker?view=full",
   },
 );

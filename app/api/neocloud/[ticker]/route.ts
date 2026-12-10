@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { PER_CALL_PRICE, PUBLIC_BASE_URL } from "@/lib/x402";
+import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC, PUBLIC_BASE_URL } from "@/lib/x402";
+import { OSD_DISCOVERY } from "@/lib/edinet-discovery";
 import { loadRecords } from "@/lib/solana-stocks-load";
 import { companyFreeBody, companyFullBody, findNeocloudCompany } from "@/lib/neocloud";
 
@@ -12,8 +13,8 @@ export const dynamic = "force-dynamic";
  *                                       (contracted / energized MW, backlog,
  *                                       revenue and capex guidance, financing,
  *                                       key contracts), each with its document
- * GET /api/neocloud/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC on
- *                                       Solana) — every number over time, the
+ * GET /api/neocloud/{ticker}?view=full  PAID (x402 per-call, 0.001 USDC or 0.15 JPYC on
+ *                                       Solana / Polygon) — every number over time, the
  *                                       documents and filings (no conditions or
  *                                       verdicts since 2026-12-07)
  *
@@ -42,10 +43,12 @@ const paidGet = withSolanaUsdcMicroPaywallAt(
   },
   {
     units: PER_CALL_PRICE.base_units,
+    jpyc: PER_CALL_PRICE_JPYC,
+    extensions: OSD_DISCOVERY.neocloud_company(),
     description:
       "One neocloud company in one call: every disclosed number over time (contracted and energized MW, backlog / " +
       "RPO, revenue and capex guidance, financing, key contracts) with the filing URL and date of each, and " +
-      "its recent filings. Field reference: /docs.",
+      "its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
     resourceOf: (req) => `/api/neocloud/${encodeURIComponent(tickerOf(req))}?view=full`,
   },
 );

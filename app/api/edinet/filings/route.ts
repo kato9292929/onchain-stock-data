@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { EDINET_PRICE_UNITS } from "@/lib/x402";
+import { EDINET_PRICE_JPYC, EDINET_PRICE_UNITS } from "@/lib/x402";
 import { getDocumentsForDate, SOURCE_LABEL, EDITED_LABEL } from "@/lib/edinet";
 import { latestBusinessDay } from "@/lib/edinet-signals-day";
 import { classifyFilings } from "@/lib/edinet-filings";
@@ -66,6 +66,7 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
 
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
   units: EDINET_PRICE_UNITS.filings,
+  jpyc: EDINET_PRICE_JPYC.filings,
   description: EDINET_DESCRIPTIONS.filings,
   extensions: EDINET_DISCOVERY.filings(),
   resourceOf: (req) => {

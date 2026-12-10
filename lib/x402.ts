@@ -446,8 +446,20 @@ export function jpycAtomic(jpyc: string): string {
   return (BigInt(m[1]) * 10n ** 18n + BigInt((m[2] ?? "").padEnd(18, "0"))).toString();
 }
 
-/** JPYC price per EDINET endpoint, in JPYC. Only /api/edinet/company sells in JPYC. */
-export const EDINET_PRICE_JPYC = { company: "0.75" } as const;
+/**
+ * JPYC prices, in JPYC, at one rate for every route: 1 USDC = 150 JPYC (0.005 USDC = 0.75 JPYC, the owner,
+ * 2026-12-10). Every paid mainnet route sells in Solana USDC and in JPYC on Polygon (CDP settles the JPYC leg).
+ */
+export const JPYC_PER_USDC = 150;
+export const EDINET_PRICE_JPYC = {
+  company: "0.75",
+  financials: "0.15",
+  large_holdings: "0.15",
+  signals: "1.5",
+  filings: "0.75",
+} as const;
+/** The 0.001 USDC per-call routes (solana-stocks ?view=full, neocloud ?view=full). */
+export const PER_CALL_PRICE_JPYC = "0.15";
 
 export function jpycLeg(jpyc: string): PaymentOption {
   return {

@@ -2,8 +2,8 @@ import { getCodeList, nameEn, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
 import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
 import { firstFilerEn } from "@/lib/edinet-signals-day";
 import { NextRequest, NextResponse } from "next/server";
-import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { PER_CALL_PRICE } from "@/lib/x402";
+import { withSolanaUsdcAndJpycPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
+import { EDINET_PRICE_JPYC, PER_CALL_PRICE } from "@/lib/x402";
 import {
   getLargeHoldings,
   dumpDocElements,
@@ -144,8 +144,9 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-const paidGet = withSolanaUsdcMicroPaywall(handler, {
+const paidGet = withSolanaUsdcAndJpycPaywall(handler, {
   units: PER_CALL_PRICE.base_units,
+  jpyc: EDINET_PRICE_JPYC.large_holdings,
   // What the 402 challenge shows a buyer: keep it in step with the response.
   description: EDINET_DESCRIPTIONS.large_holdings,
   extensions: EDINET_DISCOVERY.large_holdings(),

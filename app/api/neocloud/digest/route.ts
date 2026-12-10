@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { PER_CALL_PRICE, PUBLIC_BASE_URL } from "@/lib/x402";
+import { withSolanaUsdcAndJpycPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
+import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC, PUBLIC_BASE_URL } from "@/lib/x402";
+import { OSD_DISCOVERY } from "@/lib/edinet-discovery";
 import { loadRecords } from "@/lib/solana-stocks-load";
 import { digestFreeBody, digestFullBody } from "@/lib/neocloud";
 
@@ -11,8 +12,8 @@ export const dynamic = "force-dynamic";
  * GET /api/neocloud/digest            FREE — the neocloud companies with a
  *                                     filing or a newly recorded number in the
  *                                     last 7 days
- * GET /api/neocloud/digest?view=full  PAID (x402 per-call, 0.001 USDC on
- *                                     Solana) — those filings, the summaries
+ * GET /api/neocloud/digest?view=full  PAID (x402 per-call, 0.001 USDC or 0.15 JPYC on
+ *                                     Solana / Polygon) — those filings, the summaries
  *                                     recorded from them, and each new number
  *                                     beside the one before it
  */
@@ -28,14 +29,16 @@ async function input() {
   };
 }
 
-const paidGet = withSolanaUsdcMicroPaywall(
+const paidGet = withSolanaUsdcAndJpycPaywall(
   async () => NextResponse.json(digestFullBody(await input())),
   {
     units: PER_CALL_PRICE.base_units,
+    jpyc: PER_CALL_PRICE_JPYC,
+    extensions: OSD_DISCOVERY.neocloud_digest(),
     description:
       "The last 7 days of neocloud disclosures in one call: each company's filings (SEC EDGAR / TDnet) with URLs, " +
       "the summaries recorded from them, and every newly recorded number beside the previous one (MW, backlog, " +
-      "guidance, financing, contracts). Field reference: /docs.",
+      "guidance, financing, contracts). 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
     resourcePath: "/api/neocloud/digest?view=full",
   },
 );

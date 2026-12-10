@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BASE, CLIENTS, DECODED_402, FETCH_EXAMPLE, PAYMENT_ROWS } from "@/lib/edinet-doc-pages";
+import { PER_CALL_PRICE_JPYC } from "@/lib/x402";
 import { A, Code, Pre, Section, Table, Toc, json } from "../components/docs-ui";
 
 export const metadata = {
@@ -24,7 +25,7 @@ export default function X402Page() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">No account. No API key. Pay per call.</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           The paid endpoints use x402: an HTTP 402 answer says what to pay, your client pays from its own wallet in stablecoins, and the same request is
-          sent again with the payment. USDC on Solana for every paid EDINET endpoint; JPYC on Polygon for the company endpoint.
+          sent again with the payment. Every paid endpoint takes USDC on Solana or JPYC on Polygon (1 USDC = 150 JPYC).
         </p>
         <Toc items={TOC} />
       </header>
@@ -85,7 +86,12 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
       <Section id="prices" title="Prices">
         <Table
           head={["Endpoint", "USDC (Solana)", "JPYC (Polygon)", "When there is nothing"]}
-          rows={PAYMENT_ROWS().map((r) => [<Code key="p">GET {r.path}</Code>, r.usdc, r.jpyc ?? "—", r.when_empty])}
+          rows={[
+            ...PAYMENT_ROWS().map((r) => [<Code key="p">GET {r.path}</Code>, r.usdc, r.jpyc ?? "—", r.when_empty]),
+            [<Code key="p">GET /api/solana-stocks/{"{ticker}"}?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "Not an SEC filer: the free view, not charged"],
+            [<Code key="p">GET /api/neocloud/{"{ticker}"}?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "Not one of the 23 companies: 404, not charged"],
+            [<Code key="p">GET /api/neocloud/digest?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "—"],
+          ]}
         />
         <p>
           What each returns, with examples: <Link href="/docs/edinet#pricing" className="text-sky-700 hover:underline">EDINET402 docs</Link>.
@@ -99,7 +105,7 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
           </li>
           <li>
             Each 402 carries a Bazaar discovery declaration (<Code>extensions.bazaar</Code>): the input (code or date), an output example and its schema.
-            Endpoints paid through Coinbase Developer Platform (the company endpoint, JPYC) appear in the x402 Bazaar after their first sale; search it
+            Endpoints paid through Coinbase Developer Platform (JPYC on Polygon) appear in the x402 Bazaar after their first sale; search it
             through CDP&apos;s discovery API (<Code>GET https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources</Code>).
           </li>
           <li>
