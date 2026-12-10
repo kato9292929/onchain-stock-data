@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402, 0.001 USDC, Solana exact-svm): one listed company's latest 有価証券報告書 from EDINET —
+ * PAID (x402, 0.001 USDC on Solana or 0.15 JPYC on Polygon): one listed company's latest 有価証券報告書 from EDINET —
  * 主要な経営指標等の推移 (every numeric item the report carries in that table, consolidated and parent-only, every
  * period it shows) and the income statement's operating profit (current and prior year), each with its element id,
  * Japanese label, the EDINET taxonomy's English label, period, scope, unit and the value as filed (lib/edinet-annual.ts).

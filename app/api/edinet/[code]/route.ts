@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402 per-call, 0.001 USDC, Solana mainnet exact-svm): one company's
+ * PAID (x402 per-call, 0.001 USDC on Solana or 0.15 JPYC on Polygon): one company's
  * 大量保有報告書 time series from EDINET — every 大量保有報告書 (350) and
  * 変更報告書 (code 350) and 訂正 (360) filed on its shares in the window, newest first: who holds
  * (filer), which report, when, the document id and the PDF's API URL.
