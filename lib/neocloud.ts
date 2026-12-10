@@ -324,7 +324,7 @@ export function digestFreeBody(input: DigestInput, baseUrl: string) {
       new_metrics: m.length,
       latest_disclosed_at: latest,
     })),
-    full: { url: `${baseUrl}/api/neocloud/digest?view=full`, price_usdc: "0.001", network: "solana", scheme: "exact" },
+    full: { url: `${baseUrl}/api/neocloud/digest?view=full`, price_usdc: "0.001", network: "solana", scheme: "exact", price_jpyc: "0.15", jpyc_network: "polygon" },
   };
 }
 
@@ -390,6 +390,8 @@ export function companyFreeBody({ company: c, rec, metrics, today }: CompanyInpu
       price_usdc: "0.001",
       network: "solana",
       scheme: "exact",
+      price_jpyc: "0.15",
+      jpyc_network: "polygon",
     },
   };
 }
