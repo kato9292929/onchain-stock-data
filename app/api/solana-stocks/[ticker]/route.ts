@@ -4,7 +4,7 @@ import {
   withPublicCors,
   corsPreflight,
 } from "@/lib/x402-route";
-import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC } from "@/lib/x402";
+import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC, PUBLIC_BASE_URL } from "@/lib/x402";
 import { OSD_DISCOVERY } from "@/lib/edinet-discovery";
 import { freeMeta } from "@/lib/free-notice";
 import { loadSolanaStocks } from "@/lib/solana-stocks-load";
@@ -96,7 +96,12 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
 
   // Nothing to sell (no SEC filer — an ETF or a non-US listing), or the free view asked for.
   return withPublicCors(async () =>
-    NextResponse.json({ ...freeMeta(file.updated_at ?? null), ...freeBody(ticker, file, rec, today) }),
+    NextResponse.json({
+      ...freeMeta(file.updated_at ?? null),
+      ...freeBody(ticker, file, rec, today),
+      // Where the paid view is (Bazaar lists this route without its query): charged only for an SEC filer.
+      full: { url: `${PUBLIC_BASE_URL}/api/solana-stocks/${encodeURIComponent(ticker.toUpperCase())}?view=full`, price_usdc: "0.001", network: "solana", scheme: "exact", price_jpyc: "0.15", jpyc_network: "polygon", charged: "SEC filers only" },
+    }),
   )(req);
 };
 
