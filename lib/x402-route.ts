@@ -18,7 +18,7 @@ import {
   x402TestnetServer,
   PUBLIC_BASE_URL,
 } from "./x402";
-import { PAID_CACHE_CONTROL, defaultReceiptDeps, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
+import { PAID_CACHE_CONTROL, defaultReceiptDeps, jpycRequirement, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
 import { PAYMENT_HEADERS, decodePaymentHeader } from "@x402jp/delivery-receipt-seller";
 
 type Handler = (req: NextRequest) => Promise<NextResponse> | NextResponse;
@@ -262,25 +262,28 @@ export function withX402AndInternal(
       true, // syncFacilitatorOnStart
     );
   const wrapped = buildWrapped(routeConfig);
-  // Delivery Receipts on the mainnet Solana-USDC routes (lib/receipts withReceipts): a settled
-  // 2xx is recorded with the URL paid for and sent with X-Delivery-Receipt, then checked on
-  // chain after the response; a request with X-Payment-Refetch never reaches withX402 (no
-  // verify/settle) and is served only from the record of that same URL.
+  // Delivery Receipts on the mainnet routes (lib/receipts withReceipts): a settled 2xx is recorded with
+  // the URL paid for and sent with X-Delivery-Receipt, then checked on chain after the response; a
+  // request with X-Payment-Refetch never reaches withX402 (no verify/settle) and is served only from the
+  // record of that same URL, to the payer who paid for it.
   //
-  // A route that also sells in JPYC (Polygon): receipts stay on its Solana leg, and a request paying
-  // on Polygon goes straight to withX402 (verify → handler → settle, nothing sent unless settled),
-  // without receipts or the Solana chain check, which cannot read an EVM payment.
+  // A route that also sells in JPYC (Polygon) keeps receipts on both legs: a request paying on Polygon
+  // (its payment header says so) is held to the JPYC requirement — the EIP-3009 nonce is the payment id,
+  // the signer of the authorization is the payer, and the chain check reads the Polygon transaction.
   const legs = acceptsOf(routeConfig);
   const sellsJpyc = legs.some(isJpycLeg);
   const receiptConfig = sellsJpyc ? { ...routeConfig, accepts: legs.filter((l) => !isJpycLeg(l)) } : routeConfig;
   const requirement = server === x402Server ? solanaRequirement(receiptConfig) : null;
+  const jpycReq = server === x402Server && sellsJpyc ? jpycRequirement(legs.find(isJpycLeg)) : null;
   const paidWith = (wrapped: (req: NextRequest) => Promise<NextResponse>) => (req: NextRequest): Promise<NextResponse> => {
-    if (!requirement || (sellsJpyc && paysOn(req) === POLYGON_NETWORK)) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
+    const onPolygon = sellsJpyc && paysOn(req) === POLYGON_NETWORK;
+    const charged = onPolygon ? jpycReq : requirement;
+    if (!charged) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
     const u = new URL(req.url);
     return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
       paywalled: async (r) => asPaymentUnavailable(await wrapped(asNext(r)), routeConfig, r),
       resource: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
-      requirement,
+      requirement: charged,
       onDelivered: opts.onDelivered,
     })(req).then(toNext);
   };
@@ -422,13 +425,10 @@ function withExtensions(rc: RouteConfig, extensions?: Record<string, unknown>): 
 export const CDP_DESCRIPTION_MAX = 500;
 
 /**
- * withSolanaUsdcMicroPaywall plus a second accept in JPYC on Polygon (0xb04c…, the JPYC gateway's
- * wallet; CDP verifies and settles). Solana USDC stays first. Safety valve at import time.
+ * The route config of withSolanaUsdcMicroPaywall plus a second accept in JPYC on Polygon (0xb04c…, the JPYC
+ * gateway's wallet; CDP verifies and settles). Solana USDC stays first. Safety valve at import time.
  */
-export function withSolanaUsdcAndJpycPaywall(
-  handler: Handler,
-  opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown> },
-): (req: NextRequest) => Promise<NextResponse> {
+function solanaUsdcAndJpycConfig(opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown> }): RouteConfig {
   const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, opts.resourcePath);
   // CDP's verify checks the payload's resource (copied by the buyer from this 402) against its schema:
   // description at most 500 characters. A longer one fails with "'paymentPayload' is invalid: must
@@ -439,7 +439,15 @@ export function withSolanaUsdcAndJpycPaywall(
   }
   const withJpyc: RouteConfig = { ...rc, mimeType: "application/json", accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
   assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
-  return withX402AndInternal(handler, withExtensions(withJpyc, opts.extensions));
+  return withExtensions(withJpyc, opts.extensions);
+}
+
+/** withSolanaUsdcMicroPaywall plus the JPYC-on-Polygon accept (solanaUsdcAndJpycConfig). */
+export function withSolanaUsdcAndJpycPaywall(
+  handler: Handler,
+  opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown> },
+): (req: NextRequest) => Promise<NextResponse> {
+  return withX402AndInternal(handler, solanaUsdcAndJpycConfig(opts));
 }
 
 /**
@@ -470,9 +478,11 @@ export function withTestnetPaywall(
  */
 export function withSolanaUsdcMicroPaywallAt(
   handler: Handler,
-  opts: { units: string; description: string; resourceOf: (req: NextRequest) => string; extensions?: Record<string, unknown> },
+  opts: { units: string; jpyc?: string; description: string; resourceOf: (req: NextRequest) => string; extensions?: Record<string, unknown> },
 ): (req: NextRequest) => Promise<NextResponse> {
   const build = (resourcePath: string) => {
+    // With `jpyc`, the same two accepts as withSolanaUsdcAndJpycPaywall (Solana USDC first, then JPYC on Polygon).
+    if (opts.jpyc) return withX402AndInternal(handler, solanaUsdcAndJpycConfig({ ...opts, jpyc: opts.jpyc, resourcePath }));
     const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, resourcePath);
     assertSolanaExactUsdc(rc, opts.units);
     return withX402AndInternal(handler, withExtensions(rc, opts.extensions));

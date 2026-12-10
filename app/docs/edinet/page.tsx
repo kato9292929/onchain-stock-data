@@ -38,7 +38,7 @@ export default async function EdinetDocsPage() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET402 documentation</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           Filings of Japanese listed companies from EDINET, the Financial Services Agency&apos;s disclosure system, as English text plus JSON.
-          Paid per call over x402 (USDC on Solana; JPYC on Polygon for the company endpoint). No account and no API key.
+          Paid per call over x402 (USDC on Solana or JPYC on Polygon, for every endpoint). No account and no API key.
         </p>
         <Toc items={TOC} />
       </header>

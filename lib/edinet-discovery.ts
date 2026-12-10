@@ -15,13 +15,13 @@ export const EDINET_DESCRIPTIONS = {
   company:
     "Japanese listed company filings by Tokyo Stock Exchange securities code (e.g. 7203, 215A), from EDINET (FSA Japan): tender offers by or for it, large shareholding reports, share buybacks by month, extraordinary reports, and 5-year financial statements from the annual securities report (not for J-REITs) with ROE, ROA, margins and growth. English text plus JSON, read from the filings without a model. 404 if nothing is found, not charged. 0.005 USDC on Solana or 0.75 JPYC on Polygon.",
   financials:
-    "5-year financial statements of a Japanese listed company by Tokyo Stock Exchange securities code (e.g. 7203, 215A), from its latest annual securities report on EDINET (FSA Japan): revenue, operating income, net income, total assets, equity, cash flows, EPS, BPS, dividends and employees, with ROE, ROA, margins, payout ratio and growth. Same keys under Japanese GAAP, IFRS and US GAAP; each value checked against the filed report. 404 if no report in 400 days, not charged. 0.001 USDC on Solana.",
+    "5-year financial statements of a Japanese listed company by TSE securities code (e.g. 7203, 215A), from its latest annual securities report on EDINET (FSA Japan): revenue, operating income, net income, total assets, equity, cash flows, EPS, BPS, dividends and employees, with ROE, ROA, margins, payout ratio and growth. Same keys under J-GAAP, IFRS and US GAAP; each value checked against the filed report. 404 if no report in 400 days, not charged. 0.001 USDC on Solana or 0.15 JPYC on Polygon.",
   large_holdings:
-    "Large shareholding reports (5% rule) on a Japanese listed company by Tokyo Stock Exchange securities code (e.g. 7203, 215A), from EDINET (FSA Japan), last 180 days: holder, report type, filing date and document id for each, and for the newest five the holding ratio, previous ratio and change, shares held, purpose and each joint holder's share. 404 if none, not charged. 0.001 USDC on Solana.",
+    "Large shareholding reports (5% rule) on a Japanese listed company by Tokyo Stock Exchange securities code (e.g. 7203, 215A), from EDINET (FSA Japan), last 180 days: holder, report type, filing date and document id for each, and for the newest five the holding ratio, previous ratio and change, shares held, purpose and each joint holder's share. 404 if none, not charged. 0.001 USDC on Solana or 0.15 JPYC on Polygon.",
   signals:
-    "Large shareholding reports on Japanese listed companies filed on one day (date=YYYY-MM-DD), from EDINET (FSA Japan), kept only when they may matter to a stock: newly over 5%, a purpose naming going private, a tender offer, governance or important proposals, up 2 points or more, or crossing 10%; routine institutional filings left out. Each with the ratio before and after, the reasons and the purpose. A day with none kept is free. 0.01 USDC on Solana.",
+    "Large shareholding reports on Japanese listed companies filed on one day (date=YYYY-MM-DD), from EDINET (FSA Japan), kept only when they may matter to a stock: newly over 5%, a purpose naming going private, a tender offer, governance or important proposals, up 2 points or more, or crossing 10%; routine institutional filings left out. Each with the ratio before and after, the reasons and the purpose. A day with none kept is free. 0.01 USDC on Solana or 1.5 JPYC on Polygon.",
   filings:
-    "Every document filed on EDINET (FSA Japan) on one day (date=YYYY-MM-DD), by kind: annual and semi-annual reports, extraordinary reports, share buyback reports, tender offers, large shareholding reports and others, each with the company's securities code and English name, document type, filing time, document id and PDF link. A day with no documents is free. 0.005 USDC on Solana.",
+    "Every document filed on EDINET (FSA Japan) on one day (date=YYYY-MM-DD), by kind: annual and semi-annual reports, extraordinary reports, share buyback reports, tender offers, large shareholding reports and others, each with the company's securities code and English name, document type, filing time, document id and PDF link. A day with no documents is free. 0.005 USDC on Solana or 0.75 JPYC on Polygon.",
 } as const;
 
 /**
@@ -158,6 +158,56 @@ export const EDINET_DISCOVERY = {
         schema: {
           properties: { date: { type: "string" }, total: { type: "integer" }, by_group: { type: "array" }, filings: { type: "array" }, source: SOURCE_LABEL },
           required: ["date", "filings", "source"],
+        },
+      },
+    })),
+} as const;
+
+const TICKER_SCHEMA = (example: string) => ({
+  properties: { ticker: { type: "string", pattern: "^[A-Za-z0-9.]{1,12}$", description: `Ticker (e.g. ${example})` } },
+  required: ["ticker"],
+});
+const VIEW_FULL = { view: "full" };
+const VIEW_FULL_SCHEMA = { properties: { view: { type: "string", enum: ["full"], description: "full: the paid view" } }, required: ["view"] };
+
+/** The Bazaar discovery extension of OSD's other paid routes (the ?view=full views), in the same form as EDINET's. */
+export const OSD_DISCOVERY = {
+  solana_stocks: () =>
+    asGet(declareDiscoveryExtension({
+      pathParams: { ticker: "AAPL" },
+      pathParamsSchema: TICKER_SCHEMA("AAPL"),
+      input: VIEW_FULL,
+      inputSchema: VIEW_FULL_SCHEMA,
+      output: {
+        example: { ticker: "AAPL", tokens: [], next_earnings: { date: "2027-01-29" }, sec: { cik: "0000320193", filings: [], financials: {} } },
+        schema: {
+          properties: { ticker: { type: "string" }, tokens: { type: "array" }, next_earnings: { type: ["object", "null"] }, sec: { type: "object", description: "SEC filings (latest 20) and XBRL financials" } },
+          required: ["ticker", "sec"],
+        },
+      },
+    }), "/api/solana-stocks/:ticker"),
+  neocloud_company: () =>
+    asGet(declareDiscoveryExtension({
+      pathParams: { ticker: "CRWV" },
+      pathParamsSchema: TICKER_SCHEMA("CRWV"),
+      input: VIEW_FULL,
+      inputSchema: VIEW_FULL_SCHEMA,
+      output: {
+        example: { ticker: "CRWV", metrics: [], filings: [] },
+        schema: {
+          properties: { ticker: { type: "string" }, metrics: { type: "array", description: "Every disclosed number over time, with its filing" }, filings: { type: "array" } },
+          required: ["ticker"],
+        },
+      },
+    }), "/api/neocloud/:ticker"),
+  neocloud_digest: () =>
+    asGet(declareDiscoveryExtension({
+      input: VIEW_FULL,
+      inputSchema: VIEW_FULL_SCHEMA,
+      output: {
+        example: { days: 7, companies: [] },
+        schema: {
+          properties: { days: { type: "integer" }, companies: { type: "array", description: "Filings, summaries and new numbers beside the previous ones" } },
         },
       },
     })),

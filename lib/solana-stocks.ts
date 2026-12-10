@@ -116,10 +116,10 @@ export function summarize(file: SolanaStocksFile, rec: Records, today: string): 
 /** Shown in the 402 challenge and in /.well-known/x402.json. Field meanings: /docs. */
 export const PAID_DESCRIPTION =
   "Tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack Securities) — the underlying company's " +
-  "disclosures: its SEC filings (latest 20: form, filed date, document URL) and XBRL financials (quarterly / annual " +
+  "disclosures: its SEC filings (latest 20, with URLs) and XBRL financials (quarterly / annual " +
   "revenue, operating income, net income, diluted EPS, cash, shares outstanding — each with form, filed date and " +
   "accession), the next earnings date from a primary source, and the token mints. Charged only for an SEC filer; " +
-  "otherwise answered free. Field reference: /docs.";
+  "otherwise answered free. 0.001 USDC on Solana or 0.15 JPYC on Polygon.";
 
 export type SolanaStockAccess = "not-found" | "free-only" | "paid";
 

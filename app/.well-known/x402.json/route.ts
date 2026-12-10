@@ -12,6 +12,7 @@ import {
   THEME_CALL_PRICE,
   EDINET_PRICE_UNITS,
   EDINET_PRICE_JPYC,
+  PER_CALL_PRICE_JPYC,
   ASSET_POLYGON_JPYC,
   JPYC_EIP712_EXTRA,
   JPYC_MAX_TIMEOUT_SECONDS,
@@ -95,7 +96,7 @@ export function GET(): NextResponse {
     version: 2,
     name: "Onchain Stock Data",
     description:
-      "Per-company facts for AI agents, paid per call over x402 with no account: Japanese companies' EDINET filings (company details, financials, large shareholding reports, one day's filings) and US / tokenized-stock disclosures (SEC filings, XBRL financials, neocloud numbers). USDC on Solana (exact); /api/edinet/company also takes JPYC on Polygon. Searching, lists and anything with a judgment (selections, conditions, verdicts, themes) is free: the MCP server and the JSON endpoints under `free_endpoints`. Not investment advice.",
+      "Per-company facts for AI agents, paid per call over x402 with no account: Japanese companies' EDINET filings (company details, financials, large shareholding reports, one day's filings) and US / tokenized-stock disclosures (SEC filings, XBRL financials, neocloud numbers). Every paid endpoint takes USDC on Solana (exact, settled by PayAI) or JPYC on Polygon (exact EIP-3009, settled by CDP), at 1 USDC = 150 JPYC. Searching, lists and anything with a judgment (selections, conditions, verdicts, themes) is free: the MCP server and the JSON endpoints under `free_endpoints`. Not investment advice.",
     operator: "x402 Inc.",
     region: "APAC",
     base_url: PUBLIC_BASE_URL,
@@ -107,7 +108,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: solanaOnlyLeg("/api/edinet/:code", PER_CALL_PRICE.base_units),
+        accepts: [...solanaOnlyLeg("/api/edinet/:code", PER_CALL_PRICE.base_units), jpycLeg("/api/edinet/:code", EDINET_PRICE_JPYC.large_holdings)],
       },
       {
         path: "/api/edinet/signals?date=YYYY-MM-DD",
@@ -116,7 +117,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units),
+        accepts: [...solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units), jpycLeg("/api/edinet/signals", EDINET_PRICE_JPYC.signals)],
       },
       {
         path: "/api/edinet/company/:code",
@@ -137,7 +138,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials),
+        accepts: [...solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials), jpycLeg("/api/edinet/financials/:code", EDINET_PRICE_JPYC.financials)],
       },
       {
         path: "/api/edinet/filings?date=YYYY-MM-DD",
@@ -146,27 +147,27 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: solanaOnlyLeg("/api/edinet/filings", EDINET_PRICE_UNITS.filings),
+        accepts: [...solanaOnlyLeg("/api/edinet/filings", EDINET_PRICE_UNITS.filings), jpycLeg("/api/edinet/filings", EDINET_PRICE_JPYC.filings)],
       },
       {
         path: "/api/neocloud/:ticker?view=full",
         method: "GET",
         description:
-          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), and its recent filings. 0.001 USDC. Field reference: /docs.",
-        accepts: solanaOnlyLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE.base_units),
+          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), and its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
+        accepts: [...solanaOnlyLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE_JPYC)],
       },
       {
         path: "/api/neocloud/digest?view=full",
         method: "GET",
         description:
-          "The last 7 days of neocloud disclosures: each company's filings with URLs, the summaries recorded from them, and every newly recorded number beside the previous one. 0.001 USDC. Field reference: /docs.",
-        accepts: solanaOnlyLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE.base_units),
+          "The last 7 days of neocloud disclosures: each company's filings with URLs, the summaries recorded from them, and every newly recorded number beside the previous one. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
+        accepts: [...solanaOnlyLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE_JPYC)],
       },
       {
         path: "/api/solana-stocks/:ticker?view=full",
         method: "GET",
         description: SOLANA_STOCKS_PAID_DESCRIPTION,
-        accepts: solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE.base_units),
+        accepts: [...solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE_JPYC)],
       },
     ],
 

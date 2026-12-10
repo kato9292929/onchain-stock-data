@@ -33,7 +33,7 @@ function at(obj, path) {
 test("doc pages: five endpoints, each described with the 402's own sentence", () => {
   assert.deepEqual(ENDPOINTS.map((e) => e.key).sort(), Object.keys(EDINET_DESCRIPTIONS).sort());
   for (const e of ENDPOINTS) assert.equal(e.description, EDINET_DESCRIPTIONS[e.key]);
-  assert.equal(PAYMENT_ROWS().filter((r) => r.jpyc).map((r) => r.key).join(), "company", "JPYC on company only");
+  assert.equal(PAYMENT_ROWS().filter((r) => r.jpyc).map((r) => r.key).join(), "company,financials,large_holdings,signals,filings", "JPYC on every paid EDINET route (2026-12-10)");
 });
 
 test("doc pages: every field in a table is in its example", () => {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EDINET_DESCRIPTIONS, EDINET_DISCOVERY } from "@/lib/edinet-discovery";
-import { withSolanaUsdcMicroPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
-import { EDINET_PRICE_UNITS } from "@/lib/x402";
+import { withSolanaUsdcAndJpycPaywall, withPublicCors, corsPreflight } from "@/lib/x402-route";
+import { EDINET_PRICE_JPYC, EDINET_PRICE_UNITS } from "@/lib/x402";
 import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
 import { findLatestAnnualReport, readAnnualReport } from "@/lib/edinet-annual";
 import { getCodeList, NAMES_EN_SOURCE } from "@/lib/edinet-codelist";
@@ -132,8 +132,9 @@ async function handler(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-const paidGet = withSolanaUsdcMicroPaywall(handler, {
+const paidGet = withSolanaUsdcAndJpycPaywall(handler, {
   units: EDINET_PRICE_UNITS.financials,
+  jpyc: EDINET_PRICE_JPYC.financials,
   description: EDINET_DESCRIPTIONS.financials,
   extensions: EDINET_DISCOVERY.financials(),
   resourcePath: "/api/edinet/financials/:code",
