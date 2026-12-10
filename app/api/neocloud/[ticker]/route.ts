@@ -48,7 +48,7 @@ const paidGet = withSolanaUsdcMicroPaywallAt(
     description:
       "One neocloud company in one call: every disclosed number over time (contracted and energized MW, backlog / " +
       "RPO, revenue and capex guidance, financing, key contracts) with the filing URL and date of each, and " +
-      "its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
+      "its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Request with ?view=full; fields: /docs.",
     resourceOf: (req) => `/api/neocloud/${encodeURIComponent(tickerOf(req))}?view=full`,
   },
 );
