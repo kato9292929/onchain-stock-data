@@ -36,7 +36,8 @@ Discovery: [`/.well-known/x402.json`](https://osd.x402jp.com/.well-known/x402.js
 | `GET /api/edinet/{code}` | Large shareholding reports on a ticker (last 180 days); holding ratio, change and purpose for the newest five | 0.001 USDC |
 | `GET /api/edinet/signals?date=YYYY-MM-DD` | Of one day's large shareholding reports, the ones a trader acts on | 0.01 USDC |
 | `GET /api/edinet/filings?date=YYYY-MM-DD` | Every document filed on EDINET on one day, by kind | 0.005 USDC |
-| `GET /api/solana-stocks/{ticker}?view=full` | A tokenized stock's underlying company: SEC filings and XBRL financials, each value with its filing | 0.001 USDC |
+| `GET /api/solana-stocks/{ticker}?view=full` | A Solana stock token's US company (by ticker, token symbol or mint): tender offers, Schedule 13D/13G holders, 8-K items and XBRL financials, each value with its filing | 0.005 USDC, or 0.75 JPYC on Polygon |
+| `GET /api/solana-stocks/signals?date=YYYY-MM-DD` | Of one New York date, the SEC filings on those companies made public while the US market was closed | 0.01 USDC, or 1.5 JPYC on Polygon |
 | `GET /api/neocloud/{ticker}?view=full` | One neocloud company's disclosed numbers over time | 0.001 USDC |
 | `GET /api/neocloud/digest?view=full` | The last 7 days of neocloud disclosures | 0.001 USDC |
 
