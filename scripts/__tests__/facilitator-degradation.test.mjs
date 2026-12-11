@@ -137,3 +137,24 @@ test("every facilitator dead yields 503 + Retry-After, never a free 200", async 
   assert.equal(res.headers.get("retry-after"), "60");
   assert.equal((await res.json()).error, "payment_unavailable");
 });
+
+test("a failing facilitator start never becomes an unhandled rejection (Vercel exit 128, 2026-12-11)", async () => {
+  const seen = [];
+  const onUnhandled = (e) => seen.push(e);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const server = new x402ResourceServer([deadClient()]);
+    registerExactEvmScheme(server);
+    registerExactSvmScheme(server);
+    // Constructed, then left idle the way a cold function is between import and its first request.
+    const route = withX402AndInternal(ok, dualLeg(), server);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(seen.length, 0, "nothing may reject before a request is there to catch it");
+    const res = await route(request());
+    assert.equal(res.status, 503);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(seen.length, 0);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
