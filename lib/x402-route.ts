@@ -261,7 +261,17 @@ export function withX402AndInternal(
       // supported kinds on startup and lazily re-syncs per request.
       true, // syncFacilitatorOnStart
     );
-  const wrapped = buildWrapped(routeConfig);
+  // Built on first use, never ahead of it. @x402/next starts facilitator.initialize() the moment the
+  // wrapper is constructed and only awaits it once a request reaches the wrapper. Constructed early (at
+  // import, or for the degraded retry below, before withReceipts' own awaits), a failing initialize()
+  // rejects with nothing listening: Node's unhandled rejection, and Vercel ends the process (exit 128,
+  // 2026-12-11 06:47Z and 06:49Z on /api/edinet/filings). Building it inside the call that awaits it
+  // attaches the handler in the same tick.
+  const lazy = (config: RouteConfig) => {
+    let w: ((req: NextRequest) => Promise<NextResponse>) | null = null;
+    return (req: NextRequest) => (w ??= buildWrapped(config))(req);
+  };
+  const wrapped = lazy(routeConfig);
   // Delivery Receipts on the mainnet routes (lib/receipts withReceipts): a settled 2xx is recorded with
   // the URL paid for and sent with X-Delivery-Receipt, then checked on chain after the response; a
   // request with X-Payment-Refetch never reaches withX402 (no verify/settle) and is served only from the
@@ -315,7 +325,7 @@ export function withX402AndInternal(
           );
           try {
             // Through the same receipts as the full route: the surviving Solana leg keeps them.
-            return applyCors(await paidWith(buildWrapped({ ...routeConfig, accepts: live }))(req));
+            return applyCors(await paidWith(lazy({ ...routeConfig, accepts: live }))(req));
           } catch {
             // Every surviving leg failed too — fall through to 503.
           }
