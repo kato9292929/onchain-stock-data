@@ -174,18 +174,55 @@ const VIEW_FULL_SCHEMA = { properties: { view: { type: "string", enum: ["full"],
 export const OSD_DISCOVERY = {
   solana_stocks: () =>
     asGet(declareDiscoveryExtension({
-      pathParams: { ticker: "AAPL" },
-      pathParamsSchema: TICKER_SCHEMA("AAPL"),
+      pathParams: { ticker: "AAPLx" },
+      pathParamsSchema: {
+        properties: {
+          ticker: { type: "string", pattern: "^[A-Za-z0-9.\\-]{1,44}$", description: "The underlying ticker (AAPL), a token symbol (AAPLx, AAPLon, AAPL.US) or the token's Solana mint address" },
+        },
+        required: ["ticker"],
+      },
       input: VIEW_FULL,
       inputSchema: VIEW_FULL_SCHEMA,
       output: {
-        example: { ticker: "AAPL", tokens: [], next_earnings: { date: "2027-01-29" }, sec: { cik: "0000320193", filings: [], financials: {} } },
+        example: {
+          resolved: { input: "AAPLx", matched_by: "token_symbol", ticker: "AAPL", cik: "0000320193", token: { symbol: "AAPLx" } },
+          company: { name: "Apple Inc.", cik: "0000320193" },
+          tender_offers: [],
+          large_holdings: { since: "2024-12-18", filings: [] },
+          current_reports: [{ form: "8-K", items: [{ item: "2.02", name: "Results of Operations and Financial Condition" }] }],
+          financials: {},
+        },
         schema: {
-          properties: { ticker: { type: "string" }, tokens: { type: "array" }, next_earnings: { type: ["object", "null"] }, sec: { type: "object", description: "SEC filings (latest 20) and XBRL financials" } },
-          required: ["ticker", "sec"],
+          properties: {
+            resolved: { type: "object", description: "Which company the ticker, symbol or mint is: ticker, SEC CIK, the token" },
+            tender_offers: { type: "array", description: "One card per offer: offeror, subject, price, period and extensions, the subject's position, result" },
+            large_holdings: { type: "object", description: "Schedule 13D / 13G from XML: holders, percent, shares, change, 13D purpose" },
+            current_reports: { type: "array", description: "8-K: items, acceptance and publication time, URL" },
+            financials: { type: "object", description: "XBRL financials as filed" },
+          },
+          required: ["resolved", "tender_offers", "large_holdings", "current_reports"],
         },
       },
     }), "/api/solana-stocks/:ticker"),
+  solana_stocks_signals: () =>
+    asGet(declareDiscoveryExtension({
+      input: { date: "2026-12-10" },
+      inputSchema: { properties: { date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Date in New York (America/New_York), YYYY-MM-DD" } }, required: ["date"] },
+      output: {
+        example: {
+          date: "2026-12-10",
+          signals: [{ form: "8-K", published_at: "2026-12-10T16:20:01-05:00", market: { state: "after_close" }, next_regular_open: "2026-12-11T09:30:00-05:00", solana_tokens: [{ symbol: "COSTx" }], reasons: ["8-K item 2.02"] }],
+        },
+        schema: {
+          properties: {
+            date: { type: "string" },
+            signals: { type: "array", description: "Filings published while the US market was closed, each with its Solana tokens, publication time and the next open" },
+            rules: { type: "object" },
+          },
+          required: ["date", "signals"],
+        },
+      },
+    })),
   neocloud_company: () =>
     asGet(declareDiscoveryExtension({
       pathParams: { ticker: "CRWV" },

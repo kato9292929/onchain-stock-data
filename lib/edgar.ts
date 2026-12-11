@@ -13,32 +13,14 @@
  * 40-F); each carries the form, the accession number and the filed date. A
  * metric the company does not tag is absent, never estimated.
  */
+import { SEC_CACHE, secJson as secJsonShared } from "./sec-fetch";
 
 export const SEC_SOURCE = "SEC EDGAR (company filings, XBRL)";
-const UA = "onchain-stock-data (+https://osd-coral.vercel.app)";
 const DAY = 24 * 60 * 60;
 
-// SEC fair access: at most 10 requests/second per client. Keep this process at
-// 8/s by spacing the start of each request (cached responses count too — the
-// cost is a little latency, never a block).
-const MIN_GAP_MS = 125;
-let nextSlot = 0;
-async function slot(): Promise<void> {
-  const now = Date.now();
-  const at = Math.max(now, nextSlot);
-  nextSlot = at + MIN_GAP_MS;
-  if (at > now) await new Promise((r) => setTimeout(r, at - now));
-}
-
-async function secJson<T>(url: string): Promise<T | null> {
-  await slot();
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
-    next: { revalidate: DAY },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`SEC ${res.status} for ${url}`);
-  return (await res.json()) as T;
+// Requests, the User-Agent and SEC's 10-per-second limit: lib/sec-fetch.ts.
+async function secJson<T>(url: string, revalidate: number = DAY): Promise<T | null> {
+  return secJsonShared<T>(url, revalidate);
 }
 
 const pad = (cik: number) => String(cik).padStart(10, "0");
@@ -194,7 +176,8 @@ export function seriesFromConcept(units: Record<string, Fact[]> | undefined, uni
 
 const newest = (s: SecSeries) => [s.quarterly[0]?.end, s.annual[0]?.end, s.instant[0]?.end].filter(Boolean).sort().pop() ?? "";
 
-async function financialsFor(cik: number): Promise<Record<string, SecSeries>> {
+/** A company's XBRL financials (the CONCEPTS series). Throws if SEC is unreachable. */
+export async function financialsFor(cik: number): Promise<Record<string, SecSeries>> {
   const out: Record<string, SecSeries> = {};
   await Promise.all(
     CONCEPTS.map(async (c) => {
@@ -254,7 +237,7 @@ export async function getSecRecord(ticker: string): Promise<SecRecord | null> {
   const hit = await cikFor(ticker);
   if (!hit) return null;
   const [subs, financials] = await Promise.all([
-    secJson<Submissions>(`https://data.sec.gov/submissions/CIK${pad(hit.cik)}.json`),
+    secJson<Submissions>(`https://data.sec.gov/submissions/CIK${pad(hit.cik)}.json`, SEC_CACHE.submissions),
     financialsFor(hit.cik),
   ]);
   return {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { EDINET_DESCRIPTIONS, EDINET_KEYWORDS, EDINET_TAGS, SERVICE_NAME } from "@/lib/edinet-discovery";
 import { PAID_DESCRIPTION as SOLANA_STOCKS_PAID_DESCRIPTION } from "@/lib/solana-stocks";
+import { SIGNALS_DESCRIPTION as SOLANA_STOCKS_SIGNALS_DESCRIPTION } from "@/lib/solana-stocks-signals";
 import {
   ASSET_BASE_SEPOLIA_USDC,
   ASSET_SOLANA_USDC,
@@ -13,6 +14,7 @@ import {
   EDINET_PRICE_UNITS,
   EDINET_PRICE_JPYC,
   PER_CALL_PRICE_JPYC,
+  US_PRICE,
   ASSET_POLYGON_JPYC,
   JPYC_EIP712_EXTRA,
   JPYC_MAX_TIMEOUT_SECONDS,
@@ -169,7 +171,13 @@ export function GET(): NextResponse {
         path: "/api/solana-stocks/:ticker?view=full",
         method: "GET",
         description: SOLANA_STOCKS_PAID_DESCRIPTION,
-        accepts: [...solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE_JPYC)],
+        accepts: [...solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", US_PRICE.stock.units), jpycLeg("/api/solana-stocks/:ticker?view=full", US_PRICE.stock.jpyc)],
+      },
+      {
+        path: "/api/solana-stocks/signals?date=YYYY-MM-DD",
+        method: "GET",
+        description: SOLANA_STOCKS_SIGNALS_DESCRIPTION,
+        accepts: [...solanaOnlyLeg("/api/solana-stocks/signals", US_PRICE.signals.units), jpycLeg("/api/solana-stocks/signals", US_PRICE.signals.jpyc)],
       },
     ],
 
@@ -281,7 +289,7 @@ export function GET(): NextResponse {
         path: "/api/solana-stocks/:ticker",
         method: "GET",
         description:
-          "Tokenized stock on Solana (xStocks / Ondo Global Markets): issuer, Solana mint, next earnings date (primary source only), condition counts and the latest verdict. Field reference: /docs.",
+          "Tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack), looked up by ticker, token symbol (AAPLx) or Solana mint: resolved (input, matched_by, ticker, CIK, token), issuer, mints, next earnings date (primary source only), condition counts and the latest verdict. Field reference: /docs.",
         url: resourceUrl("/api/solana-stocks/:ticker"),
       },
     ],

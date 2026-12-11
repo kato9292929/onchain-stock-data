@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BASE, CLIENTS, DECODED_402, FETCH_EXAMPLE, PAYMENT_ROWS } from "@/lib/edinet-doc-pages";
-import { PER_CALL_PRICE_JPYC } from "@/lib/x402";
+import { PER_CALL_PRICE_JPYC, US_PRICE } from "@/lib/x402";
 import { A, Code, Pre, Section, Table, Toc, json } from "../components/docs-ui";
 
 export const metadata = {
@@ -90,7 +90,8 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
           head={["Endpoint", "USDC (Solana)", "JPYC (Polygon)", "When there is nothing"]}
           rows={[
             ...PAYMENT_ROWS().map((r) => [<Code key="p">GET {r.path}</Code>, r.usdc, r.jpyc ?? "—", r.when_empty]),
-            [<Code key="p">GET /api/solana-stocks/{"{ticker}"}?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "Not an SEC filer: the free view, not charged"],
+            [<Code key="p">GET /api/solana-stocks/{"{ticker}"}?view=full</Code>, US_PRICE.stock.usdc, US_PRICE.stock.jpyc, "Not found, or no tender offer / 13D / 13G / 8-K filed: 404, not charged"],
+            [<Code key="p">GET /api/solana-stocks/signals?date=</Code>, US_PRICE.signals.usdc, US_PRICE.signals.jpyc, "No off-hours filing kept that date: 200, empty, not charged"],
             [<Code key="p">GET /api/neocloud/{"{ticker}"}?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "Not one of the 23 companies: 404, not charged"],
             [<Code key="p">GET /api/neocloud/digest?view=full</Code>, "0.001", PER_CALL_PRICE_JPYC, "—"],
           ]}
