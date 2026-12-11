@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
 import { BASE, DECODED_402, ENDPOINTS, ERRORS, MCP_URL, OTHER_MCP_TOOLS, PAYMENT_ROWS, UPDATES, edinetCoverage } from "@/lib/edinet-doc-pages";
+import { L402_REFETCH_DAYS } from "@/lib/l402";
+import { l402PriceSats } from "@/lib/l402-prices";
 import { A, Code, H3, Pre, Section, Table, Toc, json } from "../../components/docs-ui";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +16,7 @@ export const metadata = {
 const TOC = [
   { id: "quickstart", label: "Quickstart" },
   { id: "pricing", label: "Pricing" },
+  { id: "lightning", label: "Lightning (L402)" },
   { id: "endpoints", label: "Endpoints" },
   { id: "errors", label: "Errors" },
   { id: "rate-limits", label: "Rate limits" },
@@ -23,6 +26,8 @@ const TOC = [
   { id: "data", label: "Data handling" },
   { id: "contact", label: "Contact & legal" },
 ];
+
+const sats = (v: number | null) => (v == null ? "not offered yet" : `${v} sats`);
 
 const n = (v: number | null, fallback = "—") => (v == null ? fallback : v.toLocaleString("en-US"));
 
@@ -38,7 +43,7 @@ export default async function EdinetDocsPage() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET402 documentation</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           Filings of Japanese listed companies from EDINET, the Financial Services Agency&apos;s disclosure system, as English text plus JSON.
-          Paid per call over x402 (USDC on Solana or JPYC on Polygon, for every endpoint). No account and no API key.
+          Paid per call over x402 (USDC on Solana or JPYC on Polygon, for every endpoint), or in bitcoin over Lightning (L402) where a sats price is listed. No account and no API key.
         </p>
         <Toc items={TOC} />
       </header>
@@ -68,17 +73,40 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
       <Section id="pricing" title="Pricing">
         <p>Per call. Nothing is charged when there is nothing to deliver or the call fails before delivery (see Errors).</p>
         <Table
-          head={["Endpoint", "Returns", "USDC (Solana)", "JPYC (Polygon)", "When there is nothing"]}
+          head={["Endpoint", "Returns", "USDC (Solana)", "JPYC (Polygon)", "Lightning (L402)", "When there is nothing"]}
           rows={PAYMENT_ROWS().map((r) => [
             <a key="p" href={`#ep-${r.key}`} className="font-mono text-[12px] text-sky-700 hover:underline">GET {r.path}</a>,
             r.returns,
             r.usdc,
             r.jpyc ?? "—",
+            sats(l402PriceSats(r.key)),
             r.when_empty,
           ])}
         />
         <p>
           The same prices are in each 402 response and in <A href="/.well-known/x402.json">/.well-known/x402.json</A>.
+        </p>
+      </Section>
+
+      <Section id="lightning" title="Lightning (L402)">
+        <p>
+          The EDINET endpoints can also be paid in bitcoin over Lightning with L402 (also accepted as LSAT), at the sats prices in the table above.
+          An endpoint marked &ldquo;not offered yet&rdquo; answers only x402. Lightning is opt-in: a request without an <Code>Authorization</Code> header gets the x402 402 above and no invoice.
+        </p>
+        <p>1. Ask for a Lightning invoice by sending an empty L402 (or LSAT) Authorization header:</p>
+        <Pre label="Request">{`curl -si ${BASE}/api/edinet/company/7203 -H 'Authorization: L402'`}</Pre>
+        <Pre label="Response (headers, shortened)">{`HTTP/2 402
+www-authenticate: LSAT macaroon="AgEE…", invoice="lnbc…"
+www-authenticate: L402 macaroon="AgEE…", invoice="lnbc…"`}</Pre>
+        <p>
+          The body repeats the invoice, the macaroon, the amount in sats and the payment hash. If there is nothing to deliver (an unknown code, a date with no filings) the answer comes
+          straight away, free, and no invoice is made.
+        </p>
+        <p>2. Pay the invoice with any Lightning wallet and keep the preimage it shows. Then send the same request with the macaroon and the preimage:</p>
+        <Pre label="Request">{`curl -s ${BASE}/api/edinet/company/7203 -H 'Authorization: L402 <macaroon>:<preimage hex>'`}</Pre>
+        <p>
+          The macaroon is bound to the invoice&apos;s payment hash and to this exact path and query. The same credential returns the same delivery again, free, for {L402_REFETCH_DAYS} days;
+          any other path, a wrong preimage or an expired macaroon is 401.
         </p>
       </Section>
 
@@ -93,7 +121,8 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
             </H3>
             <p>{e.description}</p>
             <p className="text-[13px]">
-              Price: <b>{e.usdc} USDC</b> on Solana{e.jpyc ? <> or <b>{e.jpyc} JPYC</b> on Polygon</> : null}. When there is nothing: {e.when_empty}.
+              Price: <b>{e.usdc} USDC</b> on Solana{e.jpyc ? <> or <b>{e.jpyc} JPYC</b> on Polygon</> : null}
+              {l402PriceSats(e.key) != null ? <>, or <b>{l402PriceSats(e.key)} sats</b> over Lightning (L402)</> : null}. When there is nothing: {e.when_empty}.
             </p>
             <Table
               head={["Parameter", "In", "Type", "Required", "Description", "Example"]}

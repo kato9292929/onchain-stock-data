@@ -133,6 +133,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 }
 
 const paidGet = withSolanaUsdcAndJpycPaywall(handler, {
+  l402: "financials", // also sold over Lightning (L402) when lib/l402-prices sets a sats price
   units: EDINET_PRICE_UNITS.financials,
   jpyc: EDINET_PRICE_JPYC.financials,
   description: EDINET_DESCRIPTIONS.financials,
