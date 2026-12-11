@@ -46,6 +46,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 }
 
 const paid = withSolanaUsdcAndJpycPaywall(handler, {
+  l402: "company", // also sold over Lightning (L402) when lib/l402-prices sets a sats price
   units: EDINET_PRICE_UNITS.company,
   jpyc: EDINET_PRICE_JPYC.company,
   // At most 500 characters: CDP's verify (the JPYC leg) rejects a payload whose resource.description is longer.

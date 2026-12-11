@@ -23,6 +23,8 @@ import {
   SOLANA_NETWORK,
 } from "@/lib/x402";
 import { corsPreflight } from "@/lib/x402-route";
+import { L402_REFETCH_DAYS } from "@/lib/l402";
+import { l402PriceSats, type L402PriceKey } from "@/lib/l402-prices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-static";
@@ -170,6 +172,24 @@ export function GET(): NextResponse {
         accepts: [...solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/solana-stocks/:ticker?view=full", PER_CALL_PRICE_JPYC)],
       },
     ],
+
+    // Lightning (L402) for the EDINET endpoints. Kept out of `endpoints[].accepts` (those are x402
+    // legs only, as crawlers read them). A null price means the endpoint is not sold over Lightning yet.
+    l402: {
+      scheme: "L402",
+      also_accepts: "LSAT",
+      how: `Opt-in: send 'Authorization: L402' (or 'LSAT') with no value to get a 402 with WWW-Authenticate: L402 macaroon="…", invoice="…". Pay the invoice, then send 'Authorization: L402 <macaroon>:<preimage hex>'. Without an Authorization header the answer is the x402 402 and no invoice is made. Nothing to deliver (unknown code, no filings) is answered free, before any invoice.`,
+      bound_to: `The macaroon is bound to the invoice's payment hash and to the exact path and query; the same credential returns the same delivery again, free, for ${L402_REFETCH_DAYS} days. Another path, a wrong preimage or an expired macaroon is 401.`,
+      prices_sats: (
+        [
+          ["/api/edinet/company/:code", "company"],
+          ["/api/edinet/financials/:code", "financials"],
+          ["/api/edinet/:code", "large_holdings"],
+          ["/api/edinet/signals?date=YYYY-MM-DD", "signals"],
+          ["/api/edinet/filings?date=YYYY-MM-DD", "filings"],
+        ] as [string, L402PriceKey][]
+      ).map(([path, key]) => ({ path, method: "GET", sats: l402PriceSats(key) })),
+    },
 
     // Unsigned, no payment. Kept out of `endpoints` so a directory crawler
     // iterating payable resources never meets a zero-accept entry.

@@ -26,6 +26,8 @@ export default function X402Page() {
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           The paid endpoints use x402: an HTTP 402 answer says what to pay, your client pays from its own wallet in stablecoins, and the same request is
           sent again with the payment. Every paid endpoint takes USDC on Solana or JPYC on Polygon (1 USDC = 150 JPYC).
+          The EDINET endpoints can also be paid in bitcoin over Lightning (L402) where a sats price is listed: see{" "}
+          <a href="/docs/edinet#lightning" className="text-sky-700 hover:underline">EDINET402 docs</a>.
         </p>
         <Toc items={TOC} />
       </header>

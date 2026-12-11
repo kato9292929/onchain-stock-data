@@ -20,6 +20,18 @@ import {
 } from "./x402";
 import { PAID_CACHE_CONTROL, defaultReceiptDeps, jpycRequirement, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
 import { PAYMENT_HEADERS, decodePaymentHeader } from "@x402jp/delivery-receipt-seller";
+import {
+  L402_REFETCH_DAYS,
+  challengeHeaders,
+  fetchInvoice,
+  l402Config,
+  mintMacaroon,
+  parseL402Authorization,
+  verifyCredential,
+  type L402Config,
+} from "./l402";
+import { l402PriceSats, type L402PriceKey } from "./l402-prices";
+import { l402DeliveryStore, type L402DeliveryStore } from "./l402-store";
 
 type Handler = (req: NextRequest) => Promise<NextResponse> | NextResponse;
 
@@ -31,10 +43,10 @@ type Handler = (req: NextRequest) => Promise<NextResponse> | NextResponse;
 // covers POST /api/analyst (application/json). `PAYMENT-REQUIRED` and
 // `PAYMENT-RESPONSE` are the v2 challenge / receipt headers, exposed so
 // browser fetch() callers can read them after a 402 or a 200+settlement.
-export const CORS_ALLOW_HEADERS = "X-PAYMENT, PAYMENT-SIGNATURE, Content-Type, X-Internal-Key, X-Payment-Refetch";
+export const CORS_ALLOW_HEADERS = "X-PAYMENT, PAYMENT-SIGNATURE, Content-Type, X-Internal-Key, X-Payment-Refetch, Authorization";
 export const CORS_ALLOW_METHODS = "GET, POST, OPTIONS";
 export const CORS_EXPOSE_HEADERS =
-  "PAYMENT-REQUIRED, PAYMENT-RESPONSE, payment-required, payment-response, X-Delivery-Receipt";
+  "PAYMENT-REQUIRED, PAYMENT-RESPONSE, payment-required, payment-response, X-Delivery-Receipt, WWW-Authenticate";
 
 const CORS_BASE_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -238,6 +250,179 @@ export interface PaidRouteOptions {
   onDelivered?: (body: Uint8Array, contentType: string) => Promise<void>;
   /** Test seam: the receipt seller, store kind, chain check, deferral and blocklist. */
   receiptDeps?: () => ReceiptDeps;
+  /** Also sold over Lightning (L402), at this price key of lib/l402-prices (null price → not offered). */
+  l402?: L402PriceKey;
+  /** Test seam for L402: configuration, prices, the invoice source and the clock. */
+  l402Deps?: Partial<L402Deps>;
+}
+
+export interface L402Deps {
+  config: () => L402Config | null;
+  priceSats: (key: L402PriceKey) => number | null;
+  fetchInvoice: typeof fetchInvoice;
+  now: () => number;
+  log: (line: string) => void;
+  /** Where each payment's delivered body is kept for its refetches; null → L402 not offered. */
+  store: () => L402DeliveryStore | null;
+  /** Challenges (each makes an invoice) allowed per client IP; false → 429. */
+  allowChallenge: (ip: string, now: number) => boolean;
+}
+
+/**
+ * Challenge budget per function instance: CHALLENGES_PER_IP per client (IPv6 counted per /64) and
+ * CHALLENGES_TOTAL across all clients, within CHALLENGE_WINDOW_S. Each challenge asks the Lightning
+ * address's provider for an invoice, so the total cap keeps that bounded whatever the addresses.
+ */
+const CHALLENGES_PER_IP = 10;
+const CHALLENGES_TOTAL = 120;
+const CHALLENGE_WINDOW_S = 600;
+const ipKey = (ip: string) => (ip.includes(":") ? ip.split(":").slice(0, 4).join(":") + "::/64" : ip);
+export function challengeLimiter(max = CHALLENGES_PER_IP, windowS = CHALLENGE_WINDOW_S, total = CHALLENGES_TOTAL) {
+  const seen = new Map<string, number[]>();
+  let all: number[] = [];
+  return (ip: string, now: number): boolean => {
+    all = all.filter((t) => t > now - windowS);
+    if (all.length >= total) return false;
+    const k = ipKey(ip);
+    const recent = (seen.get(k) ?? []).filter((t) => t > now - windowS);
+    if (recent.length >= max) {
+      seen.set(k, recent);
+      return false;
+    }
+    if (!seen.has(k) && seen.size >= 10_000) {
+      for (const [key, ts] of seen) if (!ts.some((t) => t > now - windowS)) seen.delete(key);
+      if (seen.size >= 10_000) return false;
+    }
+    recent.push(now);
+    all.push(now);
+    seen.set(k, recent);
+    return true;
+  };
+}
+const sharedChallengeLimiter = challengeLimiter();
+
+const defaultL402Deps = (): L402Deps => ({
+  config: () => l402Config(),
+  priceSats: (key) => l402PriceSats(key),
+  fetchInvoice,
+  now: () => Math.floor(Date.now() / 1000),
+  log: (line) => console.log(line),
+  store: () => l402DeliveryStore(),
+  allowChallenge: sharedChallengeLimiter,
+});
+
+const clientIp = (req: NextRequest) =>
+  req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+const jsonError = (status: number, body: Record<string, unknown>, headers: Record<string, string> = {}) =>
+  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+
+/**
+ * The Lightning (L402) side of a paid route, or null to leave the request to x402.
+ *
+ * Only a request whose Authorization names L402 / LSAT is handled here, and only while L402 is configured
+ * (Lightning address + secret) and the route has a sats price. Without that header nothing changes: the
+ * x402 402 is answered as before, and no Lightning invoice is ever created for it.
+ *   - `L402` / `LSAT` alone → the challenge. The handler runs first, unpaid: whatever it answers with an
+ *     error status (no data: 404, a bad code: 400, …) is returned as is, free, before any invoice exists.
+ *     Only a deliverable resource gets an invoice (by LNURL-pay, checked) and a macaroon bound to its
+ *     payment hash, this exact path and a 7-day expiry.
+ *   - `L402 <macaroon>:<preimage>` → served if the macaroon's HMAC, sha256(preimage) == its payment hash,
+ *     the path and the expiry all hold; 401 otherwise (402 is only for the first, credential-less ask).
+ *     The same credential on the same path within the 7 days is served again at no charge.
+ */
+async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, deps: L402Deps): Promise<NextResponse | null> {
+  const auth = parseL402Authorization(req.headers.get("authorization"));
+  if (auth.kind === "none") return null;
+  const config = deps.config();
+  const sats = deps.priceSats(key);
+  const store = deps.store();
+  if (!config || !sats || !store) return null;
+  const u = new URL(req.url);
+  const path = `${u.pathname}${u.search}`;
+
+  if (auth.kind === "malformed") {
+    return jsonError(401, { error: "invalid_l402", message: `L402 credential rejected: ${auth.reason}` });
+  }
+  if (auth.kind === "credential") {
+    const v = verifyCredential({ secret: config.secret, macaroon: auth.macaroon, preimage: auth.preimage, path, now: deps.now() });
+    if (!v.ok) {
+      deps.log(`[l402] rejected path=${path}: ${v.reason}`);
+      return jsonError(401, { error: "invalid_l402", message: `L402 credential rejected: ${v.reason}` });
+    }
+    // The first use delivers and records the body; every later use replays that record, so a credential
+    // bought for an undated URL (signals/filings: the latest business day) keeps returning what was paid
+    // for, not each new day's data.
+    let kept;
+    try {
+      kept = await store.get(v.paymentHash);
+    } catch (e) {
+      deps.log(`[l402] store unavailable path=${path}: ${e instanceof Error ? e.message : e}`);
+      return jsonError(503, { error: "delivery_unavailable", message: "Retry shortly." }, { "Retry-After": "30" });
+    }
+    if (!kept) {
+      const res = await handler(req);
+      if (res.status < 200 || res.status >= 300) {
+        deps.log(`[l402] paid but not delivered path=${path} status=${res.status} payment_hash=${v.paymentHash}`);
+        return res;
+      }
+      const body = Buffer.from(await res.arrayBuffer());
+      try {
+        kept = await store.putIfAbsent(
+          v.paymentHash,
+          { path, status: res.status, content_type: res.headers.get("content-type") ?? "application/json", body: body.toString("base64"), delivered_at: new Date(deps.now() * 1000).toISOString() },
+          Math.max(60, v.validUntil - deps.now() + 86_400),
+        );
+      } catch (e) {
+        // Paid and produced: deliver it anyway. A later refetch re-runs the handler (logged here).
+        deps.log(`[l402] could not record delivery path=${path} payment_hash=${v.paymentHash}: ${e instanceof Error ? e.message : e}`);
+        return new NextResponse(body, { status: res.status, headers: { "content-type": res.headers.get("content-type") ?? "application/json" } });
+      }
+    }
+    if (kept.path !== path) return jsonError(401, { error: "invalid_l402", message: "L402 credential rejected: path" });
+    deps.log(`[l402] served path=${path} payment_hash=${v.paymentHash} first=${kept.delivered_at} valid_until=${new Date(v.validUntil * 1000).toISOString()}`);
+    return new NextResponse(Buffer.from(kept.body, "base64"), { status: kept.status, headers: { "content-type": kept.content_type } });
+  }
+
+  // The challenge. Bounded per client: each one makes an invoice at the Lightning address's provider.
+  if (!deps.allowChallenge(clientIp(req), deps.now())) {
+    return jsonError(429, { error: "too_many_challenges", message: "Too many Lightning invoices requested. Retry later, or pay with x402." }, { "Retry-After": "600" });
+  }
+  // Free answers first: nothing is invoiced for a resource we would not deliver.
+  const probe = await handler(req);
+  if (probe.status < 200 || probe.status >= 300) return probe;
+  let invoice;
+  try {
+    invoice = await deps.fetchInvoice(config.address, sats);
+  } catch (e) {
+    deps.log(`[l402] invoice unavailable path=${path}: ${e instanceof Error ? e.message : e}`);
+    return jsonError(
+      503,
+      { error: "payment_unavailable", message: "A Lightning invoice could not be obtained right now. Retry shortly, or pay with x402." },
+      { "Retry-After": "60" },
+    );
+  }
+  const now = deps.now();
+  const validUntil = now + L402_REFETCH_DAYS * 86_400;
+  const macaroon = mintMacaroon({ secret: config.secret, paymentHash: invoice.decoded.paymentHash, path, validUntil });
+  deps.log(
+    `[l402] challenge path=${path} sats=${sats} payment_hash=${invoice.decoded.paymentHash} payee=${invoice.decoded.payee} invoice_expires=${new Date(invoice.expiresAt * 1000).toISOString()}`,
+  );
+  const res = jsonError(402, {
+    error: "payment_required",
+    l402: {
+      invoice: invoice.bolt11,
+      macaroon,
+      amount_sats: sats,
+      payment_hash: invoice.decoded.paymentHash,
+      invoice_expires_at: new Date(invoice.expiresAt * 1000).toISOString(),
+      path,
+      refetch_until: new Date(validUntil * 1000).toISOString(),
+      usage: "Pay the invoice, then repeat this request with Authorization: L402 <macaroon>:<hex preimage>.",
+    },
+  });
+  for (const [k, v] of challengeHeaders(macaroon, invoice.bolt11)) res.headers.append(k, v);
+  return res;
 }
 
 export function withX402AndInternal(
@@ -301,7 +486,9 @@ export function withX402AndInternal(
   return async (req: NextRequest) => {
     if (req.method === "OPTIONS") return corsPreflight();
     try {
-      const res = isInternalAuthed(req) ? await handler(req) : await paid(req);
+      const internal = isInternalAuthed(req);
+      const lightning = !internal && opts.l402 ? await serveL402(req, handler, opts.l402, { ...defaultL402Deps(), ...opts.l402Deps }) : null;
+      const res = lightning ?? (internal ? await handler(req) : await paid(req));
       // Paid bodies are never cached by a browser or a CDN.
       if (res.status >= 200 && res.status < 300) res.headers.set("Cache-Control", PAID_CACHE_CONTROL);
       return applyCors(res);
@@ -455,9 +642,9 @@ function solanaUsdcAndJpycConfig(opts: { units: string; jpyc: string; descriptio
 /** withSolanaUsdcMicroPaywall plus the JPYC-on-Polygon accept (solanaUsdcAndJpycConfig). */
 export function withSolanaUsdcAndJpycPaywall(
   handler: Handler,
-  opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown> },
+  opts: { units: string; jpyc: string; description: string; resourcePath: string; extensions?: Record<string, unknown>; l402?: L402PriceKey },
 ): (req: NextRequest) => Promise<NextResponse> {
-  return withX402AndInternal(handler, solanaUsdcAndJpycConfig(opts));
+  return withX402AndInternal(handler, solanaUsdcAndJpycConfig(opts), x402Server, { l402: opts.l402 });
 }
 
 /**
@@ -488,14 +675,14 @@ export function withTestnetPaywall(
  */
 export function withSolanaUsdcMicroPaywallAt(
   handler: Handler,
-  opts: { units: string; jpyc?: string; description: string; resourceOf: (req: NextRequest) => string; extensions?: Record<string, unknown> },
+  opts: { units: string; jpyc?: string; description: string; resourceOf: (req: NextRequest) => string; extensions?: Record<string, unknown>; l402?: L402PriceKey },
 ): (req: NextRequest) => Promise<NextResponse> {
   const build = (resourcePath: string) => {
     // With `jpyc`, the same two accepts as withSolanaUsdcAndJpycPaywall (Solana USDC first, then JPYC on Polygon).
-    if (opts.jpyc) return withX402AndInternal(handler, solanaUsdcAndJpycConfig({ ...opts, jpyc: opts.jpyc, resourcePath }));
+    if (opts.jpyc) return withX402AndInternal(handler, solanaUsdcAndJpycConfig({ ...opts, jpyc: opts.jpyc, resourcePath }), x402Server, { l402: opts.l402 });
     const rc = buildSolanaOnlyRouteConfig(solanaUsdcUnits(opts.units), opts.description, resourcePath);
     assertSolanaExactUsdc(rc, opts.units);
-    return withX402AndInternal(handler, withExtensions(rc, opts.extensions));
+    return withX402AndInternal(handler, withExtensions(rc, opts.extensions), x402Server, { l402: opts.l402 });
   };
   build("/"); // fail closed at import time, as withSolanaUsdcMicroPaywall does
   const byResource = new Map<string, (req: NextRequest) => Promise<NextResponse>>();

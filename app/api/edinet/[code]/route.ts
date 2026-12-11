@@ -145,6 +145,7 @@ async function handler(req: NextRequest): Promise<NextResponse> {
 }
 
 const paidGet = withSolanaUsdcAndJpycPaywall(handler, {
+  l402: "large_holdings", // also sold over Lightning (L402) when lib/l402-prices sets a sats price
   units: PER_CALL_PRICE.base_units,
   jpyc: EDINET_PRICE_JPYC.large_holdings,
   // What the 402 challenge shows a buyer: keep it in step with the response.

@@ -89,6 +89,7 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
 }
 
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
+  l402: "signals", // also sold over Lightning (L402) when lib/l402-prices sets a sats price
   units: THEME_CALL_PRICE.base_units,
   jpyc: EDINET_PRICE_JPYC.signals,
   description: EDINET_DESCRIPTIONS.signals,
