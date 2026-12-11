@@ -5,6 +5,8 @@ import type { SettlementResult } from "./solana-confirm";
 
 /** keccak256("Transfer(address,address,uint256)") */
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+/** keccak256("AuthorizationUsed(address,bytes32)"): EIP-3009, emitted by the token when a nonce is spent (JPYC does). */
+const AUTHORIZATION_USED_TOPIC = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
 
 /** Public Polygon RPC (no key). POLYGON_RPC_URL overrides it. */
 export const DEFAULT_POLYGON_RPC_URL = "https://polygon.drpc.org";
@@ -16,8 +18,9 @@ type TxReceipt = { status?: string; logs?: Log[] } | null;
 const topicAddress = (t: string | undefined) => (t && t.length >= 42 ? `0x${t.slice(-40)}`.toLowerCase() : "");
 
 /** What a transaction receipt says about one payment. Pure. */
-/** With `want.from` (the signed EIP-3009 payer), only Transfers from that address count. */
-export function readEvmSettlement(r: TxReceipt, want: { payTo: string; asset: string; amount: string; from?: string }): SettlementResult {
+/** With `want.from` (the signed EIP-3009 payer), only Transfers from that address count. With `want.nonce`, the
+ * transaction must also spend that authorization (the token's AuthorizationUsed(from, nonce) log). */
+export function readEvmSettlement(r: TxReceipt, want: { payTo: string; asset: string; amount: string; from?: string; nonce?: string }): SettlementResult {
   if (!r) return { status: "unverified", detail: "transaction not found (yet)", payer: null, received: null };
   const asset = want.asset.toLowerCase();
   const payTo = want.payTo.toLowerCase();
@@ -32,6 +35,13 @@ export function readEvmSettlement(r: TxReceipt, want: { payTo: string; asset: st
     payer = topicAddress(l.topics[1]) || payer;
   }
   if (r.status !== "0x1") return { status: "failed", detail: `transaction status ${r.status ?? "unknown"}`, payer, received: received.toString() };
+  if (want.nonce) {
+    const nonce = want.nonce.toLowerCase();
+    const used = (r.logs ?? []).some(
+      (l) => (l.address ?? "").toLowerCase() === asset && l.topics?.[0] === AUTHORIZATION_USED_TOPIC && (!from || topicAddress(l.topics[1]) === from) && (l.topics[2] ?? "").toLowerCase() === nonce,
+    );
+    if (!used) return { status: "mismatch", detail: `transaction does not spend authorization nonce ${want.nonce}`, payer, received: received.toString() };
+  }
   if (received !== BigInt(want.amount)) {
     return { status: "mismatch", detail: `payTo received ${received} of ${want.asset}, expected ${want.amount}`, payer, received: received.toString() };
   }
@@ -40,7 +50,7 @@ export function readEvmSettlement(r: TxReceipt, want: { payTo: string; asset: st
 
 export async function verifyEvmSettlement(
   txHash: string,
-  want: { payTo: string; asset: string; amount: string; from?: string },
+  want: { payTo: string; asset: string; amount: string; from?: string; nonce?: string },
   opts: { rpcUrl: string; fetchImpl?: typeof fetch; attempts?: number; intervalMs?: number },
 ): Promise<SettlementResult> {
   const f = opts.fetchImpl ?? fetch;

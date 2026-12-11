@@ -18,8 +18,11 @@ import {
   x402TestnetServer,
   PUBLIC_BASE_URL,
 } from "./x402";
-import { PAID_CACHE_CONTROL, defaultReceiptDeps, jpycRequirement, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
-import { PAYMENT_HEADERS, decodePaymentHeader } from "@x402jp/delivery-receipt-seller";
+import { PAID_CACHE_CONTROL, defaultReceiptDeps, jpycRequirement, payerAddresses, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
+import { polygonRpcUrl, verifyEvmSettlement } from "./evm-confirm";
+import type { PaymentRequirement } from "@x402jp/delivery-receipt-seller";
+import type { SettlementResult } from "./solana-confirm";
+import { PAYMENT_HEADERS, decodePaymentHeader, getEvmAuthorization } from "@x402jp/delivery-receipt-seller";
 import {
   L402_REFETCH_DAYS,
   challengeHeaders,
@@ -425,15 +428,78 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
   return res;
 }
 
+/**
+ * A Polygon (JPYC) settle that the facilitator left "pending": it sent the transaction but could not read its
+ * receipt (2026-12-11 19:04Z, CDP: "settlement_pending … unable to get transaction receipt"). @x402 treats that as
+ * a failed settle and drops the body, while the buyer's JPYC has moved: the buyer paid and got nothing. Here the
+ * transaction the facilitator named is read on chain; if it moved exactly the price from the signer of this
+ * request's authorization into payTo, the body built for this request is delivered as a settled answer.
+ * Anything else: null (the caller answers as before).
+ */
+export async function recoverPendingEvmSettle(
+  res: NextResponse,
+  req: NextRequest,
+  body: NextResponse | undefined,
+  requirement: PaymentRequirement | null,
+  // Two reads (≈14 s at most): this runs after verify, the handler and a settle that already waited.
+  verify: (tx: string, want: { payTo: string; asset: string; amount: string; from?: string; nonce?: string }) => Promise<SettlementResult> = (tx, want) =>
+    verifyEvmSettlement(tx, want, { rpcUrl: polygonRpcUrl(), attempts: 2 }),
+): Promise<NextResponse | null> {
+  if (!body || !requirement || requirement.network !== POLYGON_NETWORK) return null;
+  if (res.status !== 402 || res.headers.has("PAYMENT-REQUIRED")) return null;
+  if (paysOn(req) !== POLYGON_NETWORK) return null;
+  const raw = res.headers.get("PAYMENT-RESPONSE");
+  if (!raw) return null;
+  let settle: { success?: unknown; errorReason?: unknown; transaction?: unknown; network?: unknown; payer?: unknown };
+  try {
+    settle = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+  } catch {
+    return null;
+  }
+  const tx = typeof settle.transaction === "string" ? settle.transaction : "";
+  if (settle.errorReason !== "settlement_pending" || settle.network !== POLYGON_NETWORK || !/^0x[0-9a-fA-F]{64}$/.test(tx)) return null;
+  const header = PAYMENT_HEADERS.map((n) => req.headers.get(n)).find(Boolean) ?? null;
+  const from = payerAddresses(header, POLYGON_NETWORK)[0];
+  const decoded = decodePaymentHeader(header);
+  const nonce = decoded ? getEvmAuthorization(decoded)?.authorization.nonce : undefined;
+  if (!from || typeof nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(nonce)) return null;
+  // The transaction must spend THIS authorization (its nonce), not merely move the price from the same payer.
+  const r = await verify(tx, { payTo: requirement.payTo, asset: requirement.asset, amount: requirement.amount, from, nonce }).catch(() => null);
+  console.error(`[x402] settlement_pending on Polygon tx=${tx} payer=${from}: chain says ${r?.status ?? "error"}${r ? ` (${r.detail})` : ""}`);
+  if (!r || r.status === "unverified") {
+    // Sent but not yet readable: the payment may still land. Never say "nothing was charged" here.
+    return NextResponse.json(
+      {
+        error: "payment_pending",
+        message: "The facilitator sent your payment transaction but its result could not be read yet. Do not pay again. If it confirms, it was charged; tell the seller this transaction.",
+        transaction: tx,
+        network: POLYGON_NETWORK,
+      },
+      { status: 503 },
+    );
+  }
+  if (r.status !== "ok") return null;
+  const out = new NextResponse(body.body, { status: body.status, headers: body.headers });
+  const receipt = { success: true, transaction: tx, network: POLYGON_NETWORK, payer: from };
+  out.headers.set("PAYMENT-RESPONSE", Buffer.from(JSON.stringify(receipt)).toString("base64"));
+  return out;
+}
+
 export function withX402AndInternal(
   handler: Handler,
   routeConfig: RouteConfig,
   server: typeof x402Server = x402Server,
   opts: PaidRouteOptions = {},
 ): (req: NextRequest) => Promise<NextResponse> {
+  // The body each paid request was answered with, kept until its settle is known (recoverPendingEvmSettle).
+  const built = new WeakMap<Request, NextResponse>();
   const buildWrapped = (config: RouteConfig) =>
     withX402(
-      async (req: NextRequest) => handler(req),
+      async (req: NextRequest) => {
+        const r = await handler(req);
+        if (r.status >= 200 && r.status < 300) built.set(req, r.clone() as NextResponse);
+        return r;
+      },
       config,
       server,
       undefined,
@@ -476,7 +542,12 @@ export function withX402AndInternal(
     if (!charged) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
     const u = new URL(req.url);
     return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
-      paywalled: async (r) => asPaymentUnavailable(await wrapped(asNext(r)), routeConfig, r),
+      paywalled: async (r) => {
+        const nreq = asNext(r);
+        const res = await wrapped(nreq);
+        const recovered = onPolygon ? await recoverPendingEvmSettle(res, nreq, built.get(nreq), charged) : null;
+        return recovered ?? asPaymentUnavailable(res, routeConfig, r);
+      },
       resource: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
       requirement: charged,
       onDelivered: opts.onDelivered,
