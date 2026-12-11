@@ -118,7 +118,7 @@ export const PAID_DESCRIPTION =
   "US company behind a Solana stock token (xStocks / Ondo / Backpack), looked up by ticker, token symbol or mint: " +
   "its tender offers from SC TO / 14D-9 (price, period and extensions, board position, result), Schedule 13D/13G " +
   "holders from the XML (percent, shares, change, 13D purpose), 8-K items with acceptance time, and XBRL financials. " +
-  "From the SEC filings (primary source), no model. Not charged if not found or none filed. 0.001 USDC on Solana or 0.15 JPYC on Polygon. " +
+  "From the SEC filings (primary source), no model. Not charged if not found or none filed. 0.005 USDC on Solana or 0.75 JPYC on Polygon. " +
   "Request with ?view=full";
 
 export type SolanaStockAccess = "not-found" | "free-only" | "paid";

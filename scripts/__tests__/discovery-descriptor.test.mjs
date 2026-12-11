@@ -79,9 +79,9 @@ test("the free surface carries no payment legs", () => {
 
 test("per-call endpoints advertise PER_CALL_PRICE on Solana and PER_CALL_PRICE_JPYC on Polygon (2026-12-10)", () => {
   const perCall = body.endpoints.filter((e) =>
-    ["/api/edinet/:code", "/api/solana-stocks/:ticker?view=full"].includes(e.path),
+    ["/api/edinet/:code"].includes(e.path),
   );
-  assert.equal(perCall.length, 2, "every per-call endpoint must be advertised");
+  assert.equal(perCall.length, 1, "every per-call endpoint must be advertised");
   for (const e of perCall) {
     assert.equal(e.accepts.length, 2, `${e.path} must offer Solana USDC and Polygon JPYC`);
     const [leg, jpyc] = e.accepts;
@@ -131,6 +131,15 @@ test("resource URLs use the canonical public origin", () => {
     }
   }
   assert.equal(body.base_url, PUBLIC_BASE_URL);
+});
+
+test("solana-stocks ?view=full advertises 0.005 USDC on Solana and 0.75 JPYC on Polygon (set 2026-12-11)", () => {
+  const e = body.endpoints.find((x) => x.path === "/api/solana-stocks/:ticker?view=full");
+  const [leg, jpyc] = e.accepts;
+  assert.equal(leg.network, SOLANA_NETWORK);
+  assert.equal(leg.amount, "5000");
+  assert.equal(jpyc.network, POLYGON_NETWORK);
+  assert.equal(jpyc.amount, jpycAtomic("0.75"));
 });
 
 test("descriptors point at /docs and never advertise a model-estimated date", () => {
