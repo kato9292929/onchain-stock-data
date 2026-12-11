@@ -29,6 +29,7 @@ const ROUTES = [
   { mod: "../../app/api/edinet/financials/[code]/route.ts", usdc: "1000", jpyc: "0.15" },
   { mod: "../../app/api/edinet/[code]/route.ts", usdc: "1000", jpyc: "0.15" },
   { mod: "../../app/api/edinet/signals/route.ts", usdc: "10000", jpyc: "1.5" },
+  { mod: "../../app/api/solana-stocks/signals/route.ts", usdc: "10000", jpyc: "1.5" },
   { mod: "../../app/api/edinet/filings/route.ts", usdc: "5000", jpyc: "0.75" },
   { mod: "../../app/api/solana-stocks/[ticker]/route.ts", usdc: "1000", jpyc: "0.15" },
   { mod: "../../app/api/neocloud/[ticker]/route.ts", usdc: "1000", jpyc: "0.15" },

@@ -39,7 +39,7 @@ export async function coverage(): Promise<CoverageRow[]> {
   const entries = [...(codes?.entries?.values() ?? [])];
   const theme = (id: string) => themes?.themes.find((t) => t.id === id);
   const solanaFree = ["solana_stock_get", "onchain_trending"];
-  const solanaPaid = ["/api/solana-stocks/{ticker}?view=full"];
+  const solanaPaid = ["/api/solana-stocks/{ticker}?view=full", "/api/solana-stocks/signals?date="];
   // Per issuer we count tokens, not stocks: one stock can be issued by several issuers, so the issuer rows add up to
   // more than the number of stocks (the first row).
   const tokens = file?.tokens ?? [];

@@ -7,7 +7,7 @@ import {
 import { readExternalCatalysts } from "@/lib/external-catalysts";
 import { buildScoreboard, ARTICLE_TITLES } from "@/lib/physical-ai-scoreboard";
 import { PUBLIC_BASE_URL } from "@/lib/x402";
-import { freeBody } from "@/lib/solana-stocks";
+import { freeBody, resolveToken } from "@/lib/solana-stocks";
 import { getEarningsDates, nextEarningsOf } from "@/lib/company-record";
 import { loadRecords } from "@/lib/solana-stocks-load";
 import { getSolanaStocks } from "@/lib/solana-stocks";
@@ -476,7 +476,7 @@ const handler = createMcpHandler(
       {
         title: "Get a tokenized stock on Solana",
         description:
-          "One tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack Securities): tokens and mints, the next earnings date (primary source only; status confirmed / not_announced / unverified), condition counts and the latest verdict, with last_updated. The company's SEC filings and XBRL financials are the per-call endpoint GET /api/solana-stocks/{ticker}?view=full. Field reference: /docs. Not investment advice.",
+          "One tokenized stock on Solana (xStocks / Ondo Global Markets / Backpack Securities), by US ticker, token symbol (AAPLx, AAPLon) or Solana mint — all give the same company: resolved (matched_by, ticker, token), tokens and mints, the next earnings date (primary source only; status confirmed / not_announced / unverified), condition counts and the latest verdict, with last_updated. The underlying US company's SEC disclosures (tender offers from SC TO / 14D-9, Schedule 13D/13G holders, 8-K items, XBRL financials) are the per-call endpoint GET /api/solana-stocks/{ticker}?view=full; filings made public while the US market was closed are GET /api/solana-stocks/signals?date=. Field reference: /docs. Not investment advice.",
         annotations: {
           title: "Get a tokenized stock on Solana",
           readOnlyHint: true,
@@ -485,13 +485,14 @@ const handler = createMcpHandler(
           openWorldHint: false,
         },
         inputSchema: z.object({
-          ticker: z.string().describe("Underlying ticker, e.g. NVDA"),
+          ticker: z.string().describe("US ticker (NVDA), token symbol (NVDAx) or Solana mint"),
         }),
       },
       async ({ ticker }) => {
         const { file, rec, today } = await loadSolanaStocks();
-        const body = freeBody(ticker, file, rec, today);
-        return text(body ? { ...freeMeta(file.updated_at ?? null), ...body } : { error: "ticker not found", ticker: ticker.toUpperCase() });
+        const resolved = resolveToken(ticker, file);
+        const body = resolved ? freeBody(resolved.ticker, file, rec, today) : null;
+        return text(body ? { ...freeMeta(file.updated_at ?? null), resolved, ...body } : { error: "ticker not found", ticker: ticker.trim() });
       },
     );
 

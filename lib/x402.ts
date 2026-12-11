@@ -458,6 +458,15 @@ export const EDINET_PRICE_JPYC = {
   signals: "1.5",
   filings: "0.75",
 } as const;
+/**
+ * The US-disclosure routes for Solana stock tokens (atomic USDC on Solana, JPYC on Polygon). Provisional until the
+ * owner sets them: the ticker view keeps its earlier 0.001 USDC / 0.15 JPYC, and the off-hours signals take
+ * EDINET402's signals price (0.01 USDC / 1.5 JPYC).
+ */
+export const US_PRICE = {
+  stock: { units: "1000", usdc: "0.001", jpyc: "0.15" },
+  signals: { units: "10000", usdc: "0.01", jpyc: "1.5" },
+} as const;
 /** The 0.001 USDC per-call routes (solana-stocks ?view=full, neocloud ?view=full). */
 export const PER_CALL_PRICE_JPYC = "0.15";
 
