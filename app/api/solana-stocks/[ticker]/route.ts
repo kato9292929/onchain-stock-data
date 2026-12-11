@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { etParts } from "@/lib/us-market";
+import { later, mayPrebuild, readPrebuilt, within, writePrebuilt } from "@/lib/prebuilt";
 import {
   withSolanaUsdcAndJpycPaywall,
   withPublicCors,
@@ -10,7 +12,7 @@ import { freeMeta } from "@/lib/free-notice";
 import { loadSolanaStocks } from "@/lib/solana-stocks-load";
 import { PAID_DESCRIPTION, freeBody, fullBody, resolveToken, type Resolved } from "@/lib/solana-stocks";
 import { cikFor } from "@/lib/edgar";
-import { getSubmissions } from "@/lib/sec-filings";
+import { getSubmissions, type Submissions } from "@/lib/sec-filings";
 import { SecUnavailable } from "@/lib/sec-fetch";
 import { hasDisclosures, usDisclosures } from "@/lib/solana-stocks-sec";
 
@@ -51,16 +53,31 @@ const resolution = (r: Resolved, cik: string | null) => ({
   token: r.token,
 });
 
-/** Built once per company for a while in this instance: the 402 step starts it, the paid call reuses it. */
-const built = new Map<number, { at: number; value: ReturnType<typeof usDisclosures> }>();
-function build(cik: number, subs: Awaited<ReturnType<typeof getSubmissions>>) {
-  const hit = built.get(cik);
-  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
-  const value = usDisclosures(cik, subs!, new Date());
-  built.set(cik, { at: Date.now(), value });
-  value.catch(() => built.delete(cik));
-  if (built.size > 200) built.delete(built.keys().next().value!);
-  return value;
+/** The stored answer is valid for the company's filings as they were (its newest accession) and for one New York
+ * date (a tender offer's "open" / "expired" depends on the day). */
+const stampOf = (subs: Submissions) => `${etParts(new Date()).date}:${subs.rows[0]?.accession ?? "none"}`;
+const keyOf = (cik: number) => `osd:usdisc:v1:${cik}`;
+type Stored = { stamp: string; us: Awaited<ReturnType<typeof usDisclosures>> };
+const STORED_TTL_S = 6 * 3600;
+/** A paid call waits this long for a build, then answers 503 (not charged): the payment must settle in time. */
+const PAID_WAIT_MS = 20_000;
+
+/** One build per company in flight in this instance. */
+const inflight = new Map<number, Promise<Stored["us"]>>();
+function buildAndStore(cik: number, subs: Submissions): Promise<Stored["us"]> {
+  const running = inflight.get(cik);
+  if (running) return running;
+  const p = usDisclosures(cik, subs, new Date()).then(async (us) => {
+    await writePrebuilt(keyOf(cik), { stamp: stampOf(subs), us } satisfies Stored, STORED_TTL_S);
+    return us;
+  });
+  inflight.set(cik, p);
+  p.finally(() => inflight.delete(cik)).catch(() => undefined);
+  return p;
+}
+async function stored(cik: number, subs: Submissions): Promise<Stored["us"] | null> {
+  const hit = await readPrebuilt<Stored>(keyOf(cik));
+  return hit && hit.stamp === stampOf(subs) ? hit.us : null;
 }
 
 const notFound = (input: string) => NextResponse.json({ error: "not_found", message: "No Solana stock token has this ticker, symbol or mint.", input }, { status: 404 });
@@ -79,10 +96,20 @@ const paidGet = withSolanaUsdcAndJpycPaywall(
       if (!hit) return NextResponse.json({ error: "not_an_sec_filer", ticker: r.ticker }, { status: 404 });
       const subs = await getSubmissions(hit.cik);
       if (!subs || !hasDisclosures(subs.rows)) return NextResponse.json({ error: "no_documents", ticker: r.ticker }, { status: 404 });
-      const us = await build(hit.cik, subs);
+      let us = await stored(hit.cik, subs);
+      if (!us) {
+        const p = buildAndStore(hit.cik, subs);
+        us = await within(p, PAID_WAIT_MS);
+        if (!us) {
+          later(() => p);
+          return NextResponse.json(
+            { error: "building", message: "Still reading this company's SEC filings. Retry in a minute; nothing was charged." },
+            { status: 503, headers: { "Retry-After": "30" } },
+          );
+        }
+      }
       return NextResponse.json({ resolved: resolution(r, subs.cik), ...body, ...us });
     } catch (e) {
-      built.clear();
       if (e instanceof SecUnavailable) return secDown(e);
       console.error(`[solana-stocks] ${r.ticker}:`, e);
       return NextResponse.json({ error: "internal_error", message: "This seller failed to build the answer. Nothing was charged." }, { status: 500 });
@@ -132,8 +159,18 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
         NextResponse.json({ error: "no_documents", message: "No tender offer, Schedule 13D/13G or 8-K filing for this company. Not charged.", resolved: resolution(r, subs?.cik ?? null) }, { status: 404 }),
       )(req);
     }
-    // No work ahead of payment: an unpaid 402 must not make SEC fetches (cost, and SEC's 10 req/s).
-    return paidGet(req);
+    const res = await paidGet(req);
+    // The unpaid 402 starts the build, so the paid call only reads it (a Solana payment expires about a minute
+    // after signing). Bounded: one build per company at a time, PREBUILD_BUDGET_PER_HOUR an hour (lib/prebuilt).
+    if (res.status === 402 && res.headers.has("PAYMENT-REQUIRED")) {
+      const c = cik.cik;
+      later(async () => {
+        if (await stored(c, subs)) return;
+        if (!(await mayPrebuild(`usdisc:${c}`))) return;
+        await buildAndStore(c, subs).catch(() => undefined);
+      });
+    }
+    return res;
   }
 
   // Nothing to sell (not an SEC filer — an ETF or a non-US listing), or the free view asked for.

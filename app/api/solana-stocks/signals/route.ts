@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { later, readPrebuilt, within, writePrebuilt } from "@/lib/prebuilt";
+import { PAYMENT_HEADERS } from "@x402jp/delivery-receipt-seller";
+
+const PAID_WAIT_MS = 20_000;
 import { OSD_DISCOVERY } from "@/lib/edinet-discovery";
 import { withSolanaUsdcMicroPaywallAt, withPublicCors, corsPreflight } from "@/lib/x402-route";
 import { US_PRICE } from "@/lib/x402";
@@ -39,7 +43,14 @@ async function computeDay(date: string): Promise<DayResult> {
   const ttl = date >= todayEt(new Date(Date.now() - 2 * 86_400_000)) ? 10 * 60_000 : 86_400_000;
   const hit = days.get(date);
   if (hit && Date.now() - hit.at < ttl) return hit.value;
-  const value = getSolanaStocks().then((file) => offHoursDay(date, file, new Date()));
+  // Shared by every instance (lib/prebuilt): the GET that answers the 402 computes it, the paid call reads it.
+  const key = `osd:usoffhours:v1:${date}`;
+  const value = readPrebuilt<{ at: number; day: DayResult }>(key).then(async (hit) => {
+    if (hit && hit.day.complete && Date.now() - hit.at < ttl) return hit.day;
+    const day = await getSolanaStocks().then((file) => offHoursDay(date, file, new Date()));
+    if (day.complete) await writePrebuilt(key, { at: Date.now(), day }, Math.ceil(ttl / 1000));
+    return day;
+  });
   days.set(date, { at: Date.now(), value });
   value.then((r) => (r.complete ? undefined : days.delete(date)), () => days.delete(date));
   if (days.size > 60) days.delete(days.keys().next().value!);
@@ -63,7 +74,14 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
   if ("error" in d) return d.error;
   let day: DayResult;
   try {
-    day = await computeDay(d.date);
+    // A paid call must settle while its payment is still valid (a Solana payment: about a minute from signing).
+    const p = computeDay(d.date);
+    const got = await within(p, PAID_WAIT_MS);
+    if (!got) {
+      later(() => p);
+      return NextResponse.json({ error: "building", message: "Still reading this date's filings. Retry in a minute; nothing was charged.", date: d.date }, { status: 503, headers: { "Retry-After": "30" } });
+    }
+    day = got;
   } catch (err) {
     return failure(err);
   }
@@ -98,7 +116,17 @@ export const GET = async (req: NextRequest): Promise<NextResponse> => {
   if ("error" in d) return withPublicCors(async () => d.error)(req);
   let day: DayResult;
   try {
-    day = await computeDay(d.date);
+    const p = computeDay(d.date);
+    // A request carrying a payment must reach settle while the payment is valid: bounded like the paid handler.
+    const paying = PAYMENT_HEADERS.some((n) => req.headers.get(n));
+    const got = paying ? await within(p, PAID_WAIT_MS) : await p;
+    if (!got) {
+      later(() => p);
+      return withPublicCors(async () =>
+        NextResponse.json({ error: "building", message: "Still reading this date's filings. Retry in a minute; nothing was charged.", date: d.date }, { status: 503, headers: { "Retry-After": "30" } }),
+      )(req);
+    }
+    day = got;
   } catch (err) {
     return withPublicCors(async () => failure(err))(req);
   }
