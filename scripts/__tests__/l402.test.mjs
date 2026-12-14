@@ -396,3 +396,13 @@ test("secret: only hex of at least 32 bytes is accepted", () => {
   assert.equal(l402Secret({ L402_MACAROON_SECRET: "a".repeat(62) }), null);
   assert.equal(l402Secret({ L402_MACAROON_SECRET: "correct horse battery staple correct horse battery" }), null);
 });
+
+test("sats prices (set 2026-12-14) are advertised only while L402 is switched on", async () => {
+  const { offeredSats } = await import("../../lib/l402.ts");
+  const { L402_PRICES_SATS } = await import("../../lib/l402-prices.ts");
+  assert.deepEqual(L402_PRICES_SATS, { company: 11, financials: 2, large_holdings: 2, signals: 21, filings: 11 });
+  assert.equal(offeredSats("company", {}), null);
+  const on = { L402_LIGHTNING_ADDRESS: "osd@example.com", L402_MACAROON_SECRET: "ab".repeat(32) };
+  assert.equal(offeredSats("company", on), 11);
+  assert.equal(offeredSats("signals", on), 21);
+});

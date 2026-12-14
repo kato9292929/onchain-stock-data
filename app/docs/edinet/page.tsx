@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { EDITED_LABEL, PDL_URL, SOURCE_LABEL } from "@/lib/edinet";
 import { BASE, DECODED_402, ENDPOINTS, ERRORS, MCP_URL, OTHER_MCP_TOOLS, PAYMENT_ROWS, UPDATES, edinetCoverage } from "@/lib/edinet-doc-pages";
-import { L402_REFETCH_DAYS } from "@/lib/l402";
-import { l402PriceSats } from "@/lib/l402-prices";
+import { L402_REFETCH_DAYS, offeredSats } from "@/lib/l402";
 import { A, Code, H3, Pre, Section, Table, Toc, json } from "../../components/docs-ui";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +78,7 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
             r.returns,
             r.usdc,
             r.jpyc ?? "—",
-            sats(l402PriceSats(r.key)),
+            sats(offeredSats(r.key)),
             r.when_empty,
           ])}
         />
@@ -122,7 +121,7 @@ www-authenticate: L402 macaroon="AgEE…", invoice="lnbc…"`}</Pre>
             <p>{e.description}</p>
             <p className="text-[13px]">
               Price: <b>{e.usdc} USDC</b> on Solana{e.jpyc ? <> or <b>{e.jpyc} JPYC</b> on Polygon</> : null}
-              {l402PriceSats(e.key) != null ? <>, or <b>{l402PriceSats(e.key)} sats</b> over Lightning (L402)</> : null}. When there is nothing: {e.when_empty}.
+              {offeredSats(e.key) != null ? <>, or <b>{offeredSats(e.key)} sats</b> over Lightning (L402)</> : null}. When there is nothing: {e.when_empty}.
             </p>
             <Table
               head={["Parameter", "In", "Type", "Required", "Description", "Example"]}
