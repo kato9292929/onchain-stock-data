@@ -25,8 +25,8 @@ import {
   SOLANA_NETWORK,
 } from "@/lib/x402";
 import { corsPreflight } from "@/lib/x402-route";
-import { L402_REFETCH_DAYS } from "@/lib/l402";
-import { l402PriceSats, type L402PriceKey } from "@/lib/l402-prices";
+import { L402_REFETCH_DAYS, offeredSats } from "@/lib/l402";
+import { type L402PriceKey } from "@/lib/l402-prices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-static";
@@ -196,7 +196,7 @@ export function GET(): NextResponse {
           ["/api/edinet/signals?date=YYYY-MM-DD", "signals"],
           ["/api/edinet/filings?date=YYYY-MM-DD", "filings"],
         ] as [string, L402PriceKey][]
-      ).map(([path, key]) => ({ path, method: "GET", sats: l402PriceSats(key) })),
+      ).map(([path, key]) => ({ path, method: "GET", sats: offeredSats(key) })),
     },
 
     // Unsigned, no payment. Kept out of `endpoints` so a directory crawler

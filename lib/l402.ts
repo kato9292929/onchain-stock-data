@@ -17,6 +17,7 @@
 //   server, uses): field types location=1, identifier=2, verification id=4, signature=6, EOS=0.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { decodeBolt11, type Bolt11 } from "./bolt11";
+import { l402PriceSats, type L402PriceKey } from "./l402-prices";
 
 export const L402_SERVICE = "edinet402";
 export const L402_REFETCH_DAYS = 7;
@@ -309,6 +310,12 @@ export function l402Config(env: NodeJS.ProcessEnv = process.env): L402Config | n
     return null;
   }
   return { address, secret };
+}
+
+/** The price advertised (discovery, docs): only while L402 is switched on, so nobody is shown a Lightning
+ * price that cannot be paid. */
+export function offeredSats(key: L402PriceKey, env: NodeJS.ProcessEnv = process.env): number | null {
+  return l402Config(env) ? l402PriceSats(key) : null;
 }
 
 /** The challenge headers: LSAT first, then L402 (spec section 10). */

@@ -5,12 +5,13 @@
 // AgentPay402's Lightning limit is 150 sats per call: a price above it cannot be bought through it.
 export type L402PriceKey = "company" | "financials" | "large_holdings" | "signals" | "filings";
 
+// Set by the owner on 2026-12-14: the x402 USDC price at BTC ≈ $47,000.
 export const L402_PRICES_SATS: Record<L402PriceKey, number | null> = {
-  company: null,
-  financials: null,
-  large_holdings: null,
-  signals: null,
-  filings: null,
+  company: 11, // 0.005 USDC
+  financials: 2, // 0.001 USDC
+  large_holdings: 2, // 0.001 USDC
+  signals: 21, // 0.01 USDC
+  filings: 11, // 0.005 USDC
 };
 
 export function l402PriceSats(key: L402PriceKey, prices: Record<L402PriceKey, number | null> = L402_PRICES_SATS): number | null {
