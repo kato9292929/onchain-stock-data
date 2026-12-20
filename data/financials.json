@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T09:06:50.522Z",
+  "updated_at": "2026-12-20T23:48:11.204Z",
   "sources": {
     "us": "https://data.sec.gov/api/xbrl/companyfacts/",
     "jp": "https://www.release.tdnet.info/inbs/I_main_00.html"
@@ -129,8 +129,8 @@
       }
     ],
     "jp_requested": 226,
-    "jp_tdnet_pages": 92,
-    "jp_found_in_window": 48,
+    "jp_tdnet_pages": 72,
+    "jp_found_in_window": 9,
     "jp_failed": []
   },
   "companies": {
@@ -6548,6 +6548,46 @@
         }
       }
     },
+    "6594": {
+      "market": "JP",
+      "company": "ニデック",
+      "source": "TDnet 決算短信 XBRL",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
+      "latest": {
+        "title": "2027年3月期 第2四半期（中間期）決算短信〔ＩＦＲＳ〕（連結）",
+        "accounting_standard": null,
+        "disclosed_at": "2026-12-16T15:40:00+09:00",
+        "document_url": "https://www.release.tdnet.info/inbs/140120261216597748.pdf",
+        "xbrl_url": "https://www.release.tdnet.info/inbs/081220261216597748.zip",
+        "period": "Q2_YTD",
+        "basis": "consolidated",
+        "revenue": {
+          "value": 1534941000000,
+          "unit": "JPY",
+          "prior_value": 1304898000000,
+          "yoy_pct": 17.6,
+          "source_url": "https://www.release.tdnet.info/inbs/140120261216597748.pdf",
+          "disclosed_at": "2026-12-16T15:40:00+09:00"
+        },
+        "operating_income": {
+          "value": 162075000000,
+          "unit": "JPY",
+          "prior_value": 93129000000,
+          "yoy_pct": 74,
+          "source_url": "https://www.release.tdnet.info/inbs/140120261216597748.pdf",
+          "disclosed_at": "2026-12-16T15:40:00+09:00"
+        },
+        "ordinary_income": null,
+        "net_income": {
+          "value": 96181000000,
+          "unit": "JPY",
+          "prior_value": 30520000000,
+          "yoy_pct": 215.1,
+          "source_url": "https://www.release.tdnet.info/inbs/140120261216597748.pdf",
+          "disclosed_at": "2026-12-16T15:40:00+09:00"
+        }
+      }
+    },
     "6597": {
       "market": "JP",
       "company": "Ｇ－ＨＰＣシステムズ",
@@ -10191,13 +10231,13 @@
       "market": "JP",
       "company": "Ｇ－ティアフォー",
       "source": "TDnet 決算短信 XBRL",
-      "fetched_at": "2026-11-16T00:18:30.051Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest": {
-        "title": "2026年９月期　決算短信〔日本基準〕(連結)",
+        "title": "(訂正・数値データ訂正)「2026年9月期 決算短信〔日本基準〕(連結)」の一部訂正について",
         "accounting_standard": "JGAAP",
-        "disclosed_at": "2026-11-13T16:00:00+09:00",
-        "document_url": "https://www.release.tdnet.info/inbs/140120261111572793.pdf",
-        "xbrl_url": "https://www.release.tdnet.info/inbs/081220261111572793.zip",
+        "disclosed_at": "2026-12-16T15:30:00+09:00",
+        "document_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
+        "xbrl_url": "https://www.release.tdnet.info/inbs/081220261214596308.zip",
         "period": "FY",
         "basis": "consolidated",
         "revenue": {
@@ -10205,32 +10245,32 @@
           "unit": "JPY",
           "prior_value": 6410000000,
           "yoy_pct": 33.8,
-          "source_url": "https://www.release.tdnet.info/inbs/140120261111572793.pdf",
-          "disclosed_at": "2026-11-13T16:00:00+09:00"
+          "source_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
+          "disclosed_at": "2026-12-16T15:30:00+09:00"
         },
         "operating_income": {
           "value": -10024000000,
           "unit": "JPY",
           "prior_value": -10506000000,
           "yoy_pct": null,
-          "source_url": "https://www.release.tdnet.info/inbs/140120261111572793.pdf",
-          "disclosed_at": "2026-11-13T16:00:00+09:00"
+          "source_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
+          "disclosed_at": "2026-12-16T15:30:00+09:00"
         },
         "ordinary_income": {
           "value": -6190000000,
           "unit": "JPY",
           "prior_value": -5504000000,
           "yoy_pct": null,
-          "source_url": "https://www.release.tdnet.info/inbs/140120261111572793.pdf",
-          "disclosed_at": "2026-11-13T16:00:00+09:00"
+          "source_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
+          "disclosed_at": "2026-12-16T15:30:00+09:00"
         },
         "net_income": {
           "value": -6313000000,
           "unit": "JPY",
           "prior_value": -4799000000,
           "yoy_pct": null,
-          "source_url": "https://www.release.tdnet.info/inbs/140120261111572793.pdf",
-          "disclosed_at": "2026-11-13T16:00:00+09:00"
+          "source_url": "https://www.release.tdnet.info/inbs/140120261214596308.pdf",
+          "disclosed_at": "2026-12-16T15:30:00+09:00"
         }
       }
     },
@@ -10240,7 +10280,7 @@
       "cik": "0001090872",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001090872.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-07-31",
         "revenue": {
@@ -10358,7 +10398,7 @@
       "cik": "0001675149",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001675149.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -10452,7 +10492,7 @@
       "cik": "0000006201",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006201.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -10570,7 +10610,7 @@
       "cik": "0001158114",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001158114.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -10688,7 +10728,7 @@
       "cik": "0000824142",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000824142.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -10806,7 +10846,7 @@
       "cik": "0000320193",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-27",
         "revenue": {
@@ -10924,7 +10964,7 @@
       "cik": "0001551152",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001551152.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11042,7 +11082,7 @@
       "cik": "0001559720",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001559720.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11136,7 +11176,7 @@
       "cik": "0000001800",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000001800.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11254,7 +11294,7 @@
       "cik": "0000947484",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000947484.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11348,7 +11388,7 @@
       "cik": "0001824502",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001824502.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11466,7 +11506,7 @@
       "cik": "0001646972",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001646972.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-12",
         "revenue": {
@@ -11584,7 +11624,7 @@
       "cik": "0001113232",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001113232.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11702,7 +11742,7 @@
       "cik": "0001680062",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001680062.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -11820,60 +11860,60 @@
       "cik": "0001467373",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001467373.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
-        "period_end": "2026-08-31",
+        "period_end": "2026-11-30",
         "revenue": {
-          "value": 18679110000,
+          "value": 19436395000,
           "unit": "USD",
-          "period_start": "2026-06-01",
-          "period_end": "2026-08-31",
-          "prior_value": 17596260000,
-          "prior_period_end": "2025-08-31",
-          "yoy_pct": 6.2,
+          "period_start": "2026-09-01",
+          "period_end": "2026-11-30",
+          "prior_value": 18742125000,
+          "prior_period_end": "2025-11-30",
+          "yoy_pct": 3.7,
           "concept": "us-gaap:Revenues",
-          "form": "10-K",
-          "filed": "2026-10-16",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000049/0001467373-26-000049-index.htm"
+          "form": "10-Q",
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/0001467373-26-000057-index.htm"
         },
         "operating_income": {
-          "value": 2863417000,
+          "value": 3337548000,
           "unit": "USD",
-          "period_start": "2026-06-01",
-          "period_end": "2026-08-31",
-          "prior_value": 2049691000,
-          "prior_period_end": "2025-08-31",
-          "yoy_pct": 39.7,
+          "period_start": "2026-09-01",
+          "period_end": "2026-11-30",
+          "prior_value": 2873698000,
+          "prior_period_end": "2025-11-30",
+          "yoy_pct": 16.1,
           "concept": "us-gaap:OperatingIncomeLoss",
-          "form": "10-K",
-          "filed": "2026-10-16",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000049/0001467373-26-000049-index.htm"
+          "form": "10-Q",
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/0001467373-26-000057-index.htm"
         },
         "net_income": {
-          "value": 1991267000,
+          "value": 2439118000,
           "unit": "USD",
-          "period_start": "2026-06-01",
-          "period_end": "2026-08-31",
-          "prior_value": 1413963000,
-          "prior_period_end": "2025-08-31",
-          "yoy_pct": 40.8,
+          "period_start": "2026-09-01",
+          "period_end": "2026-11-30",
+          "prior_value": 2211561000,
+          "prior_period_end": "2025-11-30",
+          "yoy_pct": 10.3,
           "concept": "us-gaap:NetIncomeLoss",
-          "form": "10-K",
-          "filed": "2026-10-16",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000049/0001467373-26-000049-index.htm"
+          "form": "10-Q",
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/0001467373-26-000057-index.htm"
         },
         "eps_diluted": {
-          "value": 3.29,
+          "value": 4.06,
           "unit": "USD/shares",
-          "period_start": "2026-06-01",
-          "period_end": "2026-08-31",
-          "prior_value": 2.25,
-          "prior_period_end": "2025-08-31",
-          "yoy_pct": 46.2,
+          "period_start": "2026-09-01",
+          "period_end": "2026-11-30",
+          "prior_value": 3.54,
+          "prior_period_end": "2025-11-30",
+          "yoy_pct": 14.7,
           "concept": "us-gaap:EarningsPerShareDiluted",
-          "form": "10-K",
-          "filed": "2026-10-16",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000049/0001467373-26-000049-index.htm"
+          "form": "10-Q",
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/0001467373-26-000057-index.htm"
         }
       },
       "latest_annual": {
@@ -11938,7 +11978,7 @@
       "cik": "0000796343",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000796343.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-08-28",
         "revenue": {
@@ -12056,7 +12096,7 @@
       "cik": "0000917251",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000917251.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -12174,7 +12214,7 @@
       "cik": "0000006281",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006281.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-08-01",
         "revenue": {
@@ -12292,7 +12332,7 @@
       "cik": "0000008670",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000008670.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -12386,7 +12426,7 @@
       "cik": "0000769397",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000769397.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -12504,7 +12544,7 @@
       "cik": "0001703056",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001703056.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -12622,7 +12662,7 @@
       "cik": "0001736297",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001736297.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -12740,7 +12780,7 @@
       "cik": "0000006951",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-07-26",
         "revenue": {
@@ -12858,7 +12898,7 @@
       "cik": "0001280263",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001280263.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -12976,7 +13016,7 @@
       "cik": "0001018724",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -13094,7 +13134,7 @@
       "cik": "0001596532",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001596532.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -13212,7 +13252,7 @@
       "cik": "0001144879",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001144879.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-08-31",
         "revenue": {
@@ -13330,7 +13370,7 @@
       "cik": "0001828108",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001828108.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -13448,7 +13488,7 @@
       "cik": "0001730168",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001730168.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-08-02",
         "revenue": {
@@ -13505,32 +13545,32 @@
         }
       },
       "latest_annual": {
-        "period_end": "2025-11-02",
+        "period_end": "2026-11-01",
         "revenue": {
-          "value": 63887000000,
+          "value": 106531000000,
           "unit": "USD",
-          "period_start": "2024-11-04",
-          "period_end": "2025-11-02",
-          "prior_value": 51574000000,
-          "prior_period_end": "2024-11-03",
-          "yoy_pct": 23.9,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 63887000000,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": 66.7,
           "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/0001730168-25-000121-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm"
         },
         "operating_income": {
-          "value": 25484000000,
+          "value": 54742000000,
           "unit": "USD",
-          "period_start": "2024-11-04",
-          "period_end": "2025-11-02",
-          "prior_value": 13463000000,
-          "prior_period_end": "2024-11-03",
-          "yoy_pct": 89.3,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 25484000000,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": 114.8,
           "concept": "us-gaap:OperatingIncomeLoss",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/0001730168-25-000121-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm"
         },
         "net_income": {
           "value": 5895000000,
@@ -13546,17 +13586,17 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016824000139/0001730168-24-000139-index.htm"
         },
         "eps_diluted": {
-          "value": 4.77,
+          "value": 9.31,
           "unit": "USD/shares",
-          "period_start": "2024-11-04",
-          "period_end": "2025-11-02",
-          "prior_value": 1.23,
-          "prior_period_end": "2024-11-03",
-          "yoy_pct": 287.8,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 4.77,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": 95.2,
           "concept": "us-gaap:EarningsPerShareDiluted",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/0001730168-25-000121-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.htm"
         }
       }
     },
@@ -13566,7 +13606,7 @@
       "cik": "0000018230",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000018230.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -13684,7 +13724,7 @@
       "cik": "0000851205",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000851205.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-04",
         "revenue": {
@@ -13802,7 +13842,7 @@
       "cik": "0001819989",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001819989.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -13920,7 +13960,7 @@
       "cik": "0001030894",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001030894.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -14038,7 +14078,7 @@
       "cik": "0001679788",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001679788.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -14156,7 +14196,7 @@
       "cik": "0001839341",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001839341.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -14274,47 +14314,47 @@
       "cik": "0000909832",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000909832.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
-        "period_end": "2026-05-10",
+        "period_end": "2026-11-22",
         "revenue": {
-          "value": 70527000000,
+          "value": 75767000000,
           "unit": "USD",
-          "period_start": "2026-02-16",
-          "period_end": "2026-05-10",
-          "prior_value": 63205000000,
-          "prior_period_end": "2025-05-11",
-          "yoy_pct": 11.6,
+          "period_start": "2026-08-31",
+          "period_end": "2026-11-22",
+          "prior_value": 67307000000,
+          "prior_period_end": "2025-11-23",
+          "yoy_pct": 12.6,
           "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
           "form": "10-Q",
-          "filed": "2026-06-03",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm"
         },
         "operating_income": {
-          "value": 2815000000,
+          "value": 2920000000,
           "unit": "USD",
-          "period_start": "2026-02-16",
-          "period_end": "2026-05-10",
-          "prior_value": 2530000000,
-          "prior_period_end": "2025-05-11",
-          "yoy_pct": 11.3,
+          "period_start": "2026-08-31",
+          "period_end": "2026-11-22",
+          "prior_value": 2463000000,
+          "prior_period_end": "2025-11-23",
+          "yoy_pct": 18.6,
           "concept": "us-gaap:OperatingIncomeLoss",
           "form": "10-Q",
-          "filed": "2026-06-03",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm"
         },
         "net_income": {
-          "value": 2192000000,
+          "value": 2514000000,
           "unit": "USD",
-          "period_start": "2026-02-16",
-          "period_end": "2026-05-10",
-          "prior_value": 1903000000,
-          "prior_period_end": "2025-05-11",
-          "yoy_pct": 15.2,
+          "period_start": "2026-08-31",
+          "period_end": "2026-11-22",
+          "prior_value": 2001000000,
+          "prior_period_end": "2025-11-23",
+          "yoy_pct": 25.6,
           "concept": "us-gaap:NetIncomeLoss",
           "form": "10-Q",
-          "filed": "2026-06-03",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/0000909832-26-000051-index.htm"
+          "filed": "2026-12-16",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/0000909832-26-000185-index.htm"
         },
         "eps_diluted": {
           "value": 0.68,
@@ -14392,7 +14432,7 @@
       "cik": "0001807794",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -14510,7 +14550,7 @@
       "cik": "0001769628",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001769628.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -14628,7 +14668,7 @@
       "cik": "0000858877",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000858877.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-24",
         "revenue": {
@@ -14746,7 +14786,7 @@
       "cik": "0000315189",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000315189.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-08-02",
         "revenue": {
@@ -14803,19 +14843,19 @@
         }
       },
       "latest_annual": {
-        "period_end": "2025-11-02",
+        "period_end": "2026-11-01",
         "revenue": {
-          "value": 45684000000,
+          "value": 47704000000,
           "unit": "USD",
-          "period_start": "2024-10-28",
-          "period_end": "2025-11-02",
-          "prior_value": 51716000000,
-          "prior_period_end": "2024-10-27",
-          "yoy_pct": -11.7,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 45684000000,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": 4.4,
           "concept": "us-gaap:Revenues",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/0001104659-25-122321-index.htm"
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465926138268/0001104659-26-138268-index.htm"
         },
         "operating_income": {
           "value": 9039000000,
@@ -14831,30 +14871,30 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000155837024016169/0001558370-24-016169-index.htm"
         },
         "net_income": {
-          "value": 5027000000,
+          "value": 4860000000,
           "unit": "USD",
-          "period_start": "2024-10-28",
-          "period_end": "2025-11-02",
-          "prior_value": 7100000000,
-          "prior_period_end": "2024-10-27",
-          "yoy_pct": -29.2,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 5027000000,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": -3.3,
           "concept": "us-gaap:NetIncomeLoss",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/0001104659-25-122321-index.htm"
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465926138268/0001104659-26-138268-index.htm"
         },
         "eps_diluted": {
-          "value": 18.5,
+          "value": 17.95,
           "unit": "USD/shares",
-          "period_start": "2024-10-28",
-          "period_end": "2025-11-02",
-          "prior_value": 25.62,
-          "prior_period_end": "2024-10-27",
-          "yoy_pct": -27.8,
+          "period_start": "2025-11-03",
+          "period_end": "2026-11-01",
+          "prior_value": 18.5,
+          "prior_period_end": "2025-11-02",
+          "yoy_pct": -3,
           "concept": "us-gaap:EarningsPerShareDiluted",
           "form": "10-K",
-          "filed": "2025-12-18",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465925122321/0001104659-25-122321-index.htm"
+          "filed": "2026-12-17",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/315189/000110465926138268/0001104659-26-138268-index.htm"
         }
       }
     },
@@ -14864,7 +14904,7 @@
       "cik": "0001652044",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -14982,7 +15022,7 @@
       "cik": "0001653482",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001653482.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -15100,7 +15140,7 @@
       "cik": "0001720424",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001720424.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -15194,7 +15234,7 @@
       "cik": "0001964789",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001964789.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -15312,7 +15352,7 @@
       "cik": "0001980994",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001980994.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-03-31",
         "revenue": null,
@@ -15382,7 +15422,7 @@
       "cik": "0001048268",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001048268.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-30",
         "revenue": {
@@ -15500,7 +15540,7 @@
       "cik": "0001642896",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001642896.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -15618,7 +15658,7 @@
       "cik": "0001878848",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001878848.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -15736,7 +15776,7 @@
       "cik": "0000019617",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000019617.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -15830,7 +15870,7 @@
       "cik": "0000059478",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000059478.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -15924,7 +15964,7 @@
       "cik": "0000855658",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000855658.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-03",
         "revenue": {
@@ -16042,7 +16082,7 @@
       "cik": "0001397187",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001397187.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-11-01",
         "revenue": {
@@ -16160,7 +16200,7 @@
       "cik": "0001910139",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001910139.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-26",
         "revenue": {
@@ -16278,7 +16318,7 @@
       "cik": "0001441816",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001441816.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -16396,7 +16436,7 @@
       "cik": "0001326801",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001326801.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -16514,7 +16554,7 @@
       "cik": "0000067347",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000067347.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -16632,7 +16672,7 @@
       "cik": "0000789019",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -16750,7 +16790,7 @@
       "cik": "0001050446",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001050446.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -16864,64 +16904,64 @@
     },
     "MU": {
       "market": "US",
-      "company": "Micron Technology, Inc.",
+      "company": "MICRON TECHNOLOGY INC",
       "cik": "0000723125",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
-        "period_end": "2026-05-28",
+        "period_end": "2026-12-03",
         "revenue": {
-          "value": 41456000000,
+          "value": 63613000000,
           "unit": "USD",
-          "period_start": "2026-02-27",
-          "period_end": "2026-05-28",
-          "prior_value": 9301000000,
-          "prior_period_end": "2025-05-29",
-          "yoy_pct": 345.7,
+          "period_start": "2026-09-04",
+          "period_end": "2026-12-03",
+          "prior_value": 13643000000,
+          "prior_period_end": "2025-11-27",
+          "yoy_pct": 366.3,
           "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
           "form": "10-Q",
-          "filed": "2026-06-25",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/0000723125-26-000015-index.htm"
+          "filed": "2026-12-18",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.htm"
         },
         "operating_income": {
-          "value": 33318000000,
+          "value": 52763000000,
           "unit": "USD",
-          "period_start": "2026-02-27",
-          "period_end": "2026-05-28",
-          "prior_value": 2169000000,
-          "prior_period_end": "2025-05-29",
-          "yoy_pct": 1436.1,
+          "period_start": "2026-09-04",
+          "period_end": "2026-12-03",
+          "prior_value": 6136000000,
+          "prior_period_end": "2025-11-27",
+          "yoy_pct": 759.9,
           "concept": "us-gaap:OperatingIncomeLoss",
           "form": "10-Q",
-          "filed": "2026-06-25",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/0000723125-26-000015-index.htm"
+          "filed": "2026-12-18",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.htm"
         },
         "net_income": {
-          "value": 28243000000,
+          "value": 47211000000,
           "unit": "USD",
-          "period_start": "2026-02-27",
-          "period_end": "2026-05-28",
-          "prior_value": 1885000000,
-          "prior_period_end": "2025-05-29",
-          "yoy_pct": 1398.3,
+          "period_start": "2026-09-04",
+          "period_end": "2026-12-03",
+          "prior_value": 5240000000,
+          "prior_period_end": "2025-11-27",
+          "yoy_pct": 801,
           "concept": "us-gaap:NetIncomeLoss",
           "form": "10-Q",
-          "filed": "2026-06-25",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/0000723125-26-000015-index.htm"
+          "filed": "2026-12-18",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.htm"
         },
         "eps_diluted": {
-          "value": 24.67,
+          "value": 41.19,
           "unit": "USD/shares",
-          "period_start": "2026-02-27",
-          "period_end": "2026-05-28",
-          "prior_value": 1.68,
-          "prior_period_end": "2025-05-29",
-          "yoy_pct": 1368.5,
+          "period_start": "2026-09-04",
+          "period_end": "2026-12-03",
+          "prior_value": 4.6,
+          "prior_period_end": "2025-11-27",
+          "yoy_pct": 795.4,
           "concept": "us-gaap:EarningsPerShareDiluted",
           "form": "10-Q",
-          "filed": "2026-06-25",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/0000723125-26-000015-index.htm"
+          "filed": "2026-12-18",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.htm"
         }
       },
       "latest_annual": {
@@ -16986,7 +17026,7 @@
       "cik": "0001513845",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001513845.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": null,
       "latest_annual": {
         "period_end": "2023-12-31",
@@ -17050,7 +17090,7 @@
       "cik": "0001045810",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-25",
         "revenue": {
@@ -17168,7 +17208,7 @@
       "cik": "0001852131",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001852131.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-02",
         "revenue": {
@@ -17286,7 +17326,7 @@
       "cik": "0001097864",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001097864.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-02",
         "revenue": {
@@ -17404,7 +17444,7 @@
       "cik": "0001816581",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001816581.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -17518,11 +17558,11 @@
     },
     "PANW": {
       "market": "US",
-      "company": "PALO ALTO NETWORKS, INC",
+      "company": "Palo Alto Networks Inc",
       "cik": "0001327567",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001327567.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -17640,7 +17680,7 @@
       "cik": "0001114995",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001114995.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -17758,7 +17798,7 @@
       "cik": "0000080420",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000080420.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -17876,7 +17916,7 @@
       "cik": "0000804328",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000804328.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-28",
         "revenue": {
@@ -17990,11 +18030,11 @@
     },
     "RKLB": {
       "market": "US",
-      "company": "ROCKET LAB CORP",
+      "company": "Rocket Lab Corporation",
       "cik": "0001819994",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001819994.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -18112,7 +18152,7 @@
       "cik": "0001024478",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001024478.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-30",
         "revenue": {
@@ -18230,7 +18270,7 @@
       "cik": "0001583708",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001583708.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -18348,7 +18388,7 @@
       "cik": "0001832483",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001832483.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -18466,7 +18506,7 @@
       "cik": "0001822966",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001822966.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -18584,7 +18624,7 @@
       "cik": "0001837240",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001837240.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-27",
         "revenue": {
@@ -18702,7 +18742,7 @@
       "cik": "0000097210",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097210.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-27",
         "revenue": {
@@ -18820,7 +18860,7 @@
       "cik": "0000931427",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000931427.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": null,
       "latest_annual": null
     },
@@ -18830,7 +18870,7 @@
       "cik": "0001756262",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001756262.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -18948,7 +18988,7 @@
       "cik": "0001318605",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001318605.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19066,7 +19106,7 @@
       "cik": "0000097476",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097476.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19184,7 +19224,7 @@
       "cik": "0000731766",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000731766.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19302,7 +19342,7 @@
       "cik": "0001403161",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001403161.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-06-30",
         "revenue": {
@@ -19396,7 +19436,7 @@
       "cik": "0001607678",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001607678.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19514,7 +19554,7 @@
       "cik": "0001674101",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001674101.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19632,7 +19672,7 @@
       "cik": "0000104169",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000104169.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-31",
         "revenue": {
@@ -19738,7 +19778,7 @@
       "cik": "0001083301",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001083301.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19856,7 +19896,7 @@
       "cik": "0002042022",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002042022.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-09-30",
         "revenue": {
@@ -19974,7 +20014,7 @@
       "cik": "0000877212",
       "source": "SEC EDGAR XBRL companyfacts",
       "source_api_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000877212.json",
-      "fetched_at": "2026-12-14T09:06:50.522Z",
+      "fetched_at": "2026-12-20T23:48:11.204Z",
       "latest_quarter": {
         "period_end": "2026-10-03",
         "revenue": {
