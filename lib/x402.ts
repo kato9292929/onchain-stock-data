@@ -18,6 +18,7 @@ import type {
 import type { PaymentOption } from "@x402/core/http";
 import type { Network, Price } from "@x402/core/types";
 import { registerExactEvmScheme } from "@x402/evm/exact/server";
+import type { L402PriceKey } from "./l402-prices";
 import { registerExactSvmScheme } from "@x402/svm/exact/server";
 import { createFacilitatorConfig, facilitator } from "@coinbase/x402";
 import {
@@ -515,6 +516,107 @@ export function assertSolanaUsdcAndJpyc(rc: RouteConfig, units: string, jpyc: st
     Object.keys(price.extra ?? {}).length === 3 &&
     j.extra === undefined;
   if (!ok) throw new Error(`[x402 safety] JPYC leg must be ${jpyc} JPYC on ${POLYGON_NETWORK} to ${PAY_TO_POLYGON_JPYC}, got ${JSON.stringify(j)}`);
+}
+
+// ── USDC on Base and on Polygon (EIP-3009, settled by CDP), the third and fourth legs ─────────────────
+// Restored to every paid route on 2026-12-25 (the owner's work order "every paid route on every chain"). Base
+// had been withdrawn in 2026-09 because CDP could not settle it (docs/facilitator-design.md §4); CDP has been
+// settling the JPYC leg on Polygon since 2026-12-07 with the same account. Both legs stay AFTER Solana USDC
+// and JPYC: a client that takes accepts[0] keeps paying on Solana, and JPYC keeps its index.
+export const ASSET_POLYGON_USDC = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+/** Circle USDC's EIP-712 domain on Base and on Polygon (FiatTokenV2: name "USD Coin", version "2"). */
+export const USDC_EIP712_EXTRA = { name: "USD Coin", version: "2" } as const;
+/**
+ * Base USDC is received at the owner's Base wallet, fixed in code like the Polygon wallet: a typo in an environment
+ * variable must not move money (PAY_TO_BASE still reads WALLET_ADDRESS_BASE, for the unused dual-leg builder).
+ */
+export const PAY_TO_BASE_USDC = "0xC67d94504696960bA0f2e7C3FeE703950734c00A";
+/** Polygon USDC is received where Polygon JPYC is (the JPYC gateway's wallet, fixed in code). */
+export const PAY_TO_POLYGON_USDC = PAY_TO_POLYGON_JPYC;
+export const EVM_USDC_MAX_TIMEOUT_SECONDS = 300;
+
+export type EvmUsdcNetwork = typeof BASE_NETWORK | typeof POLYGON_NETWORK;
+export const evmUsdcAsset = (network: EvmUsdcNetwork) => (network === BASE_NETWORK ? ASSET_BASE_USDC : ASSET_POLYGON_USDC);
+export const evmUsdcPayTo = (network: EvmUsdcNetwork) => (network === BASE_NETWORK ? PAY_TO_BASE_USDC : PAY_TO_POLYGON_USDC);
+
+/** USDC on Base or Polygon at `units` (6 decimals), the same atomic amount as the Solana leg. */
+export function evmUsdcLeg(network: EvmUsdcNetwork, units: string): PaymentOption {
+  return {
+    scheme: "exact",
+    network,
+    payTo: evmUsdcPayTo(network),
+    price: { amount: units, asset: evmUsdcAsset(network), extra: { ...USDC_EIP712_EXTRA } },
+    maxTimeoutSeconds: EVM_USDC_MAX_TIMEOUT_SECONDS,
+    // No `extra.resource`, as on the JPYC leg: CDP's verify rejects a payload carrying it.
+  };
+}
+
+/** How a leg is paid, for the records and the descriptor. null: none of the five. */
+export type PayMethod = "solana-usdc" | "base-usdc" | "polygon-usdc" | "polygon-jpyc" | "l402";
+export function legMethod(leg: { network?: unknown; asset?: unknown } | Pick<PaymentOption, "network" | "price">): Exclude<PayMethod, "l402"> | null {
+  const network = String((leg as { network?: unknown }).network ?? "");
+  const p = (leg as { price?: unknown }).price;
+  const asset = String((typeof p === "object" && p !== null ? (p as { asset?: unknown }).asset : (leg as { asset?: unknown }).asset) ?? "").toLowerCase();
+  if (network === SOLANA_NETWORK && asset === ASSET_SOLANA_USDC.toLowerCase()) return "solana-usdc";
+  if (network === BASE_NETWORK && asset === ASSET_BASE_USDC.toLowerCase()) return "base-usdc";
+  if (network === POLYGON_NETWORK && asset === ASSET_POLYGON_USDC.toLowerCase()) return "polygon-usdc";
+  if (network === POLYGON_NETWORK && asset === ASSET_POLYGON_JPYC.toLowerCase()) return "polygon-jpyc";
+  return null;
+}
+
+/**
+ * Safety valve for the every-chain route: exactly four accepts, in this order — Solana USDC at `units` (FIRST:
+ * the default client picks accepts[0]), JPYC on Polygon at `jpyc`, USDC on Base at `units` to PAY_TO_BASE_USDC, USDC
+ * on Polygon at `units` to the JPYC gateway's wallet. Throws at import, so a drift fails closed.
+ */
+export function assertEveryChain(rc: RouteConfig, units: string, jpyc: string): void {
+  const raw = rc.accepts;
+  const accepts: PaymentOption[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  if (accepts.length !== 4) throw new Error(`[x402 safety] expected 4 accepts, got ${accepts.length}`);
+  assertSolanaUsdcAndJpyc({ ...rc, accepts: accepts.slice(0, 2) }, units, jpyc);
+  for (const [i, network] of [[2, BASE_NETWORK], [3, POLYGON_NETWORK]] as const) {
+    const l = accepts[i];
+    const price = l.price as { amount?: unknown; asset?: unknown; extra?: Record<string, unknown> };
+    const ok =
+      l.scheme === "exact" &&
+      l.network === network &&
+      typeof l.payTo === "string" && /^0x[0-9a-fA-F]{40}$/.test(l.payTo) &&
+      l.payTo === evmUsdcPayTo(network) &&
+      l.maxTimeoutSeconds === EVM_USDC_MAX_TIMEOUT_SECONDS &&
+      typeof price === "object" && price !== null &&
+      price.asset === evmUsdcAsset(network) &&
+      price.amount === units &&
+      price.extra?.name === USDC_EIP712_EXTRA.name &&
+      price.extra?.version === USDC_EIP712_EXTRA.version &&
+      Object.keys(price.extra ?? {}).length === 2 &&
+      l.extra === undefined;
+    if (!ok) throw new Error(`[x402 safety] USDC leg ${i} must be ${units} on ${network} to ${evmUsdcPayTo(network)}, got ${JSON.stringify(l)}`);
+  }
+}
+
+/**
+ * The nine paid routes and their prices on every chain, for the pages that list them (/docs, the MCP server's
+ * instructions). The routes charge from the same constants; the Lightning key is lib/l402-prices'.
+ */
+const usdcOf = (units: string) => String(Number(units) / 1e6);
+export const PAID_ROUTES: readonly { path: string; usdc: string; jpyc: string; l402: L402PriceKey }[] = [
+  { path: "/api/edinet/company/{code}", usdc: usdcOf(EDINET_PRICE_UNITS.company), jpyc: EDINET_PRICE_JPYC.company, l402: "company" },
+  { path: "/api/edinet/financials/{code}", usdc: usdcOf(EDINET_PRICE_UNITS.financials), jpyc: EDINET_PRICE_JPYC.financials, l402: "financials" },
+  { path: "/api/edinet/{code}", usdc: String(PER_CALL_PRICE.usdc), jpyc: EDINET_PRICE_JPYC.large_holdings, l402: "large_holdings" },
+  { path: "/api/edinet/signals?date=YYYY-MM-DD", usdc: String(THEME_CALL_PRICE.usdc), jpyc: EDINET_PRICE_JPYC.signals, l402: "signals" },
+  { path: "/api/edinet/filings?date=YYYY-MM-DD", usdc: usdcOf(EDINET_PRICE_UNITS.filings), jpyc: EDINET_PRICE_JPYC.filings, l402: "filings" },
+  { path: "/api/solana-stocks/{ticker}?view=full", usdc: US_PRICE.stock.usdc, jpyc: US_PRICE.stock.jpyc, l402: "us_stock" },
+  { path: "/api/solana-stocks/signals?date=YYYY-MM-DD", usdc: US_PRICE.signals.usdc, jpyc: US_PRICE.signals.jpyc, l402: "us_signals" },
+  { path: "/api/neocloud/{ticker}?view=full", usdc: String(PER_CALL_PRICE.usdc), jpyc: PER_CALL_PRICE_JPYC, l402: "neocloud" },
+  { path: "/api/neocloud/digest?view=full", usdc: String(PER_CALL_PRICE.usdc), jpyc: PER_CALL_PRICE_JPYC, l402: "neocloud_digest" },
+];
+
+/** One line per paid route: USDC on Solana, Base or Polygon; JPYC on Polygon; sats over Lightning when offered. */
+export function paidRouteLines(sats: (key: L402PriceKey) => number | null): string[] {
+  return PAID_ROUTES.map((r) => {
+    const s = sats(r.l402);
+    return `${r.path}: ${r.usdc} USDC (Solana, Base or Polygon), ${r.jpyc} JPYC (Polygon)${s != null ? `, ${s} sats (Lightning, L402)` : ""}`;
+  });
 }
 
 export function buildRouteConfig(

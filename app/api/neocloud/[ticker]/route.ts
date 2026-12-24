@@ -44,11 +44,12 @@ const paidGet = withSolanaUsdcMicroPaywallAt(
   {
     units: PER_CALL_PRICE.base_units,
     jpyc: PER_CALL_PRICE_JPYC,
+    l402: "neocloud", // also sold over Lightning (L402), lib/l402-prices
     extensions: OSD_DISCOVERY.neocloud_company(),
     description:
       "One neocloud company in one call: every disclosed number over time (contracted and energized MW, backlog / " +
       "RPO, revenue and capex guidance, financing, key contracts) with the filing URL and date of each, and " +
-      "its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Request with ?view=full; fields: /docs.",
+      "its recent filings. 0.001 USDC on Solana/Base/Polygon or 0.15 JPYC. Request with ?view=full; fields: /docs.",
     resourceOf: (req) => `/api/neocloud/${encodeURIComponent(tickerOf(req))}?view=full`,
   },
 );

@@ -30,7 +30,7 @@ export const PIPELINE = "osd-us-off-hours-signals-v1";
 
 /** The paid route's description (CDP: 500 characters at most). */
 export const SIGNALS_DESCRIPTION =
-  "SEC filings made public while the US market was closed (before 9:30, after 16:00 ET, weekends, NYSE holidays) on companies with a Solana stock token (xStocks / Ondo / Backpack), for one New York date (date=YYYY-MM-DD): new 13Ds, 13D/As up 2+ points, tender offers, 8-Ks with key items. Each with its token mints, publication time and the next open. A date with none is free. 0.01 USDC on Solana or 1.5 JPYC on Polygon.";
+  "SEC filings made public while the US market was closed (before 9:30, after 16:00 ET, weekends, NYSE holidays) on companies with a Solana stock token (xStocks / Ondo / Backpack), for one New York date (date=YYYY-MM-DD): new 13Ds, 13D/As up 2+ points, tender offers, 8-Ks with key items. Each with its token mints, publication time and the next open. A date with none is free. 0.01 USDC on Solana/Base/Polygon or 1.5 JPYC.";
 
 
 export function rulesOut() {

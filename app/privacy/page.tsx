@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-6">
           <li>Hosting: Vercel</li>
           <li>Storage of payment records: Upstash (Redis)</li>
-          <li>Payment verification and execution: PayAI (USDC on Solana), Coinbase Developer Platform (JPYC on Polygon)</li>
+          <li>Payment verification and execution: PayAI (USDC on Solana), Coinbase Developer Platform (USDC on Base and Polygon, JPYC on Polygon)</li>
           <li>Payment checks: Helius, a Solana node (RPC) provider (we send it the payment&apos;s transaction ID)</li>
           <li>Data source: EDINET, Financial Services Agency of Japan (no User information is sent)</li>
           <li>Blockchains: Solana, Polygon</li>

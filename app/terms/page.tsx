@@ -43,7 +43,7 @@ export default function TermsPage() {
           items={[
             <>The fee for a paid API is the amount shown in its 402 response and at <A href={X402_JSON} />.</>,
             "Payments are signed by the User with the User's own wallet and made on a blockchain. We do not hold the User's private keys or funds.",
-            "Payments are verified and executed through payment services (facilitators): PayAI for USDC on Solana, and Coinbase Developer Platform for JPYC on Polygon.",
+            "Payments are verified and executed through payment services (facilitators): PayAI for USDC on Solana, and Coinbase Developer Platform for USDC on Base and Polygon and JPYC on Polygon. Lightning (L402) payments are made directly to our Lightning address, with no facilitator.",
             "A payment completed on a blockchain cannot be cancelled or refunded. However, a request that fails before the data is delivered is not charged.",
             "Blockchain fees, wallet management and wallet security are the User's responsibility.",
           ]}

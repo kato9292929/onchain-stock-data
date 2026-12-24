@@ -6,7 +6,8 @@ import {
 } from "@/lib/data";
 import { readExternalCatalysts } from "@/lib/external-catalysts";
 import { buildScoreboard, ARTICLE_TITLES } from "@/lib/physical-ai-scoreboard";
-import { PUBLIC_BASE_URL } from "@/lib/x402";
+import { PUBLIC_BASE_URL, paidRouteLines } from "@/lib/x402";
+import { offeredSats } from "@/lib/l402";
 import { freeBody, resolveToken } from "@/lib/solana-stocks";
 import { getEarningsDates, nextEarningsOf } from "@/lib/company-record";
 import { loadRecords } from "@/lib/solana-stocks-load";
@@ -500,6 +501,11 @@ const handler = createMcpHandler(
   },
   {
     serverInfo: { name: "onchain-stock-data", version: "0.3.0" },
+    instructions: [
+      "Every tool here is free and read-only. Per-company facts are sold per call over HTTP, no account:",
+      ...paidRouteLines(offeredSats).map((l) => `- ${PUBLIC_BASE_URL}${l}`),
+      "x402: the 402 lists USDC on Solana first, then JPYC on Polygon, USDC on Base and USDC on Polygon. Lightning: send 'Authorization: L402' for an invoice. Details: /.well-known/x402.json and /docs.",
+    ].join("\n"),
   },
 );
 

@@ -21,6 +21,12 @@ import {
   PAY_TO_POLYGON_JPYC,
   POLYGON_NETWORK,
   jpycAtomic,
+  BASE_NETWORK,
+  EVM_USDC_MAX_TIMEOUT_SECONDS,
+  USDC_EIP712_EXTRA,
+  evmUsdcAsset,
+  evmUsdcPayTo,
+  type EvmUsdcNetwork,
   resourceUrl,
   SOLANA_NETWORK,
 } from "@/lib/x402";
@@ -88,6 +94,30 @@ function jpycLeg(resourcePath: string, jpyc: string): AcceptLeg {
   };
 }
 
+/** USDC on Base or Polygon (EIP-3009, settled by CDP) — the values the route's 402 carries (lib/x402 evmUsdcLeg). */
+function evmUsdcDescriptorLeg(network: EvmUsdcNetwork, resourcePath: string, units: string): AcceptLeg {
+  return {
+    scheme: "exact",
+    network,
+    amount: units,
+    asset: evmUsdcAsset(network),
+    payTo: evmUsdcPayTo(network),
+    resource: resourceUrl(resourcePath),
+    maxTimeoutSeconds: EVM_USDC_MAX_TIMEOUT_SECONDS,
+    extra: { ...USDC_EIP712_EXTRA },
+  };
+}
+
+/** Every chain a paid route takes, in the 402's order: Solana USDC, JPYC on Polygon, USDC on Base, USDC on Polygon. */
+function everyChain(resourcePath: string, units: string, jpyc: string): AcceptLeg[] {
+  return [
+    ...solanaOnlyLeg(resourcePath, units),
+    jpycLeg(resourcePath, jpyc),
+    evmUsdcDescriptorLeg(BASE_NETWORK, resourcePath, units),
+    evmUsdcDescriptorLeg(POLYGON_NETWORK, resourcePath, units),
+  ];
+}
+
 /** The $0.01 surface, in atomic USDC. */
 const ALPHA_PRICE_UNITS = usdToBaseUnits(0.01);
 
@@ -100,7 +130,7 @@ export function GET(): NextResponse {
     version: 2,
     name: "Onchain Stock Data",
     description:
-      "Per-company facts for AI agents, paid per call over x402 with no account: Japanese companies' EDINET filings (company details, financials, large shareholding reports, one day's filings) and US / tokenized-stock disclosures (SEC filings, XBRL financials, neocloud numbers). Every paid endpoint takes USDC on Solana (exact, settled by PayAI) or JPYC on Polygon (exact EIP-3009, settled by CDP), at 1 USDC = 150 JPYC. Searching, lists and anything with a judgment (selections, conditions, verdicts, themes) is free: the MCP server and the JSON endpoints under `free_endpoints`. Not investment advice.",
+      "Per-company facts for AI agents, paid per call over x402 with no account: Japanese companies' EDINET filings (company details, financials, large shareholding reports, one day's filings) and US / tokenized-stock disclosures (SEC filings, XBRL financials, neocloud numbers). Every paid endpoint takes USDC on Solana (exact, settled by PayAI), USDC on Base or Polygon and JPYC on Polygon (exact EIP-3009, settled by CDP), at 1 USDC = 150 JPYC, and bitcoin over Lightning (L402, see `l402`). Searching, lists and anything with a judgment (selections, conditions, verdicts, themes) is free: the MCP server and the JSON endpoints under `free_endpoints`. Not investment advice.",
     operator: "x402 Inc.",
     region: "APAC",
     base_url: PUBLIC_BASE_URL,
@@ -112,7 +142,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: [...solanaOnlyLeg("/api/edinet/:code", PER_CALL_PRICE.base_units), jpycLeg("/api/edinet/:code", EDINET_PRICE_JPYC.large_holdings)],
+        accepts: everyChain("/api/edinet/:code", PER_CALL_PRICE.base_units, EDINET_PRICE_JPYC.large_holdings),
       },
       {
         path: "/api/edinet/signals?date=YYYY-MM-DD",
@@ -121,7 +151,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: [...solanaOnlyLeg("/api/edinet/signals", THEME_CALL_PRICE.base_units), jpycLeg("/api/edinet/signals", EDINET_PRICE_JPYC.signals)],
+        accepts: everyChain("/api/edinet/signals", THEME_CALL_PRICE.base_units, EDINET_PRICE_JPYC.signals),
       },
       {
         path: "/api/edinet/company/:code",
@@ -130,10 +160,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: [
-          ...solanaOnlyLeg("/api/edinet/company/:code", EDINET_PRICE_UNITS.company),
-          jpycLeg("/api/edinet/company/:code", EDINET_PRICE_JPYC.company),
-        ],
+        accepts: everyChain("/api/edinet/company/:code", EDINET_PRICE_UNITS.company, EDINET_PRICE_JPYC.company),
       },
       {
         path: "/api/edinet/financials/:code",
@@ -142,7 +169,7 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: [...solanaOnlyLeg("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials), jpycLeg("/api/edinet/financials/:code", EDINET_PRICE_JPYC.financials)],
+        accepts: everyChain("/api/edinet/financials/:code", EDINET_PRICE_UNITS.financials, EDINET_PRICE_JPYC.financials),
       },
       {
         path: "/api/edinet/filings?date=YYYY-MM-DD",
@@ -151,42 +178,42 @@ export function GET(): NextResponse {
         service_name: SERVICE_NAME,
         tags: EDINET_TAGS,
         keywords: EDINET_KEYWORDS,
-        accepts: [...solanaOnlyLeg("/api/edinet/filings", EDINET_PRICE_UNITS.filings), jpycLeg("/api/edinet/filings", EDINET_PRICE_JPYC.filings)],
+        accepts: everyChain("/api/edinet/filings", EDINET_PRICE_UNITS.filings, EDINET_PRICE_JPYC.filings),
       },
       {
         path: "/api/neocloud/:ticker?view=full",
         method: "GET",
         description:
-          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), and its recent filings. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
-        accepts: [...solanaOnlyLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/neocloud/:ticker?view=full", PER_CALL_PRICE_JPYC)],
+          "One neocloud company (US 18 / JP 5) in one call: every disclosed number over time — contracted and energized MW, backlog / RPO, revenue and capex guidance, financing, key contracts — each with its filing URL and date (SEC EDGAR / TDnet, no estimates), and its recent filings. 0.001 USDC on Solana/Base/Polygon or 0.15 JPYC. Field reference: /docs.",
+        accepts: everyChain("/api/neocloud/:ticker?view=full", PER_CALL_PRICE.base_units, PER_CALL_PRICE_JPYC),
       },
       {
         path: "/api/neocloud/digest?view=full",
         method: "GET",
         description:
-          "The last 7 days of neocloud disclosures: each company's filings with URLs, the summaries recorded from them, and every newly recorded number beside the previous one. 0.001 USDC on Solana or 0.15 JPYC on Polygon. Field reference: /docs.",
-        accepts: [...solanaOnlyLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE.base_units), jpycLeg("/api/neocloud/digest?view=full", PER_CALL_PRICE_JPYC)],
+          "The last 7 days of neocloud disclosures: each company's filings with URLs, the summaries recorded from them, and every newly recorded number beside the previous one. 0.001 USDC on Solana/Base/Polygon or 0.15 JPYC. Field reference: /docs.",
+        accepts: everyChain("/api/neocloud/digest?view=full", PER_CALL_PRICE.base_units, PER_CALL_PRICE_JPYC),
       },
       {
         path: "/api/solana-stocks/:ticker?view=full",
         method: "GET",
         description: SOLANA_STOCKS_PAID_DESCRIPTION,
-        accepts: [...solanaOnlyLeg("/api/solana-stocks/:ticker?view=full", US_PRICE.stock.units), jpycLeg("/api/solana-stocks/:ticker?view=full", US_PRICE.stock.jpyc)],
+        accepts: everyChain("/api/solana-stocks/:ticker?view=full", US_PRICE.stock.units, US_PRICE.stock.jpyc),
       },
       {
         path: "/api/solana-stocks/signals?date=YYYY-MM-DD",
         method: "GET",
         description: SOLANA_STOCKS_SIGNALS_DESCRIPTION,
-        accepts: [...solanaOnlyLeg("/api/solana-stocks/signals", US_PRICE.signals.units), jpycLeg("/api/solana-stocks/signals", US_PRICE.signals.jpyc)],
+        accepts: everyChain("/api/solana-stocks/signals", US_PRICE.signals.units, US_PRICE.signals.jpyc),
       },
     ],
 
-    // Lightning (L402) for the EDINET endpoints. Kept out of `endpoints[].accepts` (those are x402
+    // Lightning (L402) for every paid endpoint. Kept out of `endpoints[].accepts` (those are x402
     // legs only, as crawlers read them). A null price means the endpoint is not sold over Lightning yet.
     l402: {
       scheme: "L402",
       also_accepts: "LSAT",
-      how: `Opt-in: send 'Authorization: L402' (or 'LSAT') with no value to get a 402 with WWW-Authenticate: L402 macaroon="…", invoice="…". Pay the invoice, then send 'Authorization: L402 <macaroon>:<preimage hex>'. Without an Authorization header the answer is the x402 402 and no invoice is made. Nothing to deliver (unknown code, no filings) is answered free, before any invoice.`,
+      how: `Opt-in: send 'Authorization: L402' (or 'LSAT') with no value to get a 402 with WWW-Authenticate: L402 macaroon="…", invoice="…". Pay the invoice, then send 'Authorization: L402 <macaroon>:<preimage hex>'. Without an Authorization header the answer is the x402 402 and no invoice is made. Nothing to deliver (unknown code or ticker, no filings) is answered free, before any invoice.`,
       bound_to: `The macaroon is bound to the invoice's payment hash and to the exact path and query; the same credential returns the same delivery again, free, for ${L402_REFETCH_DAYS} days. Another path, a wrong preimage or an expired macaroon is 401.`,
       prices_sats: (
         [
@@ -195,6 +222,10 @@ export function GET(): NextResponse {
           ["/api/edinet/:code", "large_holdings"],
           ["/api/edinet/signals?date=YYYY-MM-DD", "signals"],
           ["/api/edinet/filings?date=YYYY-MM-DD", "filings"],
+          ["/api/solana-stocks/:ticker?view=full", "us_stock"],
+          ["/api/solana-stocks/signals?date=YYYY-MM-DD", "us_signals"],
+          ["/api/neocloud/:ticker?view=full", "neocloud"],
+          ["/api/neocloud/digest?view=full", "neocloud_digest"],
         ] as [string, L402PriceKey][]
       ).map(([path, key]) => ({ path, method: "GET", sats: offeredSats(key) })),
     },

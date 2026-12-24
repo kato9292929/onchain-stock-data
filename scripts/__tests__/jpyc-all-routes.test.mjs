@@ -67,13 +67,28 @@ test("each of the seven routes builds its two accepts at import (the safety valv
   assert.equal(x.jpycAtomic("1.5"), "1500000000000000000");
 });
 
+test("every chain (2026-12-25): Solana USDC, JPYC, then USDC on Base and on Polygon at the Solana amount; the valve holds the order", () => {
+  for (const r of ROUTES) {
+    const rc = x.buildSolanaOnlyRouteConfig(x.solanaUsdcUnits(r.usdc), "d", "/x");
+    const every = { ...rc, accepts: [...rc.accepts, x.jpycLeg(r.jpyc), x.evmUsdcLeg(x.BASE_NETWORK, r.usdc), x.evmUsdcLeg(x.POLYGON_NETWORK, r.usdc)] };
+    x.assertEveryChain(every, r.usdc, r.jpyc);
+    assert.deepEqual(every.accepts.map((l) => x.legMethod(l)), ["solana-usdc", "polygon-jpyc", "base-usdc", "polygon-usdc"]);
+    assert.equal(every.accepts[2].payTo, x.PAY_TO_BASE_USDC);
+    assert.equal(every.accepts[3].payTo, POLYGON_PAY_TO);
+    // Swapped, wrong amount, or Base first: refused at import.
+    assert.throws(() => x.assertEveryChain({ ...every, accepts: [every.accepts[0], every.accepts[1], every.accepts[3], every.accepts[2]] }, r.usdc, r.jpyc));
+    assert.throws(() => x.assertEveryChain({ ...every, accepts: [...every.accepts.slice(0, 3), x.evmUsdcLeg(x.POLYGON_NETWORK, "1")] }, r.usdc, r.jpyc));
+    assert.throws(() => x.assertEveryChain({ ...every, accepts: [every.accepts[2], ...every.accepts.slice(0, 2), every.accepts[3]] }, r.usdc, r.jpyc));
+  }
+});
+
 test("descriptions name both prices and fit CDP's 500 characters; discovery declarations are valid", () => {
   for (const [k, d] of Object.entries(EDINET_DESCRIPTIONS)) {
     assert.ok(d.length <= 500, `${k}: ${d.length}`);
-    assert.match(d, /USDC on Solana or [\d.]+ JPYC on Polygon\./, k);
+    assert.match(d, /USDC on Solana\/Base\/Polygon or [\d.]+ JPYC\./, k);
   }
   assert.ok(PAID_DESCRIPTION.length <= 500);
-  assert.match(PAID_DESCRIPTION, /0\.005 USDC on Solana or 0\.75 JPYC on Polygon/);
+  assert.match(PAID_DESCRIPTION, /0\.005 USDC on Solana\/Base\/Polygon or 0\.75 JPYC/);
   for (const [k, make] of Object.entries({ ...EDINET_DISCOVERY, ...OSD_DISCOVERY })) {
     const v = validateDiscoveryExtension(make().bazaar);
     assert.equal(v.valid, true, `${k}: ${JSON.stringify(v.errors)}`);

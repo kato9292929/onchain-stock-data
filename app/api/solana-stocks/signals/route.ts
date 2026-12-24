@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402: 0.01 USDC on Solana or 1.5 JPYC on Polygon, provisional): of one New York date, the filings on companies
+ * PAID (x402: 0.01 USDC on Solana/Base/Polygon or 1.5 JPYC, provisional): of one New York date, the filings on companies
  * with a Solana stock token that EDGAR made public while the US regular session was closed, kept by fixed rules
  * (new 13D, 13D/A up 2 points or more, tender offers, 8-Ks with the listed items) — lib/solana-stocks-signals.ts.
  *
@@ -102,6 +102,7 @@ async function paidHandler(req: NextRequest): Promise<NextResponse> {
 const paid = withSolanaUsdcMicroPaywallAt(paidHandler, {
   units: US_PRICE.signals.units,
   jpyc: US_PRICE.signals.jpyc,
+  l402: "us_signals", // also sold over Lightning (L402), lib/l402-prices
   description: DESCRIPTION,
   extensions: OSD_DISCOVERY.solana_stocks_signals(),
   // The payment names the date it buys.

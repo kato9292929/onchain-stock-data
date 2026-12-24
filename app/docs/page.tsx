@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC, PUBLIC_BASE_URL } from "@/lib/x402";
+import { PER_CALL_PRICE, PER_CALL_PRICE_JPYC, PUBLIC_BASE_URL, PAID_ROUTES } from "@/lib/x402";
+import { offeredSats } from "@/lib/l402";
 
 export const metadata = { title: "API fields — Onchain Stock Data" };
 
@@ -67,10 +68,11 @@ export default function DocsPage() {
       <Section id="payment" title="Payment">
         <Fields
           rows={[
-            ["price", `x402 exact, USDC on Solana: ${PER_CALL_PRICE.usdc} USDC per call for the per-company views; the EDINET endpoints are priced each (/.well-known/x402.json). Every paid endpoint also takes JPYC on Polygon at 1 USDC = 150 JPYC (0.15 JPYC for a 0.001 USDC call; settled by CDP, EIP-3009). The 402 names the URL requested.`],
-            ["settlement", "The body is sent as soon as the facilitator's /settle succeeds. Afterwards the settlement transaction is checked on chain with our own RPC (Solana getTransaction, or the Polygon transaction receipt: succeeded, the exact amount of USDC or JPYC into our payTo). A failed or unmatched check is marked on the delivery record and logged; a wallet whose payment did not match is refused with 402 from then on."],
+            ["price", `x402 exact. Every paid endpoint takes USDC on Solana (settled by PayAI), USDC on Base, USDC on Polygon, and JPYC on Polygon at 1 USDC = 150 JPYC (the three EVM ones EIP-3009, settled by CDP), and bitcoin over Lightning (L402). The 402 lists Solana USDC first, then JPYC, Base USDC and Polygon USDC, and names the URL requested.`],
+            ...PAID_ROUTES.map((r): [string, string] => [`GET ${r.path}`, `${r.usdc} USDC (Solana, Base or Polygon) · ${r.jpyc} JPYC (Polygon)${offeredSats(r.l402) != null ? ` · ${offeredSats(r.l402)} sats (Lightning)` : ""}`]),
+            ["settlement", "The body is sent as soon as the facilitator's /settle succeeds. Afterwards the settlement transaction is checked on chain with our own RPC (Solana getTransaction, or the Base / Polygon transaction receipt: succeeded, the exact amount of USDC or JPYC into our payTo). A failed or unmatched check is marked on the delivery record and logged; a wallet whose payment did not match is refused with 402 from then on."],
             ["not charged", "A request that fails before delivery (bad input 400, unknown 404, upstream 5xx) is not settled."],
-            ["refetch", "X-Payment-Refetch: <payment_id> (Solana: the transaction signature; JPYC: the EIP-3009 nonce) with the same payment header returns the recorded body of that payment for the same URL (8 days). Another URL, or no record, is 404."],
+            ["refetch", "X-Payment-Refetch: <payment_id> (Solana: the transaction signature; Base / Polygon: the EIP-3009 nonce) with the same payment header returns the recorded body of that payment for the same URL (8 days). Another URL, or no record, is 404."],
             ["receipt", "X-Delivery-Receipt: a signed receipt of the exact body (/.well-known/x402-receipt.json). Paid responses are Cache-Control: no-store, private."],
           ]}
         />
@@ -80,9 +82,9 @@ export default function DocsPage() {
         <Fields
           rows={[
             ["GET /api/neocloud/{ticker}", "Free. One of the 23 neocloud companies (neocloud-us 18, neocloud-jp 5): next_earnings and latest — the latest row per item, null where nothing is disclosed — plus metric_rows and full (the per-call URL)."],
-            [`GET /api/neocloud/{ticker}?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC or ${PER_CALL_PRICE_JPYC} JPYC. latest, series (every row, item order, oldest first), documents (the URLs the rows come from) and filings. No conditions or verdicts (free in /api/catalyst/{ticker}).`],
+            [`GET /api/neocloud/{ticker}?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC, ${PER_CALL_PRICE_JPYC} JPYC or ${offeredSats("neocloud") ?? "–"} sats. latest, series (every row, item order, oldest first), documents (the URLs the rows come from) and filings. No conditions or verdicts (free in /api/catalyst/{ticker}).`],
             ["GET /api/neocloud/digest", "Free. window (the last 7 days, today included) and the companies with a filing or a newly recorded number in it: filings, forms, new_metrics, latest_disclosed_at."],
-            [`GET /api/neocloud/digest?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC or ${PER_CALL_PRICE_JPYC} JPYC. Per company: filings (form, title, filed_at, url), summaries (claims recorded from the filings, with their basis and source) and metric_changes (each new row with previous and change).`],
+            [`GET /api/neocloud/digest?view=full`, `Paid, ${PER_CALL_PRICE.usdc} USDC, ${PER_CALL_PRICE_JPYC} JPYC or ${offeredSats("neocloud_digest") ?? "–"} sats. Per company: filings (form, title, filed_at, url), summaries (claims recorded from the filings, with their basis and source) and metric_changes (each new row with previous and change).`],
             ["item", "contracted_power_mw (contracted power capacity), energized_mw (energized / billing capacity), backlog_usd (backlog or RPO), revenue_guidance, capex_guidance, financing (notes, loans, equity), key_contracts (customer, value, term, MW)."],
             ["value / unit", "The number as the document states it. MW for the two power items; otherwise the full amount in USD or JPY. null means the document was read and does not state it. No estimates."],
             ["low / high / period", "Guidance given as a range, and the period it covers (e.g. FY2026, Q4 2026)."],

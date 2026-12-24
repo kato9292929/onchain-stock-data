@@ -95,3 +95,13 @@ Sources:
 - [Monetize Your API for AI Agents with x402 and USDC | Circle](https://www.circle.com/blog/turn-your-api-into-a-storefront-for-agents)
 - [What is x402? - Circle Docs](https://developers.circle.com/gateway/nanopayments/concepts/x402)
 - [Networks & Token Support - x402](https://docs.x402.org/core-concepts/network-and-token-support)
+
+## 5. 追補 (2026-12-25): Base USDC と Polygon USDC を全有料ルートに戻した
+
+本人の開発指示書（有料の全ルートを今あるチェーンすべてで決済できるようにする）による。
+
+- 402 の accepts は **Solana USDC → Polygon JPYC → Base USDC → Polygon USDC** の順（`assertEveryChain` が起動時に固定）。`accepts[0]` を払う既定のクライアントは Solana のまま、JPYC の位置も変わらない。
+- Base USDC は `PAY_TO_BASE_USDC`（0xC67d…c00A、コードに固定。環境変数の打ち間違いで送金先が変わらないように）、Polygon USDC は JPYC と同じ受取先（`PAY_TO_POLYGON_JPYC`）。どちらも CDP が verify / settle する（EIP-3009、`extra` は USD Coin / 2、`extra.resource` は付けない）。
+- 戻せる根拠：CDP は同じアカウントで 2026-12-07 から Polygon JPYC を決済できている。CDP の `/supported` が (eip155:8453 / eip155:137, exact) を返さなければ、§2 の劣化処理でその leg だけが 402 から落ちる（署名させてから落とすのではなく、提示しない）。
+- settle が失敗したとき（枠切れなど）は §4 のとおり署名後の失敗になり得るが、EIP-3009 は settle が通らなければ送金も起きないので、`asPaymentUnavailable` の 503「Nothing was charged」は正しい。settle が「pending」で返ったときは JPYC と同じく `recoverPendingEvmSettle` がチェーンを読んで判断する（Base は BASE_RPC_URL、既定 https://mainnet.base.org）。
+- Lightning（L402）も 9 ルートすべてに入った（lib/l402-prices）。

@@ -118,6 +118,7 @@ const paidGet = withSolanaUsdcAndJpycPaywall(
   {
     units: US_PRICE.stock.units,
     jpyc: US_PRICE.stock.jpyc,
+    l402: "us_stock", // also sold over Lightning (L402), lib/l402-prices
     description: PAID_DESCRIPTION,
     extensions: OSD_DISCOVERY.solana_stocks(),
     resourcePath: "/api/solana-stocks/:ticker?view=full",

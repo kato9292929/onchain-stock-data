@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * PAID (x402): 0.005 USDC on Solana (exact-svm), or 0.75 JPYC on Polygon (exact EIP-3009, settled by CDP): everything OSD reads from one listed Japanese company's EDINET filings,
+ * PAID (x402): 0.005 USDC on Solana (exact-svm, PayAI), Base or Polygon, or 0.75 JPYC on Polygon (exact EIP-3009; the EVM legs settled by CDP): everything OSD reads from one listed Japanese company's EDINET filings,
  * in one call and one English text — the latest annual report's figures (five years, common keys, ratios), share
  * buybacks, tender offers by or for it, and extraordinary reports (lib/edinet-company-digest.ts).
  */

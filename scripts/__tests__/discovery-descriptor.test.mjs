@@ -27,6 +27,10 @@ const {
   ASSET_POLYGON_JPYC,
   PER_CALL_PRICE_JPYC,
   jpycAtomic,
+  ASSET_BASE_USDC,
+  ASSET_POLYGON_USDC,
+  PAY_TO_BASE,
+  PAY_TO_POLYGON_JPYC,
 } = await import("../../lib/x402.ts");
 
 const body = await GET().json();
@@ -83,7 +87,7 @@ test("per-call endpoints advertise PER_CALL_PRICE on Solana and PER_CALL_PRICE_J
   );
   assert.equal(perCall.length, 1, "every per-call endpoint must be advertised");
   for (const e of perCall) {
-    assert.equal(e.accepts.length, 2, `${e.path} must offer Solana USDC and Polygon JPYC`);
+    assert.equal(e.accepts.length, 4, `${e.path} must offer Solana USDC, Polygon JPYC, Base USDC and Polygon USDC`);
     const [leg, jpyc] = e.accepts;
     assert.equal(jpyc.network, POLYGON_NETWORK);
     assert.equal(jpyc.asset, ASSET_POLYGON_JPYC);
@@ -104,15 +108,24 @@ test("selections, conditions and themes are free: never listed as paid (2026-12-
   }
 });
 
-test("no mainnet Base leg is advertised", () => {
-  // osd settles every paid mainnet resource on Solana; the buyer side (AA)
-  // holds no EVM signer at all. Re-adding a Base leg is a deliberate decision
-  // (docs/facilitator-design.md), not something that should slip back in.
+test("every paid endpoint advertises every chain, Solana first, USDC on Base and Polygon at the Solana amount (2026-12-25)", () => {
+  // Base came back on 2026-12-25 (the owner's work order), after Solana and JPYC: a client that pays
+  // accepts[0] stays on Solana (docs/facilitator-design.md §4).
+  assert.equal(body.endpoints.length, 9);
   for (const e of body.endpoints) {
-    for (const leg of e.accepts) {
-      assert.notEqual(leg.network, BASE_NETWORK, `${e.path} advertises Base again`);
+    assert.deepEqual(e.accepts.map((l) => l.network), [SOLANA_NETWORK, POLYGON_NETWORK, BASE_NETWORK, POLYGON_NETWORK], e.path);
+    const [sol, , base, poly] = e.accepts;
+    assert.equal(base.asset, ASSET_BASE_USDC, e.path);
+    assert.equal(poly.asset, ASSET_POLYGON_USDC, e.path);
+    for (const l of [base, poly]) {
+      assert.equal(l.amount, sol.amount, e.path);
+      assert.deepEqual(l.extra, { name: "USD Coin", version: "2" }, e.path);
     }
+    assert.equal(base.payTo, "0xC67d94504696960bA0f2e7C3FeE703950734c00A");
+    assert.equal(poly.payTo, PAY_TO_POLYGON_JPYC);
   }
+  // Lightning for every one of the nine.
+  assert.equal(body.l402.prices_sats.length, 9);
 });
 
 test("the testnet demo is kept out of the payable mainnet list", () => {
