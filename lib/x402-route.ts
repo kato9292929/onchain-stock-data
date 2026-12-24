@@ -20,11 +20,10 @@ import {
   x402TestnetServer,
   PUBLIC_BASE_URL,
 } from "./x402";
-import { PAID_CACHE_CONTROL, defaultReceiptDeps, evmRequirement, payerAddresses, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
-import { evmRpcUrl, verifyEvmSettlement } from "./evm-confirm";
+import { PAID_CACHE_CONTROL, defaultReceiptDeps, evmRequirement, paymentChecking, pendingRecord, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
 import type { PaymentRequirement } from "@x402jp/delivery-receipt-seller";
-import type { SettlementResult } from "./solana-confirm";
-import { PAYMENT_HEADERS, decodePaymentHeader, getEvmAuthorization } from "@x402jp/delivery-receipt-seller";
+import { PAYMENT_HEADERS, decodePaymentHeader } from "@x402jp/delivery-receipt-seller";
+import { MAX_PENDING_VALIDITY_S, landing, pendingFrom, type Landing, type Pending } from "./settle-recovery";
 import {
   L402_REFETCH_DAYS,
   challengeHeaders,
@@ -227,7 +226,7 @@ export function asPaymentUnavailable(
       message:
         "Your payment was presented correctly, but this seller could not settle it. " +
         "Nothing was charged. This is a seller-side condition, not a problem with " +
-        "your request — retry shortly.",
+        "your request — retry shortly with a new payment (the same one is not accepted twice).",
       // Passed through verbatim so the buyer's log shows the real cause rather
       // than a bare 402. It is the facilitator's string, not ours.
       facilitator_receipt: receipt ?? null,
@@ -239,11 +238,6 @@ export function asPaymentUnavailable(
 const asNext = (req: Request): NextRequest => (req instanceof NextRequest ? req : new NextRequest(req));
 const toNext = (res: Response): NextResponse =>
   res instanceof NextResponse ? res : new NextResponse(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
-
-/** The network a request's payment header says it pays on (v2 `accepted.network`), or null. */
-function paysOn(req: NextRequest): string | null {
-  return accepted(req)?.network ?? null;
-}
 
 /** What a request's payment header says it accepted (v2 `accepted`: network and asset), or null. */
 function accepted(req: Request): { network: string; asset: string } | null {
@@ -474,61 +468,58 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
 }
 
 /**
- * A Polygon (JPYC) settle that the facilitator left "pending": it sent the transaction but could not read its
- * receipt (2026-12-11 19:04Z, CDP: "settlement_pending … unable to get transaction receipt"). @x402 treats that as
- * a failed settle and drops the body, while the buyer's JPYC has moved: the buyer paid and got nothing. Here the
- * transaction the facilitator named is read on chain; if it moved exactly the price from the signer of this
- * request's authorization into payTo, the body built for this request is delivered as a settled answer.
- * Anything else: null (the caller answers as before).
+ * A settle that failed after the handler built the body (the facilitator answered an error, timed out, or left it
+ * "pending"). @x402 drops the body and the route used to answer 503 "Nothing was charged", which is not always
+ * true: CDP has sent the transaction and then failed (2026-12-11 19:04Z, "settlement_pending … unable to get
+ * transaction receipt"), and the buyer's payment landed. Here the chain is read for THIS payment first
+ * (lib/settle-recovery):
+ *   paid      the body built for this request is delivered as a settled answer (receipts and records follow)
+ *   not_paid  null: the caller answers 503 "Nothing was charged", as before
+ *   unknown   the body is kept as a pending delivery and 503 payment_checking says how to fetch it later
+ * Not a failed settle (a challenge, no payment header, no body built): null.
  */
-export async function recoverPendingEvmSettle(
+export async function recoverFailedSettle(
   res: NextResponse,
   req: NextRequest,
   body: NextResponse | undefined,
   requirement: PaymentRequirement | null,
-  // Two reads (≈14 s at most): this runs after verify, the handler and a settle that already waited.
-  verify: (tx: string, want: { payTo: string; asset: string; amount: string; from?: string; nonce?: string }) => Promise<SettlementResult> = (tx, want) =>
-    verifyEvmSettlement(tx, want, { rpcUrl: evmRpcUrl(requirement?.network ?? POLYGON_NETWORK), attempts: 2 }),
+  deps: {
+    land?: (p: Pending) => Promise<Landing>;
+    keep?: (p: Pending, body: Uint8Array, contentType: string) => Promise<string | null>;
+    resource: string;
+    /** This payment is held for this URL alone (lib/payment-claims). Without it a landed payment is not delivered now. */
+    claimed?: boolean;
+  },
 ): Promise<NextResponse | null> {
-  // Any EVM leg CDP settles: JPYC or USDC on Polygon, USDC on Base.
-  const network = requirement?.network;
-  if (!body || !requirement || (network !== POLYGON_NETWORK && network !== BASE_NETWORK)) return null;
-  if (res.status !== 402 || res.headers.has("PAYMENT-REQUIRED")) return null;
-  if (paysOn(req) !== network) return null;
-  const raw = res.headers.get("PAYMENT-RESPONSE");
-  if (!raw) return null;
-  let settle: { success?: unknown; errorReason?: unknown; transaction?: unknown; network?: unknown; payer?: unknown };
-  try {
-    settle = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
-  } catch {
-    return null;
-  }
-  const tx = typeof settle.transaction === "string" ? settle.transaction : "";
-  if (settle.errorReason !== "settlement_pending" || settle.network !== network || !/^0x[0-9a-fA-F]{64}$/.test(tx)) return null;
+  if (!body || !requirement) return null;
+  if (res.status < 400 || res.headers.has("PAYMENT-REQUIRED")) return null;
+  if ((res.headers.get("content-type") ?? "").includes("text/html")) return null;
   const header = PAYMENT_HEADERS.map((n) => req.headers.get(n)).find(Boolean) ?? null;
-  const from = payerAddresses(header, network)[0];
-  const decoded = decodePaymentHeader(header);
-  const nonce = decoded ? getEvmAuthorization(decoded)?.authorization.nonce : undefined;
-  if (!from || typeof nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(nonce)) return null;
-  // The transaction must spend THIS authorization (its nonce), not merely move the price from the same payer.
-  const r = await verify(tx, { payTo: requirement.payTo, asset: requirement.asset, amount: requirement.amount, from, nonce }).catch(() => null);
-  console.error(`[x402] settlement_pending on ${network} tx=${tx} payer=${from}: chain says ${r?.status ?? "error"}${r ? ` (${r.detail})` : ""}`);
-  if (!r || r.status === "unverified") {
-    // Sent but not yet readable: the payment may still land. Never say "nothing was charged" here.
-    return NextResponse.json(
-      {
-        error: "payment_pending",
-        message: "The facilitator sent your payment transaction but its result could not be read yet. Do not pay again. If it confirms, it was charged; tell the seller this transaction.",
-        transaction: tx,
-        network,
-      },
-      { status: 503 },
-    );
+  if (!header) return null;
+  const leg = accepted(req);
+  if (!leg || leg.network !== requirement.network) return null;
+  let settle: { transaction?: unknown; errorReason?: unknown } = {};
+  const raw = res.headers.get("PAYMENT-RESPONSE");
+  if (raw) {
+    try {
+      settle = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+    } catch {
+      settle = {};
+    }
   }
-  if (r.status !== "ok") return null;
-  const out = new NextResponse(body.body, { status: body.status, headers: body.headers });
-  const receipt = { success: true, transaction: tx, network, payer: from };
-  out.headers.set("PAYMENT-RESPONSE", Buffer.from(JSON.stringify(receipt)).toString("base64"));
+  const pending = pendingFrom(header, requirement, typeof settle.transaction === "string" && settle.transaction ? settle.transaction : undefined);
+  if (!pending) return null;
+  const l = await (deps.land ?? landing)(pending).catch((e): Landing => ({ status: "unknown", detail: String(e) }));
+  console.error(`[x402] settle failed on ${requirement.network} (${String(settle.errorReason ?? res.status)}); chain says ${l.status}: ${"detail" in l ? l.detail : l.tx}`);
+  if (l.status === "not_paid") return null;
+  const bytes = new Uint8Array(await body.clone().arrayBuffer());
+  // Paid, but not held for this URL: kept for a refetch, where the claim is asked again.
+  if (l.status === "unknown" || !deps.claimed) {
+    const id = deps.keep ? await deps.keep(pending, bytes, body.headers.get("content-type") ?? "application/json").catch(() => null) : null;
+    return toNext(paymentChecking({ paymentId: id, resource: deps.resource, detail: "detail" in l ? l.detail : "the payment is on chain; its claim could not be read" }));
+  }
+  const out = new NextResponse(Buffer.from(bytes), { status: body.status, headers: body.headers });
+  out.headers.set("PAYMENT-RESPONSE", Buffer.from(JSON.stringify({ success: true, transaction: l.tx, network: requirement.network, payer: l.payer })).toString("base64"));
   return out;
 }
 
@@ -588,17 +579,35 @@ export function withX402AndInternal(
   const paidWith = (wrapped: (req: NextRequest) => Promise<NextResponse>) => (req: NextRequest): Promise<NextResponse> => {
     const leg = legPaidOn(req, legs);
     const charged = leg ? requirements.get(leg) ?? null : null;
-    const onEvm = !!charged && charged.network !== legs[0]?.network && String(charged.network).startsWith("eip155:");
     if (!charged) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
     const u = new URL(req.url);
-    return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
-      paywalled: async (r) => {
+    const resource = `${PUBLIC_BASE_URL}${u.pathname}${u.search}`;
+    const deps = (opts.receiptDeps ?? defaultReceiptDeps)();
+    return withReceipts(deps, {
+      paywalled: async (r, ctx) => {
         const nreq = asNext(r);
         const res = await wrapped(nreq);
-        const recovered = onEvm ? await recoverPendingEvmSettle(res, nreq, built.get(nreq), charged) : null;
+        // A failed settle: read the chain before saying "nothing was charged" (lib/settle-recovery).
+        const recovered = await recoverFailedSettle(res, nreq, built.get(nreq), charged, {
+          land: deps.land,
+          resource,
+          claimed: ctx.claimed,
+          keep:
+            deps.storeKind === "none"
+              ? undefined
+              : async (p, bytes, contentType) => {
+                  // An authorization valid for long is not kept (it could stay "not known" for days).
+                  if (p.kind === "evm" && p.valid_before - p.created_at > MAX_PENDING_VALIDITY_S) return null;
+                  const rec = pendingRecord({ pending: p, resource, body: bytes, contentType, now: deps.now?.() ?? new Date() });
+                  // Never over another record (a nonce is the signer's choice): only where there is none.
+                  if (await deps.seller.store.get(rec.payment_id)) return null;
+                  await deps.seller.store.put(rec, deps.seller.retentionS);
+                  return rec.payment_id;
+                },
+        });
         return recovered ?? asPaymentUnavailable(res, routeConfig, r);
       },
-      resource: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
+      resource,
       requirement: charged,
       onDelivered: opts.onDelivered,
     })(req).then(toNext);
@@ -617,7 +626,8 @@ export function withX402AndInternal(
     const leg = legPaidOn(req, legs);
     const method = leg ? legMethod(leg) : null;
     if (!leg || !method) return;
-    if (req.headers.get("x-payment-refetch") !== null) return note({ kind: "refetch", method, path, at });
+    // A refetch is a new payment only when it resolved a pending one (it then carries PAYMENT-RESPONSE).
+    if (req.headers.get("x-payment-refetch") !== null && !res.headers.has("PAYMENT-RESPONSE")) return note({ kind: "refetch", method, path, at });
     const raw = res.headers.get("PAYMENT-RESPONSE");
     if (!raw) return;
     let settle: { transaction?: unknown; payer?: unknown };

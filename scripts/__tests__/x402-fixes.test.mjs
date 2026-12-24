@@ -30,6 +30,11 @@ const { readSettlement, verifySettlement } = await import("../../lib/solana-conf
 const { MemoryBlocklist } = await import("../../lib/payer-blocklist.ts");
 const { isUnpaidSubmission } = await import("../../lib/external-catalysts.ts");
 const { isUnpaidSubmission: evaluateIsUnpaid } = await import("../evaluate-catalysts.mjs");
+const { solanaRefetchSig } = await import("./refetch-sign.mjs");
+/** The wallet behind each payment header made here, so a refetch can be signed by it. */
+const signers = new Map();
+/** A refetch of `id` at `url`, signed by the wallet that made `header` (or by `by`). */
+const refetch = async (url, header, id, by) => new Request(url, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": id, "X-Refetch-Signature": await solanaRefetchSig((by ?? signers.get(header)).keyPair, url, id) } });
 
 const TX = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
 const URL_A = "https://osd.x402jp.com/api/neocloud/CRWV?view=full";
@@ -47,7 +52,9 @@ async function paymentHeader() {
   );
   const tx = await partiallySignTransaction([payer.keyPair], compileTransaction(msg));
   const accept = { scheme: "exact", ...REQ };
-  return Buffer.from(JSON.stringify({ x402Version: 2, accepted: accept, payload: { transaction: getBase64EncodedWireTransaction(tx) } })).toString("base64");
+  const h = Buffer.from(JSON.stringify({ x402Version: 2, accepted: accept, payload: { transaction: getBase64EncodedWireTransaction(tx) } })).toString("base64");
+  signers.set(h, payer);
+  return h;
 }
 
 const settleHeader = (o = {}) => Buffer.from(JSON.stringify({ success: true, transaction: TX, network: SOLANA_NETWORK, ...o })).toString("base64");
@@ -97,20 +104,30 @@ test("2: a refetch for another URL is 404; without a record it is 404; the same 
   await route(URL_A, settled(200, { company: "CRWV" }))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header } }));
   const before = calls.paywalled;
 
-  const other = await route(URL_B, settled(200, {}))(new Request(URL_B, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+  const other = await route(URL_B, settled(200, {}))(await refetch(URL_B, header, TX));
   assert.equal(other.status, 404, "the same payment cannot be re-spent on another URL of the same price");
 
-  const none = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": "1111NoSuchPayment" } }));
+  const none = await route(URL_A, settled(200, {}))(await refetch(URL_A, header, "1111NoSuchPayment"));
   assert.equal(none.status, 404, "no record: no rebuilding from the chain");
 
-  const ok = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+  const ok = await route(URL_A, settled(200, {}))(await refetch(URL_A, header, TX));
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { company: "CRWV" });
   assert.equal(ok.headers.get("cache-control"), PAID_CACHE_CONTROL);
   assert.equal(calls.paywalled, before, "a refetch never reaches the paywall (no verify, no settle)");
 
-  const stranger = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": await paymentHeader(), "X-Payment-Refetch": TX } }));
-  assert.equal(stranger.status, 404, "another payer's header cannot refetch");
+  const strangerHeader = await paymentHeader();
+  const stranger = await route(URL_A, settled(200, {}))(await refetch(URL_A, strangerHeader, TX));
+  assert.equal(stranger.status, 401, "another wallet's signature cannot refetch");
+  // The payment header alone (public on chain once settled) no longer refetches.
+  const bare = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+  assert.equal(bare.status, 401, "no X-Refetch-Signature: refused");
+  // A signature more than 5 minutes old is refused.
+  const old = new Request(URL_A, { headers: { "X-Payment-Refetch": TX, "X-Refetch-Signature": await solanaRefetchSig(signers.get(header).keyPair, URL_A, TX, Math.floor(Date.now() / 1000) - 301) } });
+  assert.equal((await route(URL_A, settled(200, {}))(old)).status, 401, "an old signature is refused");
+  // A signature for another URL is refused.
+  const elsewhere = new Request(URL_A, { headers: { "X-Payment-Refetch": TX, "X-Refetch-Signature": await solanaRefetchSig(signers.get(header).keyPair, URL_B, TX) } });
+  assert.equal((await route(URL_A, settled(200, {}))(elsewhere)).status, 401, "signed for another URL: refused");
 });
 
 test("2: a 4xx from the handler is passed through and not recorded", async () => {
@@ -134,7 +151,7 @@ test("3: production without Upstash keeps nothing in /tmp, and a refetch is 503"
   const first = await route(URL_A, settled(200, { a: 1 }))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header } }));
   assert.equal(first.status, 200, "the buyer still gets what they paid for");
   assert.equal(await seller.store.get(TX), null, "nothing recorded");
-  const re = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+  const re = await route(URL_A, settled(200, {}))(await refetch(URL_A, header, TX));
   assert.equal(re.status, 503);
 });
 
@@ -153,7 +170,7 @@ test("6: the body is sent as soon as /settle succeeds — even when the RPC fail
   const rec = await seller.store.get(TX);
   assert.equal(rec.chain_check.status, "unverified", "the record carries the mark");
   // An unverified payment is not refused: a refetch still delivers.
-  const re = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+  const re = await route(URL_A, settled(200, {}))(await refetch(URL_A, header, TX));
   assert.equal(re.status, 200);
 });
 
@@ -174,8 +191,8 @@ test("6: a payer whose payment did not match is refused with 402 next time, befo
   assert.equal((await again.json()).error, "payer_blocked");
   assert.equal(calls.paywalled, before, "refused before the paywall: no verify, no settle");
 
-  const refetch = await route(URL_A, settled(200, {}))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
-  assert.equal(refetch.status, 402, "a mismatched payment is not delivered again");
+  const again2 = await route(URL_A, settled(200, {}))(await refetch(URL_A, header, TX));
+  assert.equal(again2.status, 402, "a mismatched payment is not delivered again");
 
   const other = await route(URL_A, settled(200, { c: 3 }))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": await paymentHeader() } }));
   assert.equal(other.status, 200, "other wallets are unaffected");

@@ -6,7 +6,7 @@ import type { SettlementResult } from "./solana-confirm";
 /** keccak256("Transfer(address,address,uint256)") */
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 /** keccak256("AuthorizationUsed(address,bytes32)"): EIP-3009, emitted by the token when a nonce is spent (JPYC does). */
-const AUTHORIZATION_USED_TOPIC = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
+export const AUTHORIZATION_USED_TOPIC = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
 
 /** Public Polygon RPC (no key). POLYGON_RPC_URL overrides it. */
 export const DEFAULT_POLYGON_RPC_URL = "https://polygon.drpc.org";

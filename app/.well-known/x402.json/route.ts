@@ -208,6 +208,16 @@ export function GET(): NextResponse {
       },
     ],
 
+    // Getting a paid body again, and what a failed settlement answers (lib/refetch-auth, lib/settle-recovery).
+    refetch: {
+      header: "X-Payment-Refetch: <payment_id> (Solana: the transaction signature; Base / Polygon: the EIP-3009 nonce)",
+      proof: "X-Refetch-Signature: <unix seconds>.<signature>, by the wallet that paid (EVM: EIP-191 personal_sign, 0x hex; Solana: ed25519 signMessage, base58 or base64)",
+      message: "OSD refetch\nresource: <the full URL paid for>\npayment: <payment_id>\ntime: <unix seconds>",
+      max_age_seconds: 300,
+      window_days: 8,
+      settle_failed: "The chain is read first: paid in full → the body; can never land → 503 payment_unavailable (nothing charged); not known yet → 503 payment_checking with the payment_id to refetch later.",
+    },
+
     // Lightning (L402) for every paid endpoint. Kept out of `endpoints[].accepts` (those are x402
     // legs only, as crawlers read them). A null price means the endpoint is not sold over Lightning yet.
     l402: {

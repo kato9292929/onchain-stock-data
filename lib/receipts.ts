@@ -30,10 +30,8 @@ import {
   createReceiptSeller,
   decodePaymentHeader,
   decodeSettleResponse,
-  checkEvmSigner,
   getEvmAuthorization,
   isEvmNetwork,
-  isSolanaNetwork,
   normalizeNetwork,
   solanaPayerSignatures,
   type PaymentRequirement,
@@ -46,6 +44,10 @@ import { after } from "next/server";
 import { getBase64Encoder, getTransactionDecoder } from "@solana/kit";
 import { solanaRpcUrl, verifySettlement, type SettlementResult } from "./solana-confirm";
 import { payerBlocklist, type PayerBlocklist } from "./payer-blocklist";
+import { checkRefetchSignature, REFETCH_SIGNATURE_HEADER, REFETCH_SIGNATURE_MAX_AGE_S } from "./refetch-auth";
+import { jsonRpc, landing, paymentKeyOf, pendingFrom, type Landing, type Pending } from "./settle-recovery";
+import { CLAIM_FIRST_TTL_S, CLAIM_TTL_S, claimKey, claimStore, type ClaimStore } from "./payment-claims";
+import { createHash, randomUUID } from "node:crypto";
 
 export type ReceiptStoreKind = "upstash" | "file" | "none";
 
@@ -167,6 +169,69 @@ export interface ReceiptDeps {
   blocklist: PayerBlocklist;
   log?: (line: string) => void;
   now?: () => Date;
+  /** Whether a kept payment whose settle failed has landed since (lib/settle-recovery). */
+  land?: (p: Pending) => Promise<Landing>;
+  /** The paying wallet of a Solana delivery recorded before 2026-12-25 (records since keep payer_address). */
+  solanaPayerAddress?: (record: { payment_id: string; payer: string; network: string }) => Promise<string | null>;
+  /** One payment, one URL (lib/payment-claims). Omitted: by the store kind. null: nothing is claimed. */
+  claims?: ClaimStore | null;
+}
+
+/** What a delivery record may carry besides the package's fields. */
+type Extra = { payer_address?: string; pending?: Pending; chain_check?: ChainCheck };
+
+/** The paying wallet of a Solana transaction, read on chain: the account whose signature is the payer's. */
+export async function solanaPayerAddressOnChain(record: { payment_id: string; payer: string; network: string }): Promise<string | null> {
+  const tx = (await jsonRpc()(solanaRpcUrl(record.network), "getTransaction", [record.payment_id, { encoding: "json", maxSupportedTransactionVersion: 0, commitment: "confirmed" }])) as {
+    transaction?: { signatures?: string[]; message?: { accountKeys?: string[] } };
+  } | null;
+  const i = tx?.transaction?.signatures?.indexOf(record.payer) ?? -1;
+  return i >= 0 ? (tx?.transaction?.message?.accountKeys?.[i] ?? null) : null;
+}
+
+/** A body kept for a payment whose settle failed and whose landing is not known yet. */
+export function pendingRecord(input: { pending: Pending; resource: string; body: Uint8Array; contentType: string; now: Date }) {
+  const p = input.pending;
+  return {
+    payment_id: p.kind === "evm" ? p.nonce : p.buyer_signature,
+    network: p.network,
+    resource: input.resource,
+    payer: p.kind === "evm" ? p.from : p.buyer_signature,
+    payer_address: p.kind === "evm" ? p.from : p.buyer,
+    body: Buffer.from(input.body).toString("base64"),
+    content_type: input.contentType,
+    body_sha256: createHash("sha256").update(input.body).digest("base64url"),
+    issued_at: input.now.toISOString(),
+    pending: p,
+  };
+}
+
+/** What a request answers while a payment's landing is not known: never "nothing was charged". */
+export function paymentChecking(input: { paymentId: string | null; resource: string; detail: string }) {
+  return json(
+    503,
+    {
+      error: "payment_checking",
+      message:
+        "The payment was signed but its settlement did not complete, and the chain does not say yet whether it went through. " +
+        "Do not pay again for this request." +
+        (input.paymentId
+          ? " Fetch it later with the refetch below: if the payment landed you get the data; if it never can, the answer says so and you can pay again."
+          : " Nothing could be kept for a refetch on this deployment; if the payment shows on chain, contact the seller with it."),
+      detail: input.detail,
+      ...(input.paymentId
+        ? {
+            refetch: {
+              url: input.resource,
+              headers: { "X-Payment-Refetch": input.paymentId, [REFETCH_SIGNATURE_HEADER]: "<unix seconds>.<signature by the paying wallet>" },
+              message: `OSD refetch\nresource: ${input.resource}\npayment: ${input.paymentId}\ntime: <unix seconds>`,
+              docs: "https://osd.x402jp.com/docs#payment",
+            },
+          }
+        : {}),
+    },
+    { "retry-after": "30" },
+  );
 }
 
 export const defaultReceiptDeps = (): ReceiptDeps => ({
@@ -179,11 +244,13 @@ export const defaultReceiptDeps = (): ReceiptDeps => ({
       : verifySettlement(tx, r, { rpcUrl: solanaRpcUrl(r.network) }),
   defer: (work) => after(work),
   blocklist: payerBlocklist(),
+  land: (p) => landing(p),
+  solanaPayerAddress: solanaPayerAddressOnChain,
 });
 
 export interface WithReceiptsOptions {
-  /** The x402 paywall (verify → handler → settle). */
-  paywalled: (req: Request) => Promise<Response>;
+  /** The x402 paywall (verify → handler → settle). `claimed`: this payment is held for this URL alone. */
+  paywalled: (req: Request, ctx: { claimed: boolean }) => Promise<Response>;
   requirement: PaymentRequirement;
   /** The URL paid for: PUBLIC_BASE_URL + path + query of this request. */
   resource: string;
@@ -264,6 +331,29 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
   const network = normalizeNetwork(opts.requirement.network);
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((l: string) => console.error(l));
+  const claims = deps.claims === undefined ? claimStore(storeKind) : deps.claims;
+  /** Claim a payment for this URL: won, held by this URL already, or held by another (the holder). */
+  // A claim holds "<resource> <request token>": the payment belongs to the first request that presented it.
+  const claimFor = async (p: Pending | null, value: string, suffix = "", ttlS = CLAIM_TTL_S): Promise<{ ok: boolean; won: boolean; holder: string | null }> => {
+    if (!p || !claims) return { ok: false, won: false, holder: null };
+    try {
+      const r = await claims.claim(claimKey(network, paymentKeyOf(p)) + suffix, value, ttlS);
+      return { ok: true, won: r.won, holder: r.holder };
+    } catch (e) {
+      log(`[x402 claim] not readable: ${e instanceof Error ? e.message : e}`);
+      return { ok: false, won: false, holder: null };
+    }
+  };
+  const heldFor = (holder: string | null) => (holder ?? "").split(" ")[0];
+  // Never says which URL holds it: whoever has a copy of a payment header could learn what the buyer bought.
+  const inUse = () =>
+    json(409, {
+      error: "payment_in_use",
+      message:
+        "This payment was already presented. One payment pays for one request: if that request answered payment_checking, " +
+        "use the signed refetch it named; if it was delivered, refetch it there. If it answered 402 or payment_unavailable, " +
+        "that attempt charged nothing: sign a new payment.",
+    });
 
   return async (req: Request): Promise<Response> => {
     const paymentHeader = pick(req, PAYMENT_HEADERS);
@@ -282,18 +372,63 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
       if (!record || record.resource !== opts.resource || normalizeNetwork(record.network) !== network) {
         return json(404, { error: "refetch_not_found", detail: "no delivery of this payment for this URL" });
       }
-      const p = decodePaymentHeader(paymentHeader);
-      let owns = false;
-      if (p && isSolanaNetwork(network)) owns = solanaPayerSignatures(p).includes(record.payer);
-      else if (p && isEvmNetwork(network)) {
-        // The re-sent EIP-3009 authorization must carry this payment's nonce and be signed by its payer.
-        const c = await checkEvmSigner(p, record.payment_id, opts.requirement);
-        owns = c.ok && c.payer === record.payer.toLowerCase();
+      // The paying wallet must sign this refetch now (lib/refetch-auth): the payment header itself is public on chain.
+      const extra = record as typeof record & Extra;
+      const evm = isEvmNetwork(network);
+      let payer: string | null = evm ? record.payer.toLowerCase() : (extra.payer_address ?? null);
+      if (!payer && !evm) payer = await (deps.solanaPayerAddress ?? solanaPayerAddressOnChain)(record).catch(() => null);
+      if (!payer) return json(503, { error: "refetch_unavailable", detail: "the paying wallet of this delivery could not be read; retry shortly" });
+      const auth = await checkRefetchSignature({
+        header: req.headers.get(REFETCH_SIGNATURE_HEADER),
+        resource: opts.resource,
+        paymentId: id,
+        payer,
+        evm,
+        nowS: Math.floor(now().getTime() / 1000),
+      });
+      if (!auth.ok) {
+        return json(401, {
+          error: "refetch_unauthorized",
+          detail: auth.reason,
+          message: `Sign "OSD refetch\nresource: ${opts.resource}\npayment: ${id}\ntime: <unix seconds>" with the wallet that paid (EVM: EIP-191 personal_sign; Solana: ed25519 signMessage) and send ${REFETCH_SIGNATURE_HEADER}: <unix seconds>.<signature>, within ${REFETCH_SIGNATURE_MAX_AGE_S / 60} minutes.`,
+        });
       }
-      if (!owns) {
-        return json(404, { error: "refetch_not_found", detail: "the payment header does not belong to this delivery" });
+      if (extra.pending) {
+        // The payment must still be this URL's (lib/payment-claims).
+        const c = await claimFor(extra.pending, `${opts.resource} refetch`);
+        if (c.ok && heldFor(c.holder) !== opts.resource) return inUse();
+        // A payment whose settle failed: has it landed since?
+        const l = await (deps.land ?? landing)(extra.pending).catch((e): Landing => ({ status: "unknown", detail: String(e) }));
+        log(`[x402 refetch] pending payment ${record.payment_id} on ${network}: ${l.status} ${"detail" in l ? l.detail : l.tx}`);
+        if (l.status === "unknown") return paymentChecking({ paymentId: id, resource: opts.resource, detail: l.detail });
+        if (l.status === "not_paid") {
+          return json(410, { error: "payment_not_completed", message: "The payment never completed on chain. Nothing was charged. Pay again to get the data.", detail: l.detail });
+        }
+        if (!c.ok) return paymentChecking({ paymentId: id, resource: opts.resource, detail: "the payment's claim could not be read" });
+        // Only the first of concurrent refetches turns it into a payment; the others are refetches of it.
+        const first = (await claimFor(extra.pending, "1", ":resolved")).won;
+        const { pending: _p, ...rest } = extra;
+        void _p;
+        const issued = now().toISOString();
+        try {
+          await seller.store.put({ ...rest, issued_at: issued } as typeof record, seller.retentionS);
+        } catch (e) {
+          log(`[x402 refetch] could not settle the record of ${record.payment_id}: ${e}`);
+        }
+        const body = new Uint8Array(Buffer.from(record.body, "base64"));
+        const { header } = seller.issueReceipt({ payment_id: record.payment_id, network, resource: opts.resource, body, delivery: "first" });
+        return new Response(Buffer.from(body), {
+          status: 200,
+          headers: {
+            "content-type": record.content_type,
+            "cache-control": PAID_CACHE_CONTROL,
+            [RECEIPT_HEADER.toLowerCase()]: header,
+            ...(first ? { "payment-response": Buffer.from(JSON.stringify({ success: true, transaction: l.tx, network, payer: l.payer })).toString("base64") } : {}),
+            "access-control-expose-headers": `${EXPOSE_HEADERS}, PAYMENT-RESPONSE`,
+          },
+        });
       }
-      const check = (record as { chain_check?: ChainCheck }).chain_check;
+      const check = extra.chain_check;
       if (check && (check.status === "failed" || check.status === "mismatch")) {
         return json(402, { error: "payment_rejected", detail: check.detail });
       }
@@ -332,7 +467,29 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
       }
     }
 
-    const res = await opts.paywalled(req);
+    // One payment, one URL: claimed before verify and settle (lib/payment-claims).
+    let claimed = false;
+    if (paymentHeader) {
+      // Held by this request alone: the same payment again, even on the same URL (a copy of a settled header), is
+      // refused here, so a failed settle's chain check can only ever deliver to the request that first presented it.
+      const token = `${opts.resource} ${randomUUID()}`;
+      const payment = pendingFrom(paymentHeader, opts.requirement);
+      // Short at first: a header that never passes verify should not hold a key for days.
+      const c = await claimFor(payment, token, "", CLAIM_FIRST_TTL_S);
+      if (c.ok && c.holder !== token) return inUse();
+      // Where claims are kept and cannot be read now, nothing goes on to verify (fail closed).
+      if (payment && claims && !c.ok) {
+        return json(503, { error: "payment_unavailable", message: "The seller could not check this payment right now. Nothing was charged; retry shortly with the same payment." }, { "retry-after": "10" });
+      }
+      claimed = c.ok && c.won;
+    }
+
+    const res = await opts.paywalled(req, { claimed });
+    // Past verify (a delivery, or a settle that was tried): the claim is kept as long as the delivery record.
+    if (claimed && claims && (is2xx(res.status) || (res.status >= 400 && !res.headers.has("PAYMENT-REQUIRED")))) {
+      const payment = pendingFrom(paymentHeader, opts.requirement);
+      if (payment) await claims.extend(claimKey(network, paymentKeyOf(payment)), CLAIM_TTL_S).catch((e) => log(`[x402 claim] not extended: ${e}`));
+    }
     if (!is2xx(res.status)) return res;
     const settle = decodeSettleResponse(pick(res, PAYMENT_RESPONSE_HEADERS));
     if (!settle || settle.success !== true) return res;
@@ -355,6 +512,11 @@ export function withReceipts(deps: ReceiptDeps, opts: WithReceiptsOptions) {
       });
       receiptHeader = prepared?.header ?? null;
       paymentId = prepared?.record.payment_id ?? null;
+      // Solana: keep the paying wallet, which a refetch must sign with (the record's payer is its signature).
+      const buyer = prepared && !isEvmNetwork(network) ? solanaSignerAddresses(paymentHeader)[0] : undefined;
+      if (prepared && buyer) {
+        await seller.store.put({ ...prepared.record, payer_address: buyer } as typeof prepared.record, seller.retentionS).catch((e) => log(`[x402] could not keep the payer of ${paymentId}: ${e}`));
+      }
     }
     if (opts.onDelivered) await opts.onDelivered(body, contentType);
 

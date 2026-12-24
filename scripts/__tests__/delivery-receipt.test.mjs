@@ -57,17 +57,22 @@ test("a refetch is served from the stored delivery without verify/settle, with a
   const rc = buildSolanaOnlyRouteConfig("$0.01", "d", "/api/alpha/portfolio/current");
   let handlerCalls = 0;
   // The chain check is stubbed: this test is about the record, not the RPC.
+  const buyer = await generateKeyPairSigner();
+  // A record made before 2026-12-25 has no payer_address: the paying wallet is read on chain (stubbed here).
+  const asked = [];
   const deps = () => ({
     seller: receiptSeller(), storeKind: "file",
     verify: async () => ({ status: "ok", detail: "", payer: null, received: null }),
     defer: () => {}, blocklist: { has: async () => false, add: async () => {} },
+    solanaPayerAddress: async (rec) => (asked.push(rec.payment_id), buyer.address),
   });
   const route = withX402AndInternal(async () => {
     handlerCalls++;
     return Response.json({ fresh: true });
   }, rc, x402Server, { receiptDeps: deps });
   const url = "https://osd.x402jp.com/api/alpha/portfolio/current";
-  const header = await paymentHeader(rc);
+  const header = await paymentHeader(rc, buyer);
+  const { solanaRefetchSig } = await import("./refetch-sign.mjs");
   const body = new TextEncoder().encode(JSON.stringify({ current: ["AAPL"] }));
   const seller = receiptSeller();
   const first = await seller.recordFirstDelivery({
@@ -80,7 +85,7 @@ test("a refetch is served from the stored delivery without verify/settle, with a
   let settled = 0;
   x402Server.settlePayment = async (...a) => { settled++; return settleBefore.apply(x402Server, a); };
   try {
-    const res = await route(new NextRequest(url, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+    const res = await route(new NextRequest(url, { headers: { "X-Payment-Refetch": TX, "X-Refetch-Signature": await solanaRefetchSig(buyer.keyPair, url, TX) } }));
     assert.equal(res.status, 200);
     const got = new Uint8Array(await res.arrayBuffer());
     assert.deepEqual(Buffer.from(got), Buffer.from(body), "the stored body, not a fresh one");
@@ -91,9 +96,12 @@ test("a refetch is served from the stored delivery without verify/settle, with a
     assert.equal(v.receipt.delivery, "refetch");
     assert.match(res.headers.get("Access-Control-Expose-Headers"), /X-Delivery-Receipt/);
 
-    const other = await paymentHeader(rc);
-    const bad = await route(new NextRequest(url, { headers: { "PAYMENT-SIGNATURE": other, "X-Payment-Refetch": TX } }));
-    assert.equal(bad.status, 404, "another payer's header cannot refetch");
+    assert.deepEqual(asked, [TX], "the old record's payer was read on chain");
+    const stranger = await generateKeyPairSigner();
+    const bad = await route(new NextRequest(url, { headers: { "X-Payment-Refetch": TX, "X-Refetch-Signature": await solanaRefetchSig(stranger.keyPair, url, TX) } }));
+    assert.equal(bad.status, 401, "another wallet cannot refetch");
+    const bare = await route(new NextRequest(url, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": TX } }));
+    assert.equal(bare.status, 401, "the payment header alone (public on chain) cannot refetch");
   } finally {
     x402Server.settlePayment = settleBefore;
   }
