@@ -164,14 +164,18 @@ test("refetch on JPYC: same URL and same signer only; never through the paywall"
   await route(URL_A, settled(200, { company: "CRWV" }))(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header } }));
   let paywalled = 0;
   const never = async () => ((paywalled += 1), new Response("{}", { status: 500 }));
-  const ok = await route(URL_A, never)(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": nonce } }));
+  const { evmRefetchSig } = await import("./refetch-sign.mjs");
+  const signed = async (url, by = acct) => new Request(url, { headers: { "X-Payment-Refetch": nonce, "X-Refetch-Signature": await evmRefetchSig(by, url, nonce) } });
+  const ok = await route(URL_A, never)(await signed(URL_A));
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { company: "CRWV" });
-  const other = await route(URL_B, never)(new Request(URL_B, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": nonce } }));
+  const other = await route(URL_B, never)(await signed(URL_B));
   assert.equal(other.status, 404, "not on another URL");
-  const stranger = await jpycHeader(privateKeyToAccount(generatePrivateKey()));
-  const st = await route(URL_A, never)(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": stranger, "X-Payment-Refetch": nonce } }));
-  assert.equal(st.status, 404, "not with another wallet's authorization");
+  const st = await route(URL_A, never)(await signed(URL_A, privateKeyToAccount(generatePrivateKey())));
+  assert.equal(st.status, 401, "not signed by another wallet");
+  // The authorization itself is public on chain once settled: re-sending it no longer refetches.
+  const bare = await route(URL_A, never)(new Request(URL_A, { headers: { "PAYMENT-SIGNATURE": header, "X-Payment-Refetch": nonce } }));
+  assert.equal(bare.status, 401, "the payment header alone is refused");
   assert.equal(paywalled, 0);
 });
 

@@ -73,8 +73,8 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
           Ask, for example, <i>&ldquo;Buy Toyota&apos;s (7203) EDINET company data from osd.x402jp.com and pay in JPYC.&rdquo;</i>
         </p>
         <p>
-          Paid twice by mistake, or lost the answer? Send <Code>X-Payment-Refetch</Code> with the payment&apos;s transaction to the same URL within 7 days to
-          get the same body again without paying.
+          Paid twice by mistake, or lost the answer? Send <Code>X-Payment-Refetch</Code> with the payment&apos;s id to the same URL within 7 days, signed by
+          the wallet that paid (<Code>X-Refetch-Signature</Code>, see <a href="/docs#payment">/docs</a>), to get the same body again without paying.
         </p>
       </Section>
 
