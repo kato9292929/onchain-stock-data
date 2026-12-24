@@ -39,8 +39,8 @@ const ROWS: [string, string, React.ReactNode, React.ReactNode][] = [
   [
     "支払方法",
     "Payment method",
-    "x402による暗号資産（ステーブルコイン）での支払い：Solana上のUSDC、Polygon上のJPYC",
-    "Crypto assets (stablecoins) through x402: USDC on Solana, JPYC on Polygon.",
+    "x402による暗号資産（ステーブルコイン）での支払い：Solana・Base・Polygon上のUSDC、Polygon上のJPYC。Lightning（L402）でのビットコイン",
+    "Crypto assets (stablecoins) through x402: USDC on Solana, Base or Polygon, JPYC on Polygon; bitcoin over Lightning (L402).",
   ],
   ["支払時期", "Time of payment", "APIへのリクエストごとに、データの提供と同時に決済されます。", "Each API request is settled at the time the data is provided."],
   ["役務の提供時期", "Time of delivery", "決済の完了後、同じ応答でただちにデータを提供します。", "The data is provided immediately, in the same response, once payment is complete."],

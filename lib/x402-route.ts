@@ -5,9 +5,11 @@ import type { PaymentOption } from "@x402/core/http";
 import type { Price } from "@x402/core/types";
 import {
   assertSolanaExactUsdc,
-  assertSolanaUsdcAndJpyc,
+  assertEveryChain,
+  BASE_NETWORK,
   buildRouteConfig,
-  isJpycLeg,
+  evmUsdcLeg,
+  legMethod,
   jpycLeg,
   POLYGON_NETWORK,
   buildSolanaOnlyRouteConfig,
@@ -18,8 +20,8 @@ import {
   x402TestnetServer,
   PUBLIC_BASE_URL,
 } from "./x402";
-import { PAID_CACHE_CONTROL, defaultReceiptDeps, jpycRequirement, payerAddresses, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
-import { polygonRpcUrl, verifyEvmSettlement } from "./evm-confirm";
+import { PAID_CACHE_CONTROL, defaultReceiptDeps, evmRequirement, payerAddresses, solanaRequirement, withReceipts, type ReceiptDeps } from "./receipts";
+import { evmRpcUrl, verifyEvmSettlement } from "./evm-confirm";
 import type { PaymentRequirement } from "@x402jp/delivery-receipt-seller";
 import type { SettlementResult } from "./solana-confirm";
 import { PAYMENT_HEADERS, decodePaymentHeader, getEvmAuthorization } from "@x402jp/delivery-receipt-seller";
@@ -35,6 +37,7 @@ import {
 } from "./l402";
 import { l402PriceSats, type L402PriceKey } from "./l402-prices";
 import { l402DeliveryStore, type L402DeliveryStore } from "./l402-store";
+import { noteStat, type StatEvent } from "./pay-stats";
 
 type Handler = (req: NextRequest) => Promise<NextResponse> | NextResponse;
 
@@ -239,13 +242,32 @@ const toNext = (res: Response): NextResponse =>
 
 /** The network a request's payment header says it pays on (v2 `accepted.network`), or null. */
 function paysOn(req: NextRequest): string | null {
+  return accepted(req)?.network ?? null;
+}
+
+/** What a request's payment header says it accepted (v2 `accepted`: network and asset), or null. */
+function accepted(req: Request): { network: string; asset: string } | null {
   for (const n of PAYMENT_HEADERS) {
     const v = req.headers.get(n);
     if (!v) continue;
-    const p = decodePaymentHeader(v) as { accepted?: { network?: unknown } } | null;
-    return typeof p?.accepted?.network === "string" ? p.accepted.network : null;
+    const p = decodePaymentHeader(v) as { accepted?: { network?: unknown; asset?: unknown } } | null;
+    return typeof p?.accepted?.network === "string" ? { network: p.accepted.network, asset: String(p.accepted.asset ?? "") } : null;
   }
   return null;
+}
+
+/**
+ * The leg a request pays on: the one whose network and asset its payment header names (two legs share Polygon:
+ * JPYC and USDC, told apart by asset). No header, or nothing that matches: the first leg (Solana USDC), as before.
+ */
+export function legPaidOn(req: Request, legs: PaymentOption[]): PaymentOption | undefined {
+  const a = accepted(req);
+  if (a) {
+    const m = legMethod({ network: a.network, asset: a.asset });
+    const hit = m ? legs.find((l) => legMethod(l) === m) : undefined;
+    if (hit) return hit;
+  }
+  return legs[0];
 }
 
 export interface PaidRouteOptions {
@@ -257,6 +279,16 @@ export interface PaidRouteOptions {
   l402?: L402PriceKey;
   /** Test seam for L402: configuration, prices, the invoice source and the clock. */
   l402Deps?: Partial<L402Deps>;
+  /** Test seam: where x402 payments, refetches and challenges are counted (default lib/pay-stats noteStat). */
+  note?: (e: StatEvent) => void;
+}
+
+/** "5000" with 6 decimals → "0.005". Pure. */
+export function decimalOf(atomic: string, decimals: number): string {
+  const n = atomic.replace(/^0+(?=\d)/, "").padStart(decimals + 1, "0");
+  const whole = n.slice(0, n.length - decimals);
+  const frac = n.slice(n.length - decimals).replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole;
 }
 
 export interface L402Deps {
@@ -269,6 +301,8 @@ export interface L402Deps {
   store: () => L402DeliveryStore | null;
   /** Challenges (each makes an invoice) allowed per client IP; false → 429. */
   allowChallenge: (ip: string, now: number) => boolean;
+  /** Where a payment, a refetch or a challenge is counted (lib/pay-stats). */
+  note: (e: StatEvent) => void;
 }
 
 /**
@@ -312,6 +346,7 @@ const defaultL402Deps = (): L402Deps => ({
   log: (line) => console.log(line),
   store: () => l402DeliveryStore(),
   allowChallenge: sharedChallengeLimiter,
+  note: (e) => noteStat(e),
 });
 
 const clientIp = (req: NextRequest) =>
@@ -357,6 +392,7 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
     // bought for an undated URL (signals/filings: the latest business day) keeps returning what was paid
     // for, not each new day's data.
     let kept;
+    let first = false;
     try {
       kept = await store.get(v.paymentHash);
     } catch (e) {
@@ -370,6 +406,7 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
         return res;
       }
       const body = Buffer.from(await res.arrayBuffer());
+      first = true;
       try {
         kept = await store.putIfAbsent(
           v.paymentHash,
@@ -379,10 +416,17 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
       } catch (e) {
         // Paid and produced: deliver it anyway. A later refetch re-runs the handler (logged here).
         deps.log(`[l402] could not record delivery path=${path} payment_hash=${v.paymentHash}: ${e instanceof Error ? e.message : e}`);
+        deps.note({ kind: "paid", record: { at: new Date(deps.now() * 1000).toISOString(), path, method: "l402", amount: String(sats), unit: "sats", payment_hash: v.paymentHash, user_agent: req.headers.get("user-agent") ?? "" } });
         return new NextResponse(body, { status: res.status, headers: { "content-type": res.headers.get("content-type") ?? "application/json" } });
       }
     }
     if (kept.path !== path) return jsonError(401, { error: "invalid_l402", message: "L402 credential rejected: path" });
+    const at = new Date(deps.now() * 1000).toISOString();
+    deps.note(
+      first
+        ? { kind: "paid", record: { at, path, method: "l402", amount: String(sats), unit: "sats", payment_hash: v.paymentHash, user_agent: req.headers.get("user-agent") ?? "" } }
+        : { kind: "refetch", method: "l402", path, at },
+    );
     deps.log(`[l402] served path=${path} payment_hash=${v.paymentHash} first=${kept.delivered_at} valid_until=${new Date(v.validUntil * 1000).toISOString()}`);
     return new NextResponse(Buffer.from(kept.body, "base64"), { status: kept.status, headers: { "content-type": kept.content_type } });
   }
@@ -425,6 +469,7 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
     },
   });
   for (const [k, v] of challengeHeaders(macaroon, invoice.bolt11)) res.headers.append(k, v);
+  deps.note({ kind: "challenge", path, user_agent: req.headers.get("user-agent") ?? "", at: new Date(now * 1000).toISOString() });
   return res;
 }
 
@@ -443,11 +488,13 @@ export async function recoverPendingEvmSettle(
   requirement: PaymentRequirement | null,
   // Two reads (≈14 s at most): this runs after verify, the handler and a settle that already waited.
   verify: (tx: string, want: { payTo: string; asset: string; amount: string; from?: string; nonce?: string }) => Promise<SettlementResult> = (tx, want) =>
-    verifyEvmSettlement(tx, want, { rpcUrl: polygonRpcUrl(), attempts: 2 }),
+    verifyEvmSettlement(tx, want, { rpcUrl: evmRpcUrl(requirement?.network ?? POLYGON_NETWORK), attempts: 2 }),
 ): Promise<NextResponse | null> {
-  if (!body || !requirement || requirement.network !== POLYGON_NETWORK) return null;
+  // Any EVM leg CDP settles: JPYC or USDC on Polygon, USDC on Base.
+  const network = requirement?.network;
+  if (!body || !requirement || (network !== POLYGON_NETWORK && network !== BASE_NETWORK)) return null;
   if (res.status !== 402 || res.headers.has("PAYMENT-REQUIRED")) return null;
-  if (paysOn(req) !== POLYGON_NETWORK) return null;
+  if (paysOn(req) !== network) return null;
   const raw = res.headers.get("PAYMENT-RESPONSE");
   if (!raw) return null;
   let settle: { success?: unknown; errorReason?: unknown; transaction?: unknown; network?: unknown; payer?: unknown };
@@ -457,15 +504,15 @@ export async function recoverPendingEvmSettle(
     return null;
   }
   const tx = typeof settle.transaction === "string" ? settle.transaction : "";
-  if (settle.errorReason !== "settlement_pending" || settle.network !== POLYGON_NETWORK || !/^0x[0-9a-fA-F]{64}$/.test(tx)) return null;
+  if (settle.errorReason !== "settlement_pending" || settle.network !== network || !/^0x[0-9a-fA-F]{64}$/.test(tx)) return null;
   const header = PAYMENT_HEADERS.map((n) => req.headers.get(n)).find(Boolean) ?? null;
-  const from = payerAddresses(header, POLYGON_NETWORK)[0];
+  const from = payerAddresses(header, network)[0];
   const decoded = decodePaymentHeader(header);
   const nonce = decoded ? getEvmAuthorization(decoded)?.authorization.nonce : undefined;
   if (!from || typeof nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(nonce)) return null;
   // The transaction must spend THIS authorization (its nonce), not merely move the price from the same payer.
   const r = await verify(tx, { payTo: requirement.payTo, asset: requirement.asset, amount: requirement.amount, from, nonce }).catch(() => null);
-  console.error(`[x402] settlement_pending on Polygon tx=${tx} payer=${from}: chain says ${r?.status ?? "error"}${r ? ` (${r.detail})` : ""}`);
+  console.error(`[x402] settlement_pending on ${network} tx=${tx} payer=${from}: chain says ${r?.status ?? "error"}${r ? ` (${r.detail})` : ""}`);
   if (!r || r.status === "unverified") {
     // Sent but not yet readable: the payment may still land. Never say "nothing was charged" here.
     return NextResponse.json(
@@ -473,14 +520,14 @@ export async function recoverPendingEvmSettle(
         error: "payment_pending",
         message: "The facilitator sent your payment transaction but its result could not be read yet. Do not pay again. If it confirms, it was charged; tell the seller this transaction.",
         transaction: tx,
-        network: POLYGON_NETWORK,
+        network,
       },
       { status: 503 },
     );
   }
   if (r.status !== "ok") return null;
   const out = new NextResponse(body.body, { status: body.status, headers: body.headers });
-  const receipt = { success: true, transaction: tx, network: POLYGON_NETWORK, payer: from };
+  const receipt = { success: true, transaction: tx, network, payer: from };
   out.headers.set("PAYMENT-RESPONSE", Buffer.from(JSON.stringify(receipt)).toString("base64"));
   return out;
 }
@@ -531,21 +578,24 @@ export function withX402AndInternal(
   // A route that also sells in JPYC (Polygon) keeps receipts on both legs: a request paying on Polygon
   // (its payment header says so) is held to the JPYC requirement — the EIP-3009 nonce is the payment id,
   // the signer of the authorization is the payer, and the chain check reads the Polygon transaction.
+  // Each leg keeps its own requirement: Solana USDC (the transaction signature is the payment id), and on Base /
+  // Polygon the EIP-3009 nonce — the signer of the authorization is the payer, the chain check reads that chain.
   const legs = acceptsOf(routeConfig);
-  const sellsJpyc = legs.some(isJpycLeg);
-  const receiptConfig = sellsJpyc ? { ...routeConfig, accepts: legs.filter((l) => !isJpycLeg(l)) } : routeConfig;
-  const requirement = server === x402Server ? solanaRequirement(receiptConfig) : null;
-  const jpycReq = server === x402Server && sellsJpyc ? jpycRequirement(legs.find(isJpycLeg)) : null;
+  const multi = legs.length > 1;
+  const requirementOf = (leg: PaymentOption | undefined) =>
+    server !== x402Server || !leg ? null : String(leg.network).startsWith("solana") ? solanaRequirement({ ...routeConfig, accepts: [leg] }) : multi ? evmRequirement(leg) : null;
+  const requirements = new Map(legs.map((l) => [l, requirementOf(l)] as const));
   const paidWith = (wrapped: (req: NextRequest) => Promise<NextResponse>) => (req: NextRequest): Promise<NextResponse> => {
-    const onPolygon = sellsJpyc && paysOn(req) === POLYGON_NETWORK;
-    const charged = onPolygon ? jpycReq : requirement;
+    const leg = legPaidOn(req, legs);
+    const charged = leg ? requirements.get(leg) ?? null : null;
+    const onEvm = !!charged && charged.network !== legs[0]?.network && String(charged.network).startsWith("eip155:");
     if (!charged) return wrapped(req).then((r) => asPaymentUnavailable(r, routeConfig, req));
     const u = new URL(req.url);
     return withReceipts((opts.receiptDeps ?? defaultReceiptDeps)(), {
       paywalled: async (r) => {
         const nreq = asNext(r);
         const res = await wrapped(nreq);
-        const recovered = onPolygon ? await recoverPendingEvmSettle(res, nreq, built.get(nreq), charged) : null;
+        const recovered = onEvm ? await recoverPendingEvmSettle(res, nreq, built.get(nreq), charged) : null;
         return recovered ?? asPaymentUnavailable(res, routeConfig, r);
       },
       resource: `${PUBLIC_BASE_URL}${u.pathname}${u.search}`,
@@ -554,12 +604,57 @@ export function withX402AndInternal(
     })(req).then(toNext);
   };
   const paid = paidWith(wrapped);
+  const note = opts.note ?? ((e: StatEvent) => noteStat(e));
+  // The x402 side of the records (lib/pay-stats): a challenge, a settled 2xx, or a Delivery Receipt refetch.
+  const observe = (req: NextRequest, res: NextResponse) => {
+    if (server !== x402Server) return;
+    const u = new URL(req.url);
+    const path = `${u.pathname}${u.search}`;
+    const at = new Date().toISOString();
+    const userAgent = req.headers.get("user-agent") ?? "";
+    if (res.status === 402 && res.headers.has("PAYMENT-REQUIRED")) return note({ kind: "challenge", path, user_agent: userAgent, at });
+    if (res.status < 200 || res.status >= 300) return;
+    const leg = legPaidOn(req, legs);
+    const method = leg ? legMethod(leg) : null;
+    if (!leg || !method) return;
+    if (req.headers.get("x-payment-refetch") !== null) return note({ kind: "refetch", method, path, at });
+    const raw = res.headers.get("PAYMENT-RESPONSE");
+    if (!raw) return;
+    let settle: { transaction?: unknown; payer?: unknown };
+    try {
+      settle = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
+    } catch {
+      return;
+    }
+    const p = leg.price as { amount?: unknown };
+    const atomic = typeof p === "object" && p !== null && typeof p.amount === "string" ? p.amount : "";
+    note({
+      kind: "paid",
+      record: {
+        at,
+        path,
+        method,
+        amount: atomic ? decimalOf(atomic, method === "polygon-jpyc" ? 18 : 6) : String(leg.price),
+        unit: method === "polygon-jpyc" ? "JPYC" : "USDC",
+        ...(typeof settle.transaction === "string" ? { tx: settle.transaction } : {}),
+        ...(typeof settle.payer === "string" ? { payer: settle.payer } : {}),
+        user_agent: userAgent,
+      },
+    });
+  };
   return async (req: NextRequest) => {
     if (req.method === "OPTIONS") return corsPreflight();
     try {
       const internal = isInternalAuthed(req);
       const lightning = !internal && opts.l402 ? await serveL402(req, handler, opts.l402, { ...defaultL402Deps(), ...opts.l402Deps }) : null;
       const res = lightning ?? (internal ? await handler(req) : await paid(req));
+      if (!lightning && !internal) {
+        try {
+          observe(req, res);
+        } catch (e) {
+          console.error(`[paystats] not observed: ${e instanceof Error ? e.message : e}`);
+        }
+      }
       // Paid bodies are never cached by a browser or a CDN.
       if (res.status >= 200 && res.status < 300) res.headers.set("Cache-Control", PAID_CACHE_CONTROL);
       return applyCors(res);
@@ -705,9 +800,14 @@ function solanaUsdcAndJpycConfig(opts: { units: string; jpyc: string; descriptio
   if (opts.description.length > CDP_DESCRIPTION_MAX) {
     throw new Error(`[x402 safety] JPYC route description is ${opts.description.length} characters; CDP accepts at most ${CDP_DESCRIPTION_MAX}`);
   }
-  const withJpyc: RouteConfig = { ...rc, mimeType: "application/json", accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc)] };
-  assertSolanaUsdcAndJpyc(withJpyc, opts.units, opts.jpyc);
-  return withExtensions(withJpyc, opts.extensions);
+  // Every chain: Solana USDC first, then JPYC on Polygon (its index unchanged), then USDC on Base and on Polygon.
+  const every: RouteConfig = {
+    ...rc,
+    mimeType: "application/json",
+    accepts: [...acceptsOf(rc), jpycLeg(opts.jpyc), evmUsdcLeg(BASE_NETWORK, opts.units), evmUsdcLeg(POLYGON_NETWORK, opts.units)],
+  };
+  assertEveryChain(every, opts.units, opts.jpyc);
+  return withExtensions(every, opts.extensions);
 }
 
 /** withSolanaUsdcMicroPaywall plus the JPYC-on-Polygon accept (solanaUsdcAndJpycConfig). */

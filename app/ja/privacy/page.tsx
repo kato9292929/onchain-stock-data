@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-6">
           <li>ホスティング：Vercel</li>
           <li>決済の記録の保存：Upstash（Redis）</li>
-          <li>決済の確認・実行：PayAI（Solana上のUSDC）、Coinbase Developer Platform（Polygon上のJPYC）</li>
+          <li>決済の確認・実行：PayAI（Solana上のUSDC）、Coinbase Developer Platform（Base・Polygon上のUSDC、Polygon上のJPYC）</li>
           <li>決済の照合：Helius（SolanaのノードRPC。支払いの取引IDを送ります）</li>
           <li>データの取得元：金融庁 EDINET（利用者の情報は送りません）</li>
           <li>ブロックチェーン：Solana、Polygon</li>

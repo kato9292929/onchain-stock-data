@@ -40,8 +40,8 @@ import {
   type ReceiptSeller,
   type ReceiptStore,
 } from "@x402jp/delivery-receipt-seller";
-import { ASSET_POLYGON_JPYC, ASSET_SOLANA_USDC, JPYC_EIP712_EXTRA, POLYGON_NETWORK, SOLANA_NETWORK } from "./x402";
-import { polygonRpcUrl, verifyEvmSettlement } from "./evm-confirm";
+import { ASSET_POLYGON_JPYC, ASSET_SOLANA_USDC, JPYC_EIP712_EXTRA, POLYGON_NETWORK, SOLANA_NETWORK, USDC_EIP712_EXTRA, legMethod } from "./x402";
+import { evmRpcUrl, verifyEvmSettlement } from "./evm-confirm";
 import { after } from "next/server";
 import { getBase64Encoder, getTransactionDecoder } from "@solana/kit";
 import { solanaRpcUrl, verifySettlement, type SettlementResult } from "./solana-confirm";
@@ -130,6 +130,21 @@ export function jpycRequirement(leg: PaymentOption | undefined): PaymentRequirem
   };
 }
 
+/**
+ * The requirement of one EVM leg (JPYC on Polygon, USDC on Base or Polygon), or null for anything else. The
+ * EIP-712 domain (name, version) is what the refetch signer check recovers the buyer's EIP-3009 signature against.
+ */
+export function evmRequirement(leg: PaymentOption | undefined): PaymentRequirement | null {
+  if (!leg) return null;
+  const method = legMethod(leg);
+  if (method === "polygon-jpyc") return jpycRequirement(leg);
+  if (method !== "base-usdc" && method !== "polygon-usdc") return null;
+  if (leg.scheme !== "exact" || typeof leg.payTo !== "string") return null;
+  const p = leg.price as { amount?: unknown; asset?: unknown };
+  if (typeof p.amount !== "string") return null;
+  return { network: String(leg.network), payTo: leg.payTo, asset: String(p.asset), amount: p.amount, extra: { ...USDC_EIP712_EXTRA } };
+}
+
 // ── delivery ──────────────────────────────────────────────────────────────
 
 export const PAID_CACHE_CONTROL = "no-store, private";
@@ -157,10 +172,10 @@ export interface ReceiptDeps {
 export const defaultReceiptDeps = (): ReceiptDeps => ({
   seller: receiptSeller(),
   storeKind: receiptStoreKind(),
-  // Solana: the transaction signature; Polygon (JPYC): the transaction hash.
+  // Solana: the transaction signature; Base / Polygon: the transaction hash, read on that chain.
   verify: (tx, r, payer) =>
     isEvmNetwork(normalizeNetwork(r.network))
-      ? verifyEvmSettlement(tx, { ...r, from: payer }, { rpcUrl: polygonRpcUrl() })
+      ? verifyEvmSettlement(tx, { ...r, from: payer }, { rpcUrl: evmRpcUrl(r.network) })
       : verifySettlement(tx, r, { rpcUrl: solanaRpcUrl(r.network) }),
   defer: (work) => after(work),
   blocklist: payerBlocklist(),

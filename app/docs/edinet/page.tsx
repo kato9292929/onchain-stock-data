@@ -42,7 +42,7 @@ export default async function EdinetDocsPage() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">EDINET402 documentation</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           Filings of Japanese listed companies from EDINET, the Financial Services Agency&apos;s disclosure system, as English text plus JSON.
-          Paid per call over x402 (USDC on Solana or JPYC on Polygon, for every endpoint), or in bitcoin over Lightning (L402) where a sats price is listed. No account and no API key.
+          Paid per call over x402 (USDC on Solana, Base or Polygon, or JPYC on Polygon, for every endpoint), or in bitcoin over Lightning (L402) where a sats price is listed. No account and no API key.
         </p>
         <Toc items={TOC} />
       </header>
@@ -54,7 +54,7 @@ export default async function EdinetDocsPage() {
 content-type: application/json
 payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
         <p>
-          2. The <Code>PAYMENT-REQUIRED</Code> header is base64 JSON. It lists two ways to pay: {company.usdc} USDC on Solana, or {company.jpyc} JPYC on Polygon.
+          2. The <Code>PAYMENT-REQUIRED</Code> header is base64 JSON. It lists four ways to pay, in this order: {company.usdc} USDC on Solana, {company.jpyc} JPYC on Polygon, {company.usdc} USDC on Base, {company.usdc} USDC on Polygon.
         </p>
         <Pre label="Decode it">{`curl -si ${BASE}/api/edinet/company/7203 | grep -i '^payment-required:' | cut -d' ' -f2 | tr -d '\\r' | base64 -d`}</Pre>
         <Pre label="Decoded (production, 2026-12-08)">{json(DECODED_402)}</Pre>
@@ -72,7 +72,7 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
       <Section id="pricing" title="Pricing">
         <p>Per call. Nothing is charged when there is nothing to deliver or the call fails before delivery (see Errors).</p>
         <Table
-          head={["Endpoint", "Returns", "USDC (Solana)", "JPYC (Polygon)", "Lightning (L402)", "When there is nothing"]}
+          head={["Endpoint", "Returns", "USDC (Solana, Base, Polygon)", "JPYC (Polygon)", "Lightning (L402)", "When there is nothing"]}
           rows={PAYMENT_ROWS().map((r) => [
             <a key="p" href={`#ep-${r.key}`} className="font-mono text-[12px] text-sky-700 hover:underline">GET {r.path}</a>,
             r.returns,
@@ -120,7 +120,7 @@ www-authenticate: L402 macaroon="AgEE…", invoice="lnbc…"`}</Pre>
             </H3>
             <p>{e.description}</p>
             <p className="text-[13px]">
-              Price: <b>{e.usdc} USDC</b> on Solana{e.jpyc ? <> or <b>{e.jpyc} JPYC</b> on Polygon</> : null}
+              Price: <b>{e.usdc} USDC</b> on Solana, Base or Polygon{e.jpyc ? <> or <b>{e.jpyc} JPYC</b> on Polygon</> : null}
               {offeredSats(e.key) != null ? <>, or <b>{offeredSats(e.key)} sats</b> over Lightning (L402)</> : null}. When there is nothing: {e.when_empty}.
             </p>
             <Table

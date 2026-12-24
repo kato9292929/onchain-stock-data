@@ -25,7 +25,7 @@ export default function X402Page() {
         <h1 className="font-outfit text-3xl font-semibold text-[#0a1b33] sm:text-4xl">No account. No API key. Pay per call.</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
           The paid endpoints use x402: an HTTP 402 answer says what to pay, your client pays from its own wallet in stablecoins, and the same request is
-          sent again with the payment. Every paid endpoint takes USDC on Solana or JPYC on Polygon (1 USDC = 150 JPYC).
+          sent again with the payment. Every paid endpoint takes USDC on Solana, Base or Polygon, or JPYC on Polygon (1 USDC = 150 JPYC), and bitcoin over Lightning (L402).
           The EDINET endpoints can also be paid in bitcoin over Lightning (L402) where a sats price is listed: see{" "}
           <a href="/docs/edinet#lightning" className="text-sky-700 hover:underline">EDINET402 docs</a>.
         </p>
@@ -64,7 +64,7 @@ payment-required: eyJ4NDAyVmVyc2lvbiI6Miwi…   (base64 JSON)`}</Pre>
 
       <Section id="retry" title="Pay and retry">
         <p>
-          With <Code>@x402/fetch</Code>, the 402, the signature and the retry happen inside one call. A wallet with JPYC on Polygon or USDC on Solana is
+          With <Code>@x402/fetch</Code>, the 402, the signature and the retry happen inside one call. A wallet with USDC on Solana, Base or Polygon, or JPYC on Polygon, is
           enough; on Solana the network fee is paid by the facilitator, on Polygon the JPYC transfer is an EIP-3009 authorization (no gas from you).
         </p>
         <Pre label="TypeScript">{FETCH_EXAMPLE}</Pre>

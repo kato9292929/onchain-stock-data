@@ -34,11 +34,12 @@ const paidGet = withSolanaUsdcAndJpycPaywall(
   {
     units: PER_CALL_PRICE.base_units,
     jpyc: PER_CALL_PRICE_JPYC,
+    l402: "neocloud_digest", // also sold over Lightning (L402), lib/l402-prices
     extensions: OSD_DISCOVERY.neocloud_digest(),
     description:
       "The last 7 days of neocloud disclosures in one call: each company's filings (SEC EDGAR / TDnet) with URLs, " +
       "the summaries recorded from them, and every newly recorded number beside the previous one (MW, backlog, " +
-      "guidance, financing, contracts). 0.001 USDC on Solana or 0.15 JPYC on Polygon. Request with ?view=full; fields: /docs.",
+      "guidance, financing, contracts). 0.001 USDC on Solana/Base/Polygon or 0.15 JPYC. Request with ?view=full; fields: /docs.",
     resourcePath: "/api/neocloud/digest?view=full",
   },
 );

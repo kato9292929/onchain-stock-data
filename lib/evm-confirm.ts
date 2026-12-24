@@ -1,4 +1,4 @@
-// The after-delivery chain check for a JPYC payment on Polygon (lib/receipts.ts): read the settlement
+// The after-delivery chain check for an EVM payment (JPYC on Polygon, USDC on Base or Polygon) (lib/receipts.ts): read the settlement
 // transaction's receipt and confirm it succeeded and moved exactly `amount` of `asset` into payTo.
 // The EVM counterpart of lib/solana-confirm verifySettlement, with the same result shape.
 import type { SettlementResult } from "./solana-confirm";
@@ -11,6 +11,11 @@ const AUTHORIZATION_USED_TOPIC = "0x98de503528ee59b575ef0c0a2576a82497bfc029a568
 /** Public Polygon RPC (no key). POLYGON_RPC_URL overrides it. */
 export const DEFAULT_POLYGON_RPC_URL = "https://polygon.drpc.org";
 export const polygonRpcUrl = (env: NodeJS.ProcessEnv = process.env) => env.POLYGON_RPC_URL || DEFAULT_POLYGON_RPC_URL;
+/** Public Base RPC (no key). BASE_RPC_URL overrides it. */
+export const DEFAULT_BASE_RPC_URL = "https://mainnet.base.org";
+export const baseRpcUrl = (env: NodeJS.ProcessEnv = process.env) => env.BASE_RPC_URL || DEFAULT_BASE_RPC_URL;
+/** The RPC for an EVM payment's chain: Base (eip155:8453) or Polygon (everything else here: eip155:137). */
+export const evmRpcUrl = (network: string, env: NodeJS.ProcessEnv = process.env) => (network === "eip155:8453" ? baseRpcUrl(env) : polygonRpcUrl(env));
 
 type Log = { address?: string; topics?: string[]; data?: string };
 type TxReceipt = { status?: string; logs?: Log[] } | null;

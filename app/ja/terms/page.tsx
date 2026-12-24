@@ -39,7 +39,7 @@ export default function TermsPage() {
           items={[
             <>有料のAPIの料金は、402の応答と <A href={X402_JSON} /> に表示する金額とします。</>,
             "決済は、利用者が自らのウォレットで署名し、ブロックチェーン上で行われます。当社は利用者の秘密鍵や資金を預かりません。",
-            "決済は、Solana上のUSDCはPayAIの、Polygon上のJPYCはCoinbase Developer Platformの決済サービス（facilitator）を通じて確認・実行されます。",
+            "決済は、Solana上のUSDCはPayAIの、Base・Polygon上のUSDCとPolygon上のJPYCはCoinbase Developer Platformの決済サービス（facilitator）を通じて確認・実行されます。Lightning（L402）の支払いは、決済サービスを通さず当社のLightningアドレスへ直接行われます。",
             "ブロックチェーン上で完了した決済は、取り消し・返金できません。ただし、データをお届けする前に失敗したリクエストには課金しません。",
             "ブロックチェーンの手数料、ウォレットの管理、ウォレットのセキュリティは利用者の責任とします。",
           ]}
