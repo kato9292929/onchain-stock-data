@@ -156,6 +156,8 @@ export function tenderOffersText(b: { company: { code: string; name_en: string |
 type Buyback = {
   resolved_by: string; resolved_on: string | null; period: { start: string | null; end: string | null };
   cap: { shares: string | null; jpy: string | null }; cap_pct_of_issued: { value: string } | null;
+  resolutions?: string[];
+  cap_history?: { shares: string | null; jpy: string | null; last_reported: string | null }[];
   months: Record<string, { shares: string | null; jpy: string | null }>;
   cumulative: { as_of: string | null; shares: string | null; jpy: string | null };
   progress_pct: { shares: string | null; jpy: string | null } | null;
@@ -169,6 +171,10 @@ export function buybacksText(b: { company: { code: string; name_en: string | nul
     lines.push("");
     const cap = [x.cap.shares && `${commas(x.cap.shares)} shares`, x.cap.jpy && `JPY ${commas(x.cap.jpy)}`].filter(Boolean).join(" / ");
     lines.push(`${x.resolved_by === "board" ? "Board" : "Shareholders' meeting"} resolution of ${x.resolved_on ?? "–"}: up to ${cap || "–"}${x.cap_pct_of_issued ? ` (${x.cap_pct_of_issued.value}% of issued shares)` : ""}, ${x.period.start ?? "–"} to ${x.period.end ?? "–"}.`);
+    if (x.cap_history?.length) {
+      const was = x.cap_history.map((c) => `${[c.shares && `${commas(c.shares)} shares`, c.jpy && `JPY ${commas(c.jpy)}`].filter(Boolean).join(" / ") || "–"} (last reported ${c.last_reported ?? "–"})`).join("; ");
+      lines.push(`- Cap changed${x.resolutions?.length ? ` by later resolutions (${x.resolutions.slice(1).join(", ")})` : ""}; earlier cap: ${was}.`);
+    }
     const e = x.before_months_shown;
     if (e) lines.push(`- Before ${e.before ?? "–"} (older reports, not shown month by month): ${commas(e.shares)} shares${e.jpy ? `, JPY ${commas(e.jpy)}` : ""} (total minus the months below)`);
     for (const [m, v] of Object.entries(x.months)) lines.push(`- ${m}: ${v.shares ? `${commas(v.shares)} shares, JPY ${commas(v.jpy)}` : "none bought"}`);

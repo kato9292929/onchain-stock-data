@@ -52,3 +52,38 @@ test("buyback: several resolution dates, 取得期間, （上限） caps, by ten
   assert.deepEqual(r.cap, { shares: "1192331020", jpy: "4341277243820" });
   assert.equal(r.by_tender_offer, true);
 });
+
+test("buybacks: a cap raised by a later board meeting stays one buyback (Toyota 7203, 2026-08-04 and 2026-11-05)", async () => {
+  const { buybackRows } = await import("../../lib/edinet-buyback.ts");
+  const { buybacksText } = await import("../../lib/edinet-text.ts");
+  const res = (as_of, cap, month, cumulative, progress, extra = {}) => ({
+    as_of, resolved_by: "board", resolved_on: "2026-08-04", period: { start: "2026-08-05", end: "2027-08-04" }, cap, month, cumulative, progress_pct: progress, ...extra,
+  });
+  const old = { shares: "500000000", jpy: "1000000000000" };
+  const raised = { shares: "610000000", jpy: "1300000000000" };
+  const rep = (r) => ({ resolutions: [r], issued_shares: "14594987460", treasury_shares: "2857384091" });
+  const rows = buybackRows([
+    { doc_id: "A", submitted: "2026-09-11", rep: rep(res("2026-08-31", old, { shares: "28211700", jpy: "86494175900" }, { shares: "28211700", jpy: "86494175900" }, { shares: "5.64", jpy: "8.65" })) },
+    { doc_id: "B", submitted: "2026-11-13", rep: rep(res("2026-10-31", old, { shares: "45167100", jpy: "134999601650" }, { shares: "108933600", jpy: "329999973850" }, { shares: "21.79", jpy: "33.00" })) },
+    { doc_id: "C", submitted: "2026-12-11", rep: rep(res("2026-11-30", raised, { shares: null, jpy: null }, { shares: "108933600", jpy: "329999973850" }, { shares: "17.86", jpy: "25.38" }, { resolutions: ["2026-08-04", "2026-11-05"], by_tender_offer: true })) },
+  ]);
+  assert.equal(rows.length, 1);
+  const [r] = rows;
+  assert.deepEqual(r.cap, raised);
+  assert.deepEqual(r.cap_history, [{ shares: "500000000", jpy: "1000000000000", last_reported: "2026-10-31" }]);
+  assert.deepEqual(Object.keys(r.months), ["2026-08", "2026-10", "2026-11"]);
+  assert.deepEqual(r.cumulative, { as_of: "2026-11-30", shares: "108933600", jpy: "329999973850" });
+  assert.equal(r.cap_pct_of_issued.value, "4.18");
+  assert.equal(r.latest_doc_id, "C");
+  assert.deepEqual(r.resolutions, ["2026-08-04", "2026-11-05"]);
+  const text = buybacksText({ company: { code: "7203", name_en: "TOYOTA MOTOR CORPORATION", name_ja: null }, buybacks: rows });
+  assert.match(text, /1 resolution\./);
+  assert.match(text, /earlier cap: 500,000,000 shares \/ JPY 1,000,000,000,000 \(last reported 2026-10-31\)/);
+});
+
+test("buybacks: two rows of one report with the same date stay two", async () => {
+  const { buybackRows } = await import("../../lib/edinet-buyback.ts");
+  const mk = (start, shares) => ({ as_of: "2026-11-30", resolved_by: "board", resolved_on: "2026-05-01", period: { start, end: null }, cap: { shares, jpy: "1" }, month: { shares: null, jpy: null }, cumulative: { shares: "1", jpy: "1" }, progress_pct: { shares: null, jpy: null } });
+  const rows = buybackRows([{ doc_id: "A", submitted: "2026-12-10", rep: { resolutions: [mk("2026-05-02", "10"), mk("2026-09-01", "20")], issued_shares: "100", treasury_shares: "0" } }]);
+  assert.equal(rows.length, 2);
+});
