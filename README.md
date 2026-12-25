@@ -32,6 +32,7 @@ Discovery: [`/.well-known/x402.json`](https://osd.x402jp.com/.well-known/x402.js
 | Endpoint | What it returns | Price |
 | --- | --- | --- |
 | `GET /api/edinet/company/{code}` | Everything in one listed Japanese company's EDINET filings, as one English text plus JSON: five years of key figures with ratios, share buybacks, tender offers, extraordinary reports | 0.005 USDC, or 0.75 JPYC on Polygon |
+| `GET /api/edinet/erc7710/company/{code}` | The same answer, for smart accounts that pay with an ERC-7710 delegation (MetaMask Smart Accounts Kit); settled by MetaMask's facilitator, no Delivery Receipt | 0.005 USDC on Base |
 | `GET /api/edinet/financials/{code}` | The latest annual securities report's key figures over five years, under common keys | 0.001 USDC |
 | `GET /api/edinet/{code}` | Large shareholding reports on a ticker (last 180 days); holding ratio, change and purpose for the newest five | 0.001 USDC |
 | `GET /api/edinet/signals?date=YYYY-MM-DD` | Of one day's large shareholding reports, the ones a trader acts on | 0.01 USDC |
@@ -103,6 +104,7 @@ The plugin lives in `plugins/osd/`.
 
 - **Solana USDC:** verified and settled by the PayAI facilitator (`@payai/facilitator`).
 - **JPYC on Polygon** (EIP-3009, `/api/edinet/company/{code}` only): verified and settled by the CDP facilitator.
+- **Base USDC by ERC-7710** (`/api/edinet/erc7710/company/{code}` only): verified and settled by MetaMask's facilitator, on a resource server of its own (`lib/x402-erc7710.ts`).
 - If a facilitator is down, the 402 offers only the legs that can still be verified. If none can, the route answers `503` with `Retry-After`; never a free `200`. See [docs/facilitator-design.md](docs/facilitator-design.md).
 
 ## Local development
