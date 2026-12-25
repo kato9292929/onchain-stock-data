@@ -31,6 +31,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.98.0",
     "@coinbase/x402": "2.1.0",
+    "@metamask/x402": "1.0.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",

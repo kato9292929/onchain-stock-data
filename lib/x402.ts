@@ -206,7 +206,7 @@ export async function getSupportedWithRetry(
   }
 }
 
-function scopeToNetworks(
+export function scopeToNetworks(
   inner: FacilitatorClient,
   label: string,
   allow: (network: string) => boolean,
@@ -295,7 +295,7 @@ export function actualResourceInfo(resource: ResourceInfo, requestUrl: string | 
   };
 }
 
-function reportActualResource(server: x402ResourceServer): void {
+export function reportActualResource(server: x402ResourceServer): void {
   const createPaymentRequired = server.createPaymentRequiredResponse.bind(server);
   server.createPaymentRequiredResponse = async (...args: Parameters<typeof createPaymentRequired>) => {
     const response = await createPaymentRequired(...args);
