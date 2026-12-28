@@ -111,7 +111,7 @@ test("selections, conditions and themes are free: never listed as paid (2026-12-
 test("every paid endpoint advertises every chain, Solana first, USDC on Base and Polygon at the Solana amount (2026-12-25)", () => {
   // Base came back on 2026-12-25 (the owner's work order), after Solana and JPYC: a client that pays
   // accepts[0] stays on Solana (docs/facilitator-design.md §4).
-  assert.equal(body.endpoints.length, 9);
+  assert.equal(body.endpoints.length, 10);
   for (const e of body.endpoints) {
     assert.deepEqual(e.accepts.map((l) => l.network), [SOLANA_NETWORK, POLYGON_NETWORK, BASE_NETWORK, POLYGON_NETWORK], e.path);
     const [sol, , base, poly] = e.accepts;
@@ -125,7 +125,7 @@ test("every paid endpoint advertises every chain, Solana first, USDC on Base and
     assert.equal(poly.payTo, PAY_TO_POLYGON_JPYC);
   }
   // Lightning for every one of the nine.
-  assert.equal(body.l402.prices_sats.length, 9);
+  assert.equal(body.l402.prices_sats.length, 10);
 });
 
 test("the testnet demo is kept out of the payable mainnet list", () => {

@@ -14,6 +14,8 @@ export const DESCRIPTION_MAX = 500;
 export const EDINET_DESCRIPTIONS = {
   company:
     "Japanese listed company filings by Tokyo Stock Exchange securities code (e.g. 7203, 215A), from EDINET (FSA Japan): tender offers by or for it, large shareholding reports, share buybacks by month, extraordinary reports, and 5-year financial statements from the annual securities report (not for J-REITs) with ROE, ROA, margins and growth. English text plus JSON, read from the filings without a model. 404 if nothing is found, not charged. 0.005 USDC on Solana/Base/Polygon or 0.75 JPYC.",
+  text:
+    "The text of one item of a Japanese listed company's latest annual securities report on EDINET (FSA Japan), by Tokyo Stock Exchange securities code (e.g. 7203) and section: issues (management policy, business environment, issues to address), risks (business risks) or mdna (management analysis). Each paragraph as written in Japanese with a machine translation into English; numbers checked against the original. No summary. 0.005 USDC on Solana/Base/Polygon or 0.75 JPYC.",
   financials:
     "5-year financial statements of a Japanese listed company by TSE securities code (e.g. 7203, 215A), from its latest annual securities report on EDINET (FSA Japan): revenue, operating income, net income, total assets, equity, cash flows, EPS, BPS, dividends and employees, with ROE, ROA, margins, payout ratio and growth. Same keys under J-GAAP, IFRS and US GAAP; each value checked against the filed report. 404 if no report in 400 days, not charged. 0.001 USDC on Solana/Base/Polygon or 0.15 JPYC.",
   large_holdings:
@@ -125,6 +127,39 @@ export const EDINET_DISCOVERY = {
         },
       },
     }), "/api/edinet/financials/:code"),
+  text: () =>
+    asGet(declareDiscoveryExtension({
+      pathParams: { code: "9887" },
+      pathParamsSchema: CODE_SCHEMA,
+      input: { section: "risks" },
+      inputSchema: {
+        properties: { section: { type: "string", enum: ["issues", "risks", "mdna"], description: "issues: management policy, business environment, issues to address; risks: business risks; mdna: management analysis" } },
+        required: ["section"],
+      },
+      output: {
+        example: {
+          text: "# MATSUYA FOODS HOLDINGS CO.,LTD. (9887) — Business risks …",
+          company: { code: "9887", name_en: "MATSUYA FOODS HOLDINGS CO.,LTD." },
+          section: { section: "risks", label_en: "Business risks", label_ja: "事業等のリスク" },
+          paragraphs: [{ ja: "…", en: "…", status: "translated" }],
+          translated_ratio: 1,
+          source: { provider: "EDINET (Financial Services Agency, Japan)" },
+        },
+        schema: {
+          properties: {
+            text: { type: "string", description: "The item in English, readable as is" },
+            company: { type: "object" },
+            report: { type: "object", description: "type, submitted, period_end" },
+            section: { type: "object" },
+            paragraphs: { type: "array", description: "{ ja, en, status }: status translated, or numbers_differ (en null, Japanese only)" },
+            chars: { type: "integer" },
+            translated_ratio: { type: "number" },
+            source: SOURCE,
+          },
+          required: ["text", "company", "section", "paragraphs", "source"],
+        },
+      },
+    }), "/api/edinet/text/:code"),
   large_holdings: () =>
     asGet(declareDiscoveryExtension({
       pathParams: { code: "7203" },

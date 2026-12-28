@@ -114,7 +114,7 @@ const day = (iso: string) => iso.slice(0, 10);
 const clean = (s: string) => s.replace(/[\r\n|]/g, " ").slice(0, UA_MAX);
 
 /**
- * The route a path counts under: the nine paid routes by their template, so a ticker or a code does not make a new
+ * The route a path counts under: the ten paid routes by their template, so a ticker or a code does not make a new
  * counter each; anything else by its path. Pure.
  */
 export function routeKey(path: string): string {
@@ -122,6 +122,7 @@ export function routeKey(path: string): string {
   const rules: [RegExp, string][] = [
     [/^\/api\/edinet\/company\/[^/]+$/, "/api/edinet/company/:code"],
     [/^\/api\/edinet\/financials\/[^/]+$/, "/api/edinet/financials/:code"],
+    [/^\/api\/edinet\/text\/[^/]+$/, "/api/edinet/text/:code"],
     [/^\/api\/edinet\/signals$/, "/api/edinet/signals"],
     [/^\/api\/edinet\/filings$/, "/api/edinet/filings"],
     [/^\/api\/solana-stocks\/signals$/, "/api/solana-stocks/signals"],

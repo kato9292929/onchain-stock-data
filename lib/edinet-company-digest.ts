@@ -4,6 +4,7 @@
  * processed JSON as each kind's own endpoint. Everything is read mechanically (lib/edinet-text.ts); no model.
  */
 import { SOURCE_LABEL, EDITED_LABEL, PDL_URL } from "./edinet";
+import { PUBLIC_BASE_URL } from "./x402";
 import { financialsFor } from "./edinet-financials-body";
 import { summaryFor } from "./edinet-code-docs-route";
 import { BUYBACKS_KIND, TENDER_OFFERS_KIND, EXTRAORDINARY_KIND } from "./edinet-kinds";
@@ -80,6 +81,7 @@ export async function companyDigest(code: string, now = new Date()) {
       fin ? "Not yet read for this kind of filer (an investment corporation's table is not tagged item by item)." : "No annual securities report in the last 400 days.",
     ),
     "Source: EDINET (Financial Services Agency, Japan), PDL1.0. Numbers are the filings' own or computed from them where marked; no model is used.",
+    `The annual report's text by item (issues, risks, MD&A; Japanese with English): ${PUBLIC_BASE_URL}/api/edinet/text/${code}`,
   ].join("\n\n");
   const strip = (b: Record<string, unknown> | undefined) => {
     if (!b) return null;

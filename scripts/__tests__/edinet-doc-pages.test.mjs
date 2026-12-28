@@ -33,7 +33,7 @@ function at(obj, path) {
 test("doc pages: five endpoints, each described with the 402's own sentence", () => {
   assert.deepEqual(ENDPOINTS.map((e) => e.key).sort(), Object.keys(EDINET_DESCRIPTIONS).sort());
   for (const e of ENDPOINTS) assert.equal(e.description, EDINET_DESCRIPTIONS[e.key]);
-  assert.equal(PAYMENT_ROWS().filter((r) => r.jpyc).map((r) => r.key).join(), "company,financials,large_holdings,signals,filings", "JPYC on every paid EDINET route (2026-12-10)");
+  assert.equal(PAYMENT_ROWS().filter((r) => r.jpyc).map((r) => r.key).join(), "company,financials,text,large_holdings,signals,filings", "JPYC on every paid EDINET route (2026-12-10)");
 });
 
 test("doc pages: every field in a table is in its example", () => {
@@ -45,6 +45,7 @@ test("doc pages: every field in a table is in its example", () => {
 test("doc pages: every curl line asks for the documented path", () => {
   for (const e of ENDPOINTS) {
     const p = e.path.replace("{code}", "7203");
+    if (e.key === "text") { assert.ok(e.curl.includes("/api/edinet/text/7203?section="), e.curl); continue; }
     assert.ok(e.curl.startsWith("curl -i ") && e.curl.includes(`/${p.replace(/^\//, "")}`), e.curl);
   }
 });

@@ -28,6 +28,8 @@ import { classifyDay, latestBusinessDay } from "@/lib/edinet-signals-day";
 import { getCodeList } from "@/lib/edinet-codelist";
 import { companyEvents, detailsPrice, detailsUrl, SOURCE_LINE } from "@/lib/edinet-events";
 import { searchCompanies } from "@/lib/edinet-search";
+import { annualTextCached, textList } from "@/lib/edinet-text-route";
+import { defaultDeps as defaultTranslateDeps } from "@/lib/edinet-translate";
 import { allow, clientIp } from "@/lib/ip-limit";
 import { rewriteAliases } from "@/lib/mcp-aliases";
 
@@ -46,14 +48,15 @@ import { rewriteAliases } from "@/lib/mcp-aliases";
  * Mounted as a single web-standard handler (mcp-handler v2) at /api/mcp.
  *
  * FREE / PAID line (kept in sync with the README):
- *   - FREE, unsigned MCP reads (every tool here): search_company, get_company_events (EDINET live, per-IP limited),
+ *   - FREE, unsigned MCP reads (every tool here): search_company, get_company_events and annual_report_sections
+ *     (EDINET live, per-IP limited; annual_report_sections reads kept translations, never calls a model),
  *     stock_brief, onchain_trending, sunrise_listings, selection_list, large_holdings (list only),
  *     large_holding_signals, neocloud_company, neocloud_digest, portfolio_get, themes_list, theme_get,
  *     solana_stock_get. Every tool is read-only (annotations:
  *     readOnlyHint:true, destructiveHint:false) and serves committed git data —
  *     no model call, so a tool invocation costs nothing to run.
  *   - PAID access lives on the HTTP per-call endpoints, NOT on this MCP surface:
- *       · per-company facts only (2026-12-07): /api/edinet/company|financials/{code}, /api/edinet/{code},
+ *       · per-company facts only (2026-12-07): /api/edinet/company|financials|text/{code}, /api/edinet/{code},
  *         /api/edinet/signals|filings, /api/neocloud/…?view=full, /api/solana-stocks/{ticker}?view=full.
  *         Selections, conditions, verdicts and themes are free, here and over HTTP.
  *       · /api/testnet/signal — the testnet "agent pays" demo (Base Sepolia), priced separately.
@@ -119,6 +122,29 @@ const handler = createMcpHandler(
           return say(r.text);
         } catch (e) {
           return say(`EDINET could not be read just now (${e instanceof Error ? e.message : String(e)}); nothing is wrong with the request — try again shortly. Details: ${detailsUrl(c)}\n\n${SOURCE_LINE}`, true);
+        }
+      },
+    );
+
+    server.registerTool(
+      "annual_report_sections",
+      {
+        title: "Annual report text of a Japanese company, by item (list)",
+        description:
+          "The latest annual securities report (有価証券報告書) of a company listed in Japan, from EDINET: its filing date, period end and PDF link, and for each of three items — issues (management policy, business environment, issues to address), risks (business risks) and mdna (management analysis) — the heading in English and Japanese, its length, whether its English is ready, and the per-call URL that returns the item paragraph by paragraph, Japanese with a machine translation into English (0.005 USDC via x402). No text here.",
+        inputSchema: { code: z.union([z.string(), z.number().int()]).describe("4-character securities code, e.g. 7203 or 130A (use search_company to find it)") },
+        annotations: { title: "Annual report text of a Japanese company, by item (list)", ...LIVE },
+      },
+      async ({ code }) => {
+        const c = String(code).normalize("NFKC").trim().toUpperCase();
+        if (!/^[0-9][0-9A-Z]{3}$/.test(c)) return say(`"${code}" is not a securities code (4 characters, e.g. 7203). Try search_company.`, true);
+        try {
+          const t = await annualTextCached(c);
+          if (!t) return say(`No annual securities report by ${c} on EDINET in the last 400 days.`, true);
+          const list = await textList(c, t, PUBLIC_BASE_URL, { load: annualTextCached, translate: defaultTranslateDeps, now: () => Date.now() });
+          return say(list.text);
+        } catch (e) {
+          return say(`EDINET could not be read just now (${e instanceof Error ? e.message : String(e)}); try again shortly.`, true);
         }
       },
     );
@@ -512,8 +538,8 @@ const handler = createMcpHandler(
 async function limited(req: Request) {
   if (req.method !== "POST") return handler(req);
   const raw = await req.text();
-  if (/"get_company_events"/.test(raw) && !allow(clientIp(req), EVENTS_PER_MINUTE))
-    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
+  if (/"(get_company_events|annual_report_sections)"/.test(raw) && !allow(clientIp(req), EVENTS_PER_MINUTE))
+    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events and annual_report_sections up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
   // A call to a merged tool's old name is rewritten to the tool that took it over (not listed, still answered).
   const body = rewriteAliases(raw);
   return handler(new Request(req.url, { method: "POST", headers: req.headers, body }));
