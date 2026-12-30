@@ -429,6 +429,17 @@ async function serveL402(req: NextRequest, handler: Handler, key: L402PriceKey, 
   if (!deps.allowChallenge(clientIp(req), deps.now())) {
     return jsonError(429, { error: "too_many_challenges", message: "Too many Lightning invoices requested. Retry later, or pay with x402." }, { "Retry-After": "600" });
   }
+  // No invoice unless its delivery can be recorded: a paid credential is served from that record.
+  try {
+    await store.check();
+  } catch (e) {
+    deps.log(`[l402] store unavailable, no invoice path=${path}: ${e instanceof Error ? e.message : e}`);
+    return jsonError(
+      503,
+      { error: "payment_unavailable", message: "Lightning payments cannot be taken right now (nothing was invoiced). Retry later, or pay with x402." },
+      { "Retry-After": "300" },
+    );
+  }
   // Free answers first: nothing is invoiced for a resource we would not deliver.
   const probe = await handler(req);
   if (probe.status < 200 || probe.status >= 300) return probe;

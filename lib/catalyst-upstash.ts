@@ -70,8 +70,35 @@ export async function putCatalyst(c: ExternalCatalyst): Promise<void> {
   ]);
 }
 
-/** Read every JP catalyst body referenced by the jp:catalysts set. */
+/** How long the list is kept in the shared cache (Next's data cache: every instance reads the same copy). */
+export const LIST_CACHE_S = 3600;
+export const LIST_CACHE_TAG = "jp-catalysts";
+
+/**
+ * Every JP catalyst, from Next's data cache (shared by all instances, refreshed hourly) instead of Upstash on each
+ * page view: the full list was read from Upstash on every /solana-stocks, /selection and neocloud view, about 72 KB
+ * a time, which helped spend the free plan's monthly bandwidth (2026-12-30). A failed read is not cached: it throws,
+ * and the caller answers from the committed file as before.
+ */
 export async function listCatalysts(): Promise<ExternalCatalyst[]> {
+  if (!upstashConfigured()) return [];
+  let cache: typeof import("next/cache").unstable_cache;
+  try {
+    ({ unstable_cache: cache } = await import("next/cache"));
+  } catch {
+    return listCatalystsFromUpstash();
+  }
+  try {
+    return await cache(listCatalystsFromUpstash, ["catalyst-upstash", "list", "v1"], { revalidate: LIST_CACHE_S, tags: [LIST_CACHE_TAG] })();
+  } catch (e) {
+    // Outside a Next request (tests, scripts) there is no cache: read directly. Upstash's own failures rethrow.
+    if (!(e instanceof Error && /incrementalCache missing/.test(e.message))) throw e;
+    return listCatalystsFromUpstash();
+  }
+}
+
+/** Read every JP catalyst body referenced by the jp:catalysts set, from Upstash. */
+export async function listCatalystsFromUpstash(): Promise<ExternalCatalyst[]> {
   if (!upstashConfigured()) return [];
   const [membersReply] = await pipeline([["SMEMBERS", SET_KEY]]);
   const members = (membersReply?.result as string[] | undefined) ?? [];
