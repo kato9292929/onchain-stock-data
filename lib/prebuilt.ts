@@ -101,10 +101,20 @@ export function setPrebuiltStore(s: PrebuiltStore | null): void {
   shared = s;
 }
 
+/** The kind of a key, for the size log: its prefix without the company or the date. Pure. */
+export const keyKind = (key: string) => key.split(":").slice(0, 3).join(":");
+
+/**
+ * One line per read and write, with the bytes that crossed to Upstash: what the daily bandwidth is made of
+ * (2026-12-30, the free plan's monthly limit was reached). Searchable in the runtime logs as "[prebuilt]".
+ */
+const sizeLog = (op: "read" | "write", key: string, bytes: number) => console.log(`[prebuilt] ${op} kind=${keyKind(key)} bytes=${bytes}`);
+
 /** A stored answer, or null (missing, unreadable, or the store is down). */
 export async function readPrebuilt<T>(key: string): Promise<T | null> {
   try {
     const v = await prebuiltStore().get(key);
+    sizeLog("read", key, v ? Buffer.byteLength(v, "utf8") : 0);
     return v ? (JSON.parse(v) as T) : null;
   } catch {
     return null;
@@ -114,7 +124,9 @@ export async function readPrebuilt<T>(key: string): Promise<T | null> {
 export async function writePrebuilt(key: string, value: unknown, ttlS: number): Promise<void> {
   const s = JSON.stringify(value);
   // Bytes as sent: UTF-8, and escaped once more inside the pipeline's JSON body.
-  if (Buffer.byteLength(JSON.stringify(s), "utf8") > MAX_VALUE_BYTES) return;
+  const bytes = Buffer.byteLength(JSON.stringify(s), "utf8");
+  if (bytes > MAX_VALUE_BYTES) return;
+  sizeLog("write", key, bytes);
   await prebuiltStore().set(key, s, ttlS).catch(() => undefined);
 }
 

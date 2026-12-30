@@ -282,7 +282,7 @@ function normalizeMarket(c: ExternalCatalyst): ExternalCatalyst {
 }
 
 /** Read the git-committed file store (US / legacy entries). */
-async function readFileCatalysts(): Promise<ExternalCatalyst[]> {
+export async function readFileCatalysts(): Promise<ExternalCatalyst[]> {
   try {
     const raw = await fs.readFile(FILE, "utf8");
     const parsed = JSON.parse(raw);

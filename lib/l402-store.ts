@@ -21,6 +21,11 @@ export interface L402DeliveryStore {
   get(paymentHash: string): Promise<L402Delivery | null>;
   /** Writes only if nothing is stored for this hash yet; returns what is stored afterwards. */
   putIfAbsent(paymentHash: string, d: L402Delivery, ttlSeconds: number): Promise<L402Delivery>;
+  /**
+   * Throws unless a delivery could be written and read back right now. Asked before an invoice is issued: a
+   * payment whose delivery cannot be recorded must not be taken (2026-12-30: Upstash over its bandwidth limit).
+   */
+  check(): Promise<void>;
 }
 
 const PREFIX = "l402:";
@@ -51,10 +56,20 @@ class UpstashL402Store implements L402DeliveryStore {
     await this.cmd(["SET", PREFIX + h, JSON.stringify(d), "NX", "EX", ttl]);
     return (await this.get(h)) ?? d;
   }
+  async check() {
+    const v = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const key = `${PREFIX}check:${v}`;
+    await this.cmd(["SET", key, v, "EX", 60]);
+    if ((await this.cmd(["GET", key])) !== v) throw new Error("l402 store: write not readable");
+  }
 }
 
 class FileL402Store implements L402DeliveryStore {
   constructor(private dir: string) {}
+  async check() {
+    await fs.mkdir(this.dir, { recursive: true });
+    await fs.writeFile(path.join(this.dir, "l402-check"), String(Date.now()));
+  }
   private file(h: string) {
     return path.join(this.dir, `${PREFIX.replace(":", "-")}${h.replace(/[^0-9a-f]/g, "")}.json`);
   }
@@ -79,6 +94,11 @@ class FileL402Store implements L402DeliveryStore {
 /** In memory, for tests. */
 export class MemoryL402Store implements L402DeliveryStore {
   m = new Map<string, L402Delivery>();
+  /** Tests: make the store unusable, as Upstash over its limit is. */
+  down = false;
+  async check() {
+    if (this.down) throw new Error("l402 store: HTTP 403");
+  }
   async get(h: string) {
     return this.m.get(h) ?? null;
   }
