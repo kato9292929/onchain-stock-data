@@ -12,7 +12,8 @@ export type L402PriceKey =
   | "us_stock"
   | "us_signals"
   | "neocloud"
-  | "neocloud_digest";
+  | "neocloud_digest"
+  | "text";
 
 // Set by the owner on 2026-12-14: the x402 USDC price at BTC ≈ $47,000.
 export const L402_PRICES_SATS: Record<L402PriceKey, number | null> = {
@@ -26,6 +27,8 @@ export const L402_PRICES_SATS: Record<L402PriceKey, number | null> = {
   us_signals: 21, // /api/solana-stocks/signals, 0.01 USDC
   neocloud: 2, // /api/neocloud/:ticker?view=full, 0.001 USDC
   neocloud_digest: 2, // /api/neocloud/digest?view=full, 0.001 USDC
+  // Added on 2026-12-28 (the owner's work order EDINET402 annual-report text): company's price.
+  text: 11, // /api/edinet/text/:code?section=, 0.005 USDC
 };
 
 export function l402PriceSats(key: L402PriceKey, prices: Record<L402PriceKey, number | null> = L402_PRICES_SATS): number | null {

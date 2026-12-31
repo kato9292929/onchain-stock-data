@@ -386,7 +386,8 @@ export const THEME_CALL_PRICE = {
 
 /**
  * EDINET per-call prices (docs/work-orders/edinet-percall.md), atomic USDC on Solana (6 decimals):
- * filings 0.005, financials 0.001 (the owner's financials work order, 2026-12-04), tender-offers 0.01, buybacks 0.005, extraordinary 0.005, text 0.002.
+ * filings 0.005, financials 0.001 (the owner's financials work order, 2026-12-04), tender-offers 0.01, buybacks 0.005, extraordinary 0.005,
+ * text 0.005 (/api/edinet/text/{code}?section=: one item of the annual report in English, company's price, the owner 2026-12-28).
  * company 0.005 (one company, every kind, one call: the owner, 2026-12-05).
  */
 export const EDINET_PRICE_UNITS = {
@@ -395,7 +396,7 @@ export const EDINET_PRICE_UNITS = {
   tender_offers: "10000",
   buybacks: "5000",
   extraordinary: "5000",
-  text: "2000",
+  text: "5000",
   company: "5000",
 } as const;
 
@@ -454,6 +455,7 @@ export function jpycAtomic(jpyc: string): string {
 export const JPYC_PER_USDC = 150;
 export const EDINET_PRICE_JPYC = {
   company: "0.75",
+  text: "0.75",
   financials: "0.15",
   large_holdings: "0.15",
   signals: "1.5",
@@ -595,12 +597,13 @@ export function assertEveryChain(rc: RouteConfig, units: string, jpyc: string): 
 }
 
 /**
- * The nine paid routes and their prices on every chain, for the pages that list them (/docs, the MCP server's
+ * The ten paid routes and their prices on every chain, for the pages that list them (/docs, the MCP server's
  * instructions). The routes charge from the same constants; the Lightning key is lib/l402-prices'.
  */
-const usdcOf = (units: string) => String(Number(units) / 1e6);
+export const usdcOf = (units: string) => String(Number(units) / 1e6);
 export const PAID_ROUTES: readonly { path: string; usdc: string; jpyc: string; l402: L402PriceKey }[] = [
   { path: "/api/edinet/company/{code}", usdc: usdcOf(EDINET_PRICE_UNITS.company), jpyc: EDINET_PRICE_JPYC.company, l402: "company" },
+  { path: "/api/edinet/text/{code}?section=issues|risks|mdna", usdc: usdcOf(EDINET_PRICE_UNITS.text), jpyc: EDINET_PRICE_JPYC.text, l402: "text" },
   { path: "/api/edinet/financials/{code}", usdc: usdcOf(EDINET_PRICE_UNITS.financials), jpyc: EDINET_PRICE_JPYC.financials, l402: "financials" },
   { path: "/api/edinet/{code}", usdc: String(PER_CALL_PRICE.usdc), jpyc: EDINET_PRICE_JPYC.large_holdings, l402: "large_holdings" },
   { path: "/api/edinet/signals?date=YYYY-MM-DD", usdc: String(THEME_CALL_PRICE.usdc), jpyc: EDINET_PRICE_JPYC.signals, l402: "signals" },

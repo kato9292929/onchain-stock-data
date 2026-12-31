@@ -163,6 +163,16 @@ export function GET(): NextResponse {
         accepts: everyChain("/api/edinet/company/:code", EDINET_PRICE_UNITS.company, EDINET_PRICE_JPYC.company),
       },
       {
+        path: "/api/edinet/text/:code?section=issues|risks|mdna",
+        method: "GET",
+        description: EDINET_DESCRIPTIONS.text,
+        service_name: SERVICE_NAME,
+        tags: EDINET_TAGS,
+        keywords: EDINET_KEYWORDS,
+        free_list: "/api/edinet/text/:code (no section): the items, their length and whether their English is kept",
+        accepts: everyChain("/api/edinet/text/:code", EDINET_PRICE_UNITS.text, EDINET_PRICE_JPYC.text),
+      },
+      {
         path: "/api/edinet/financials/:code",
         method: "GET",
         description: EDINET_DESCRIPTIONS.financials,
@@ -228,6 +238,7 @@ export function GET(): NextResponse {
       prices_sats: (
         [
           ["/api/edinet/company/:code", "company"],
+          ["/api/edinet/text/:code?section=issues|risks|mdna", "text"],
           ["/api/edinet/financials/:code", "financials"],
           ["/api/edinet/:code", "large_holdings"],
           ["/api/edinet/signals?date=YYYY-MM-DD", "signals"],

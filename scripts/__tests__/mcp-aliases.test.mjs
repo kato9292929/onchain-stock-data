@@ -32,7 +32,7 @@ test("current names, other methods, batches and junk pass through", () => {
 test("every alias targets a tool the server registers, and no alias is still registered", async () => {
   const src = await readFile(new URL("../../app/api/mcp/route.ts", import.meta.url), "utf8");
   const registered = [...src.matchAll(/registerTool\(\s*"(\w+)"/g)].map((m) => m[1]);
-  assert.equal(registered.length, 14);
+  assert.equal(registered.length, 15);
   for (const [old, fn] of Object.entries(MCP_ALIASES)) {
     assert.ok(!registered.includes(old), `${old} is merged, not registered`);
     assert.ok(registered.includes(fn({}).name), `${old} → ${fn({}).name} exists`);
