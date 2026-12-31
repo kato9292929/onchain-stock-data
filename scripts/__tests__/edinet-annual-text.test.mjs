@@ -259,7 +259,7 @@ const L402 = (store) => ({
   },
   now: () => 1_800_000_000,
   log: () => undefined,
-  store: () => ({ get: async () => null, putIfAbsent: async (_h, r) => r }),
+  store: () => ({ get: async () => null, putIfAbsent: async (_h, r) => r, check: async () => {} }),
   allowChallenge: () => true,
   note: () => undefined,
 });
