@@ -182,12 +182,15 @@ export function redactEdinetUrl(text: string): string {
   return text.replace(/(Subscription-Key=)[^&\s"']+/gi, "$1***");
 }
 
+export const EDINET_FETCH_TIMEOUT_MS = 12_000;
+
 async function fetchEdinetNoStore(url: string, want: "json" | "zip", attempts: number): Promise<EdinetBody | null> {
   let last = "";
   for (let i = 0; i < attempts; i++) {
     if (i) await new Promise((r) => setTimeout(r, 1500 * i));
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      // A stuck connection must not hold a caller (an MCP tool, a paid route) past its own deadline.
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(EDINET_FETCH_TIMEOUT_MS) });
       if (res.status === 400 || res.status === 404) return null; // nothing EDINET keeps under this date / id
       if (!res.ok) {
         last = `HTTP ${res.status}`;

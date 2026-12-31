@@ -32,6 +32,7 @@ import { annualTextCached, textList } from "@/lib/edinet-text-route";
 import { defaultDeps as defaultTranslateDeps } from "@/lib/edinet-translate";
 import { allow, clientIp } from "@/lib/ip-limit";
 import { rewriteAliases } from "@/lib/mcp-aliases";
+import { guardTools, logWhenDone, mcpLog, rpcLabel } from "@/lib/mcp-deadline";
 
 /**
  * Remote MCP server for Onchain Stock Data.
@@ -82,6 +83,8 @@ const EVENTS_PER_MINUTE = 30;
 
 const handler = createMcpHandler(
   (server) => {
+    // Every tool below answers within TOOL_DEADLINE_MS, or with an error result: the SSE stream always closes.
+    guardTools(server);
     // ── read-only: neocloud (free views; the paid twins are HTTP per-call) ─
     const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     // Tools that read SEC EDGAR / EDINET live (public, free, rate-limited in lib/edgar.ts).
@@ -537,12 +540,15 @@ const handler = createMcpHandler(
 
 async function limited(req: Request) {
   if (req.method !== "POST") return handler(req);
+  const started = Date.now();
   const raw = await req.text();
+  const label = rpcLabel(raw);
+  mcpLog({ method: label.method, tool: label.tool, end: "start" });
   if (/"(get_company_events|annual_report_sections)"/.test(raw) && !allow(clientIp(req), EVENTS_PER_MINUTE))
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events and annual_report_sections up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
   // A call to a merged tool's old name is rewritten to the tool that took it over (not listed, still answered).
   const body = rewriteAliases(raw);
-  return handler(new Request(req.url, { method: "POST", headers: req.headers, body }));
+  return logWhenDone(await handler(new Request(req.url, { method: "POST", headers: req.headers, body })), label, started);
 }
 
 export { limited as GET, limited as POST, handler as DELETE };
