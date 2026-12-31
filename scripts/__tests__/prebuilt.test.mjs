@@ -35,6 +35,30 @@ test("within: the value, or null after the wait", async () => {
   assert.equal(await within(new Promise((r) => setTimeout(() => r(1), 200)), 20), null);
 });
 
+/**
+ * The 402 needs each settlement service's supported kinds. Answer them here, so the test needs no network
+ * (offline, both fetches fail and the route answers 503 instead of 402). Any other host is not expected.
+ */
+const FEE_PAYER = "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww";
+const KINDS = {
+  kinds: ["solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "eip155:8453", "eip155:137"].map((network) => ({
+    x402Version: 2,
+    scheme: "exact",
+    network,
+    ...(network.startsWith("solana:") ? { extra: { feePayer: FEE_PAYER } } : {}),
+  })),
+  extensions: [],
+  signers: {},
+};
+function offlineFacilitators() {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (/\/supported$/.test(new URL(String(url)).pathname)) return json(KINDS);
+    throw new Error(`unexpected fetch ${url}`);
+  };
+  return () => (globalThis.fetch = real);
+}
+
 const json = (v) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
 const SUBS = {
   cik: "1792044",
@@ -51,6 +75,7 @@ const SUBS = {
 
 test("the paid call answers from the stored build without reading SEC archives", async () => {
   setPrebuiltStore(new MemoryPrebuiltStore());
+  const restoreFetch = offlineFacilitators();
   const archive = [];
   setSecFetch(async (url) => {
     if (/company_tickers\.json$/.test(url)) return json({ 0: { cik_str: 1792044, ticker: "VTRS", title: "Viatris Inc." } });
@@ -76,4 +101,5 @@ test("the paid call answers from the stored build without reading SEC archives",
   assert.equal(body.current_reports.length, 1);
   assert.equal(archive.length, before, "no SEC archive read at pay time");
   setSecFetch(null);
+  restoreFetch();
 });
