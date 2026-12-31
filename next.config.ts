@@ -17,6 +17,9 @@ const PAID_API_PATHS = [
 ];
 
 const nextConfig: NextConfig = {
+  // next/image is not used. Image optimisation is off, so the optimiser (and its sharp image decoding) never
+  // runs on a request.
+  images: { unoptimized: true },
   async headers() {
     return PAID_API_PATHS.map((source) => ({
       source,
