@@ -362,7 +362,7 @@ test("limiter: IPv6 counted per /64; a total cap holds whatever the addresses", 
 });
 
 test("route: paid, but the delivery cannot be recorded → still served (200), not a 503 forever", async () => {
-  const broken = { get: async () => null, putIfAbsent: async () => { throw new Error("too large"); } };
+  const broken = { get: async () => null, putIfAbsent: async () => { throw new Error("too large"); }, check: async () => {} };
   const { r } = await route({ store: broken });
   const p = paid(P);
   const res = await r(req(P, `L402 ${p.macaroon}:${p.preimage}`));
