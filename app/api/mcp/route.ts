@@ -543,7 +543,11 @@ async function limited(req: Request) {
   const started = Date.now();
   const raw = await req.text();
   const label = rpcLabel(raw);
-  mcpLog({ method: label.method, tool: label.tool, end: "start" });
+  // Protocol headers only (no IP, no body): what the client says it speaks.
+  const pv = (req.headers.get("mcp-protocol-version") ?? "-").replace(/[^0-9A-Za-z.-]/g, "").slice(0, 20) || "-";
+  const accept = /text\/event-stream/.test(req.headers.get("accept") ?? "") ? "sse" : "json";
+  const session = req.headers.get("mcp-session-id") ? "yes" : "no";
+  mcpLog({ method: label.method, tool: label.tool, pv, accept, session, end: "start" });
   if (/"(get_company_events|annual_report_sections)"/.test(raw) && !allow(clientIp(req), EVENTS_PER_MINUTE))
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events and annual_report_sections up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
   // A call to a merged tool's old name is rewritten to the tool that took it over (not listed, still answered).
