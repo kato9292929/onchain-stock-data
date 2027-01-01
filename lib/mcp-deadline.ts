@@ -71,8 +71,9 @@ export function rpcLabel(raw: string): { method: string; tool: string } {
     const j = JSON.parse(raw) as unknown;
     if (Array.isArray(j)) return { method: "batch", tool: "-" };
     const o = j as { method?: unknown; params?: { name?: unknown }; result?: unknown; error?: unknown };
-    const known = /^(initialize|ping|tools\/(list|call)|resources\/\w+|prompts\/\w+|notifications\/\w+|completion\/\w+|logging\/\w+)$/;
-    const method = typeof o.method === "string" ? (known.test(o.method) ? o.method : "other") : "result" in o || "error" in o ? "response" : "none";
+    // A JSON-RPC method is a protocol identifier, not user data: logged as is when it is a short plain name.
+    const plain = /^[A-Za-z0-9_./-]{1,64}$/;
+    const method = typeof o.method === "string" ? (plain.test(o.method) ? o.method : "other") : "result" in o || "error" in o ? "response" : "none";
     return { method, tool: method === "tools/call" ? toolLabel(o.params?.name) : "-" };
   } catch {
     return { method: "unparsed", tool: "-" };

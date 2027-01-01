@@ -67,6 +67,7 @@ test("the log names only the method and a registered tool, never arguments", () 
   assert.deepEqual(rpcLabel(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "secret-name", arguments: { a: 1 } } })), { method: "tools/call", tool: "other" });
   assert.deepEqual(rpcLabel(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })), { method: "notifications/initialized", tool: "-" });
   assert.deepEqual(rpcLabel(JSON.stringify({ jsonrpc: "2.0", method: "evil method\nX" })), { method: "other", tool: "-" });
+  assert.deepEqual(rpcLabel(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks/result" })), { method: "tasks/result", tool: "-" });
   assert.deepEqual(rpcLabel(JSON.stringify({ jsonrpc: "2.0", id: 9, result: {} })), { method: "response", tool: "-" });
   assert.deepEqual(rpcLabel("[]"), { method: "batch", tool: "-" });
   assert.deepEqual(rpcLabel("{nope"), { method: "unparsed", tool: "-" });
