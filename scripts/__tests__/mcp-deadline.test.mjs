@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 
 const { createMcpHandler } = await import("mcp-handler");
-const { guardTools, rpcLabel, withinDeadline } = await import("../../lib/mcp-deadline.ts");
+const { guardTools, rpcLabel, withinDeadline, capStream, logWhenDone } = await import("../../lib/mcp-deadline.ts");
 
 const call = (name) =>
   new Request("http://localhost/api/mcp", {
@@ -84,4 +84,45 @@ test("each EDINET read carries a time limit", async () => {
   const { EDINET_FETCH_TIMEOUT_MS } = await import("../../lib/edinet.ts");
   const { TOOL_DEADLINE_MS } = await import("../../lib/mcp-deadline.ts");
   assert.ok(EDINET_FETCH_TIMEOUT_MS < TOOL_DEADLINE_MS && TOOL_DEADLINE_MS < 60_000);
+});
+
+/** 2027-01: every timeout was `subscriptions/listen` (MCP 2026-07-28), a stream that stays open on purpose. */
+const META = {
+  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+  "io.modelcontextprotocol/clientCapabilities": {},
+  "io.modelcontextprotocol/clientInfo": { name: "t", version: "1" },
+};
+const LISTEN = JSON.stringify({ jsonrpc: "2.0", id: 6, method: "subscriptions/listen", params: { _meta: META, notifications: { toolsListChanged: true } } });
+const listenReq = () =>
+  new Request("http://localhost/api/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2026-07-28", "mcp-method": "subscriptions/listen" },
+    body: LISTEN,
+  });
+
+test("reproduced: a subscriptions/listen stream stays open", async () => {
+  const res = await serverWith(0)(listenReq());
+  assert.equal(res.status, 200);
+  assert.equal(await bodyWithin(res, 500), "open");
+});
+
+test("with the cap, the listen stream is acknowledged and then closes", async () => {
+  const lines = [];
+  const log = console.log;
+  console.log = (l) => lines.push(String(l));
+  try {
+    const res = logWhenDone(capStream(await serverWith(150)(listenReq()), 200), { method: "subscriptions/listen" }, Date.now());
+    assert.equal(res.status, 200);
+    const body = await bodyWithin(res, 3000);
+    assert.notEqual(body, "open");
+    assert.match(body, /notifications\/subscriptions\/acknowledged/);
+  } finally {
+    console.log = log;
+  }
+  assert.ok(lines.some((l) => /method=subscriptions\/listen status=200 end=sent/.test(l)));
+});
+
+test("other methods are untouched by the listen cap (tools/list answers at once)", async () => {
+  const res = await serverWith(150)(new Request("http://localhost/api/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+  assert.match(await bodyWithin(res, 2000), /"stuck"/);
 });

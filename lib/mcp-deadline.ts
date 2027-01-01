@@ -89,9 +89,53 @@ export function logWhenDone(res: Response, fields: Record<string, string | numbe
   const body = res.body.pipeThrough(
     new TransformStream({
       flush() {
-        mcpLog({ ...fields, status: res.status, end: "sent", ms: now() - started });
+            mcpLog({ ...fields, status: res.status, end: "sent", ms: now() - started });
       },
     }),
   );
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+/**
+ * `subscriptions/listen` (MCP 2026-07-28) is an SSE stream meant to stay open for change notifications. Claude's
+ * connector opens one per session, and on Vercel it was cut at maxDuration (60 s) as a timeout, then reopened:
+ * all of the /api/mcp timeouts in 2027-01. This server's tools never change while it runs, so nothing is lost by
+ * ending the stream sooner: at LISTEN_MAX_MS the upstream is cancelled (the SDK then unsubscribes) and the response
+ * closes; the client opens a new one as the spec lets it.
+ */
+export const LISTEN_MAX_MS = 50_000;
+
+export function capStream(res: Response, ms = LISTEN_MAX_MS): Response {
+  if (!res.body) return res;
+  const reader = res.body.getReader();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      timer = setTimeout(() => {
+        reader.cancel().catch(() => {});
+        try {
+          controller.close();
+        } catch {}
+      }, ms);
+    },
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          clearTimeout(timer);
+          controller.close();
+        } else controller.enqueue(value);
+      } catch {
+        clearTimeout(timer);
+        try {
+          controller.close();
+        } catch {}
+      }
+    },
+    cancel() {
+      clearTimeout(timer);
+      return reader.cancel().catch(() => {});
+    },
+  });
   return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
 }

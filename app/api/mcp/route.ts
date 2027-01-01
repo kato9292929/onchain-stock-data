@@ -32,7 +32,7 @@ import { annualTextCached, textList } from "@/lib/edinet-text-route";
 import { defaultDeps as defaultTranslateDeps } from "@/lib/edinet-translate";
 import { allow, clientIp } from "@/lib/ip-limit";
 import { rewriteAliases } from "@/lib/mcp-aliases";
-import { guardTools, logWhenDone, mcpLog, rpcLabel } from "@/lib/mcp-deadline";
+import { capStream, guardTools, logWhenDone, mcpLog, rpcLabel } from "@/lib/mcp-deadline";
 
 /**
  * Remote MCP server for Onchain Stock Data.
@@ -552,6 +552,11 @@ async function limited(req: Request) {
     return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: `Rate limited: get_company_events and annual_report_sections up to ${EVENTS_PER_MINUTE} calls a minute per client. Try again in a minute.` } }, { status: 429, headers: { "retry-after": "60" } });
   // A call to a merged tool's old name is rewritten to the tool that took it over (not listed, still answered).
   const body = rewriteAliases(raw);
+  if (label.method === "subscriptions/listen") {
+    // A listen stream ends at LISTEN_MAX_MS, before the function's 60 s limit (the client reopens it).
+    const res = await handler(new Request(req.url, { method: "POST", headers: req.headers, body }));
+    return logWhenDone(capStream(res), label, started);
+  }
   return logWhenDone(await handler(new Request(req.url, { method: "POST", headers: req.headers, body })), label, started);
 }
 
